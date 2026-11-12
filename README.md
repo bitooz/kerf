@@ -1,0 +1,36 @@
+# Measure Twice
+
+A hand-tool woodworking bench for the desktop browser, in three.js. You build a four-legged stool from one board and one round bar: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
+
+Everything is one file, `index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
+
+## Run it
+
+Open `index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Mark, place the saw, drill, glue | Left click |
+| Saw | Hold the left button and drag up and down |
+| Sand | Hold the left button and rub |
+| Drill | Hold the left button, release to stop |
+| Zoom in for accuracy | Scroll |
+| Nudge the pencil or the saw by 0.5 mm | Left and Right arrows |
+| Look around | Right-drag, or Q and E |
+| Next step | Space |
+| Put the saw down and mark again | Esc |
+
+## What is modelled
+
+- The saw removes a 2 mm kerf, so the blade has to sit on the waste side of the line.
+- Sawing too fast makes the blade bind and wander, and the cut ends up out of square. Oak and walnut cut more slowly than pine.
+- The grain runs continuously through a board and its offcut.
+- Each leg sits as deep as its socket, so the stool's leg lengths are the cut lengths minus the socket depths. The seat is 32 mm thick, and a bit held too long breaks through its face.
+- A pencil scribble shows where the seat has been sanded. Pencil left on the seat stays under the finish.
+- The stool rests on three feet. The fourth foot's gap is the wobble, and the test rocks the stool across the diagonal of its two longest legs.
+
+## Not done yet
+
+One project only. There is no free-build mode, no trimming of a part that was cut too long, and no saved progress. The sound mix and the pacing of the sawing and sanding have not been tuned on real hardware, and the game has not been played by anyone but its test script.
