@@ -1,0 +1,15 @@
+// Measure Twice on Cloudflare (free plan): one static page in public/, nothing else. `npm run deploy` puts it online.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "measure-twice",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": true,
+  "preview_urls": false,
+  // At a domain of our own, like the other games (filo.im has Cloudflare's encrypted ClientHello off).
+  "routes": [{ "pattern": "measure-twice.filo.im", "custom_domain": true }],
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "measure-twice",
+  "version": "0.1.0",
+  "description": "Measure Twice. A hand-tool woodworking bench for the desktop browser.",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "wrangler": "^4.151.3"
+  }
+}

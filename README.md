@@ -2,11 +2,23 @@
 
 A hand-tool woodworking bench for the desktop browser, in three.js. You build a four-legged stool from one board and one round bar: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
 
-Everything is one file, `index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
+Everything is one file, `public/index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
 
 ## Run it
 
-Open `index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build.
+Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build.
+
+## Put it online
+
+It is set up for Cloudflare like the other games here: `public/` as static assets, at `measure-twice.filo.im`.
+
+```sh
+cd measure-twice
+npm install
+npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im
+```
+
+It has not been deployed yet.
 
 ## Controls
 
