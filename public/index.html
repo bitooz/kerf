@@ -102,9 +102,9 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #rack button{padding:5px 6px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink);font-family:var(--mono);font-size:11px;text-align:left}
 #rack button:hover,.planc:hover{border-color:var(--red);background:rgba(194,69,45,.07)}
 #tools{position:fixed;left:294px;right:16px;bottom:14px;display:flex;justify-content:center;align-items:stretch;gap:6px;pointer-events:none}
-#tools button{position:relative;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:84px;padding:5px 4px 6px;border:1px solid rgba(239,231,211,.4);border-radius:3px;
-  background:rgba(21,18,15,.86);font-family:var(--display);font-weight:600;font-size:13px;line-height:1.1;color:var(--paper)}
-#tools img{width:60px;height:45px;object-fit:contain;border-radius:2px;background:rgba(239,231,211,.92)}
+#tools button{position:relative;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:76px;padding:5px 3px 6px;border:1px solid rgba(239,231,211,.4);border-radius:3px;
+  background:rgba(21,18,15,.86);font-family:var(--display);font-weight:600;font-size:12.5px;line-height:1.1;color:var(--paper)}
+#tools img{width:56px;height:42px;object-fit:contain;border-radius:2px;background:rgba(239,231,211,.92)}
 #tools .palm{font-style:normal;font-size:28px;line-height:45px;height:45px}
 #tools button.on{border-color:var(--brass);background:rgba(201,160,74,.28);box-shadow:0 0 18px rgba(201,160,74,.25)}
 #tools kbd{position:absolute;top:2px;right:4px;font-family:var(--mono);font-weight:400;font-size:10px;color:rgba(239,231,211,.8);text-shadow:0 0 3px #000}
@@ -116,6 +116,9 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 .mini.wide{width:auto;padding:0 10px;font-size:12px}
 .sw{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid rgba(239,231,211,.35)}
 .sw.on{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
+#opts{flex-wrap:wrap}
+.words{width:230px;height:28px;padding:0 8px;border:1px solid rgba(239,231,211,.45);border-radius:3px;background:rgba(21,18,15,.88);font:14px var(--body);color:var(--paper);-webkit-user-select:text;user-select:text}
+.mix{width:30px;height:28px;padding:0;border:1px solid rgba(239,231,211,.45);border-radius:3px;background:none}
 #mtag{position:fixed;padding:3px 8px;background:rgba(194,69,45,.94);border-radius:3px;font-family:var(--mono);font-size:13px;color:#fff;pointer-events:none;white-space:nowrap;transform:translate(-50%,-150%)}
 #topr{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;width:164px}
 #topr button{padding:6px 10px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-size:12.5px;color:var(--paper);text-align:left}
@@ -568,6 +571,7 @@ canvas.addEventListener('wheel', e => {
   if (cam.zoom >= 1) cam.pan.multiplyScalar(0.6);
 }, { passive: false });
 window.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
   const k = e.key.toLowerCase();
   if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
   if (SB.on) { if (!$('chest').hidden) { if (k === 'tab' || k === 'escape') { $('chest').hidden = true; e.preventDefault(); } return; } if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
@@ -865,9 +869,11 @@ const FINS = { bare: ['Bare wood', 0xffffff, 0.8, 0], oil: ['Linseed oil', 0xe8c
   urushi: ['Black urushi lacquer 漆', 0x151113, 0.12, 1], shu: ['Vermilion urushi lacquer 朱漆', 0xa3271c, 0.14, 1],
   red: ['Red paint', 0xb5382a, 0.55, 1], blue: ['Blue paint', 0x2c5d8a, 0.55, 1], green: ['Green paint', 0x3f7d4e, 0.55, 1], yellow: ['Yellow paint', 0xd9a92b, 0.55, 1], white: ['White paint', 0xe9e4d8, 0.55, 1], black: ['Black paint', 0x1e1c1b, 0.5, 1] };
 const LUBAN = [['财', 'cái', 'wealth', 1], ['病', 'bìng', 'illness', 0], ['离', 'lí', 'parting', 0], ['义', 'yì', 'rightness', 1], ['官', 'guān', 'office', 1], ['劫', 'jié', 'robbery', 0], ['害', 'hài', 'harm', 0], ['本', 'běn', 'root', 1]];
-const SLOTS = [['hand', 'Hand'], ['measure', 'Measure'], ['mark', 'Mark'], ['saw', 'Saw'], ['drill', 'Drill'], ['shape', 'Shape'], ['join', 'Join'], ['finish', 'Finish']];
+const SLOTS = [['hand', 'Hand'], ['measure', 'Measure'], ['mark', 'Mark'], ['saw', 'Saw'], ['drill', 'Drill'], ['shape', 'Shape'], ['carve', 'Carve'], ['join', 'Join'], ['finish', 'Finish']];
 const T = (id, slot, kind, name, short, native, from, card, say, o) => Object.assign({ id, slot, kind, name, short, native, from, card, say, m: id }, o);
 const SAWSAY = ' Click a loose part to start, then hold the button and drag up and down. The two numbers are what you will be left with. [ and ] set the angle.';
+const CARVESAY = 'Hold the button and draw on any face to carve a line into it. [ and ] change the width. Sanding takes it off again.', PAINTSAY = 'Hold the button and paint on any face. Pick a colour below or mix your own. [ and ] change the width. Sanding takes paint off.';
+const ARTCOLS = ['#1e1c1b', '#f2ede2', '#b5382a', '#d9772b', '#d9a92b', '#3f7d4e', '#2c5d8a', '#6b4a8a', '#c96a8a', '#6b3a2a', '#8a8f96', '#c9a04a'];
 const TOOLS = [
   T('hand', 'hand', 'hand', 'Hand', 'Hand', '', '', '', 'Drag a part to slide it. Parts are solid: hold Shift while dragging to lift one over another, and it stays where you leave it. R, T and F turn it a quarter turn, or 15° with Shift. X drops it, G glues it to whatever it touches, U knocks it loose, Delete scraps it.'),
   T('tape', 'measure', 'dist', 'Tape measure', 'Tape', '', 'Western', 'Distance between any two points, in millimetres and inches.', 'Click two points to measure between them. It catches on corners, ends and hole centres. Esc clears it.', { unit: 'inch' }),
@@ -892,13 +898,25 @@ const TOOLS = [
   T('no4', 'shape', 'plane', 'Bench plane', 'Plane', '', 'Western', 'An iron-bodied plane. Each pass takes half a millimetre off a face or an edge.', 'Hold the button and stroke along a face or an edge of a loose board. Each full pass takes 0.5 mm off, so you can bring a board down to any thickness or width.', { cut: 0.05, pass: 900, leaves: 0.25 }),
   T('kanna', 'shape', 'plane', 'Kanna', 'Kanna', '鉋', 'Japanese', 'A wooden plane pulled toward you. Takes thin shavings and leaves a surface that needs no sanding.', 'Hold the button and stroke along a face or an edge of a loose board. It takes 0.5 mm in two passes and leaves the wood finished.', { cut: 0.05, pass: 1700, leaves: 0 }),
   T('baozi', 'shape', 'plane', 'Chinese plane', 'Bàozi', '刨子', 'Chinese', 'Pushed with both hands on a cross handle. Takes a full millimetre a pass. Fast and coarse.', 'Hold the button and stroke along a face or an edge of a loose board. Each pass takes 1 mm off. The surface will want sanding after.', { cut: 0.1, pass: 900, leaves: 0.45 }),
+  T('shave', 'shape', 'shave', 'Spokeshave', 'Spokeshave', '', 'Western', 'Rounds over the long corners of a board, a millimetre a pass.', 'Hold the button and stroke along a corner of a board to round it over. Each pass adds 1 mm to the radius, until the edge is a full round.', { cut: 0.1, pass: 600, leaves: 0.3 }),
+  T('nankin', 'shape', 'shave', 'Nankin kanna', 'Nankin', '南京鉋', 'Japanese', 'A small wooden spokeshave. Rounds a corner half a millimetre at a time and leaves it smooth.', 'Hold the button and stroke along a corner of a board to round it over, half a millimetre a pass.', { cut: 0.05, pass: 600, leaves: 0 }),
+  T('vtool', 'carve', 'carve', 'V-gouge', 'V-gouge', '', 'Western', 'Cuts a crisp V-shaped line. For outlines, patterns and lettering by hand.', CARVESAY, { sizes: [0.15, 0.3, 0.5], s0: 1 }),
+  T('maruto', 'carve', 'carve', 'Maru-tō', 'Maru-tō', '丸刀', 'Japanese', 'A round gouge. Scoops a wide, soft channel.', CARVESAY, { sizes: [0.4, 0.7, 1.1], s0: 1 }),
+  T('kedao', 'carve', 'carve', 'Kèdāo', 'Kèdāo', '刻刀', 'Chinese', 'A seal-carver\'s knife. The finest line, for characters and detail.', CARVESAY, { sizes: [0.05, 0.08, 0.12], s0: 1 }),
+  T('pyro', 'carve', 'carve', 'Wood burner', 'Burner', '', 'Western', 'A hot point that scorches a brown line into the surface.', 'Hold the button and draw on any face to burn a line into it. [ and ] change the width. Sanding takes it off again.', { sizes: [0.1, 0.18, 0.3], s0: 1 }),
+  T('letters', 'carve', 'letters', 'Inscription', 'Inscription', '', '', 'Type a line of words and cut it into a face.', 'Type your words in the box below, then click a face. They are cut in where you click, running along the part. [ and ] change the height of the letters.', { sizes: [0.6, 1, 1.6, 2.5, 4], s0: 1 }),
   T('glue', 'join', 'glue', 'Wood glue', 'Glue', '', 'Western', 'Joins a part to everything it touches.', 'Click a part to glue it to everything it touches. Glued parts move as one piece.'),
   T('mallet', 'join', 'mallet', 'Mallet', 'Mallet', '', 'Western', 'Knocks a glued part loose.', 'Click a glued part to knock it loose from the rest.'),
-  T('brush', 'finish', 'brush', 'Brush', 'Brush', '', '', 'Oils, stains, urushi lacquer and paints.', 'Pick a finish, then click a part. Shift-click does the whole glued piece.')];
+  T('brush', 'finish', 'brush', 'Finishing brush', 'Finish', '', '', 'Oils, stains, urushi lacquer and paints, over a whole part or just one face.', 'Pick a finish, then click a part. Shift-click does the whole glued piece. Press C to switch to finishing one face at a time.'),
+  T('flat', 'finish', 'paint', 'Flat brush', 'Flat', '', 'Western', 'Opaque colour in broad strokes.', PAINTSAY, { sizes: [0.6, 1.2, 2.5], s0: 1 }),
+  T('roundb', 'finish', 'paint', 'Round brush', 'Round', '', 'Western', 'A pointed brush for shapes and filling in.', PAINTSAY, { sizes: [0.2, 0.4, 0.8], s0: 1 }),
+  T('liner', 'finish', 'paint', 'Liner', 'Liner', '', 'Western', 'A hair-thin brush for outlines and detail.', PAINTSAY, { sizes: [0.05, 0.1, 0.15], s0: 1 }),
+  T('maobi', 'finish', 'paint', 'Máobǐ', 'Máobǐ', '毛笔', 'Chinese', 'The ink brush. The line swells when you slow down and thins when you speed up.', PAINTSAY, { sizes: [0.4, 0.8, 1.4], s0: 1 }),
+  T('hake', 'finish', 'paint', 'Hake', 'Hake', '刷毛', 'Japanese', 'A wide, soft brush for thin washes of colour that build up in layers.', PAINTSAY, { sizes: [2, 3.5, 5], s0: 1 })];
 const TB = {}; for (const t of TOOLS) TB[t.id] = t;
-const SB = { on: false, n: 0, tool: 'hand', slot: { measure: 'tape', mark: 'pencil', saw: 'panel', drill: 'cordless', shape: 'block', join: 'glue', finish: 'brush' }, pieces: [], meshes: [], sel: null, plan: null, sp: 'pine',
-  ang: 4, rip: false, bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {} };
-const tool = () => TB[SB.tool], bitI = t => SB.bit[t.id] == null ? t.b0 || 0 : SB.bit[t.id];
+const SB = { on: false, n: 0, tool: 'hand', slot: { measure: 'tape', mark: 'pencil', saw: 'panel', drill: 'cordless', shape: 'block', carve: 'vtool', join: 'glue', finish: 'brush' }, pieces: [], meshes: [], sel: null, plan: null, sp: 'pine',
+  ang: 4, rip: false, bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {}, col: '#b5382a', size: {}, text: 'Measure twice', face: false, stroke: null };
+const tool = () => TB[SB.tool], sizeI = t => SB.size[t.id] == null ? t.s0 || 0 : SB.size[t.id], bitI = t => SB.bit[t.id] == null ? t.b0 || 0 : SB.bit[t.id];
 const EU = new THREE.Euler(), M4 = new THREE.Matrix4(), MATS = {}, AXV = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)], B1 = new THREE.Box3(), B2 = new THREE.Box3(), VA = V3(0, 0, 0), VB = V3(0, 0, 0), VC = V3(0, 0, 0), VD = V3(0, 0, 0), VE = V3(0, 0, 0), QT = new THREE.Quaternion();
 const holeMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, polygonOffset: true, polygonOffsetFactor: -3 });
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd0ee, transparent: true, opacity: 0.18, depthWrite: false }), edgeMat = new THREE.LineBasicMaterial({ color: 0xd6ecf8, transparent: true, opacity: 0.65 });
@@ -942,6 +960,96 @@ mkTool('glue', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.5
 mkTool('mallet', g => { part(g, bx(12, 7, 6.5), bm.long, 0, 6, 0); rot(part(g, cyl(1, 1.2, 26, 10), bm.long, 0, 6, 16), Math.PI / 2, 0, 0); });
 mkTool('brush', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.5; part(s, bx(4.4, 4.5, 1), std(0x2a211a, 0.9), 0, 2.25, 0); part(s, bx(4.8, 2.4, 1.3), steel, 0, 5.7, 0); part(s, bx(1.8, 12, 1), bm.long, 0, 12.9, 0); });
 
+const tilt = (g, f) => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.55; f(s); };
+mkTool('flat', g => tilt(g, s => { part(s, bx(1.3, 2, 0.4), std(0x2a211a, 0.9), 0, 1, 0); part(s, bx(1.45, 1.3, 0.55), steel, 0, 2.6, 0); part(s, bx(0.8, 12, 0.5), toolRed, 0, 9.2, 0); }));
+mkTool('roundb', g => tilt(g, s => { part(s, cyl(0.32, 0.04, 2.2, 10), std(0x2a211a, 0.9), 0, 1.1, 0); part(s, cyl(0.34, 0.34, 1.6, 10), steel, 0, 3, 0); part(s, cyl(0.24, 0.32, 13, 10), std(0x2c5d8a, 0.5), 0, 10.3, 0); }));
+mkTool('liner', g => tilt(g, s => { part(s, cyl(0.12, 0.02, 2, 8), std(0x2a211a, 0.9), 0, 1, 0); part(s, cyl(0.16, 0.16, 1.4, 8), brass, 0, 2.7, 0); part(s, cyl(0.12, 0.18, 15, 8), blackM, 0, 10.9, 0); }));
+mkTool('maobi', g => tilt(g, s => { part(s, cyl(0.6, 0.02, 3.4, 12), std(0x241c18, 0.9), 0, 1.7, 0); part(s, cyl(0.55, 0.55, 15, 12), bamboo, 0, 10.9, 0); part(s, cyl(0.6, 0.6, 0.6, 12), blackM, 0, 3.6, 0); }));
+mkTool('hake', g => tilt(g, s => { part(s, bx(6, 2.6, 0.5), whiteM, 0, 1.3, 0); part(s, bx(6.3, 2.2, 0.8), oakM, 0, 3.7, 0); part(s, bx(2.4, 9, 0.7), oakM, 0, 9.3, 0); }));
+mkTool('vtool', g => tilt(g, s => { part(s, bx(0.5, 7, 0.5), steel, 0, 3.5, 0); part(s, cyl(0.7, 0.95, 9, 12), bm.long, 0, 11.5, 0); part(s, cyl(0.75, 0.75, 0.8, 12), brass, 0, 7.2, 0); }));
+mkTool('maruto', g => tilt(g, s => { part(s, bx(0.9, 5, 0.35), steel, 0, 2.5, 0); part(s, bx(1.1, 11, 0.9), oakM, 0, 10.5, 0); }));
+mkTool('kedao', g => tilt(g, s => { part(s, bx(0.7, 14, 0.7), darkSteel, 0, 7, 0); part(s, cyl(0.62, 0.62, 6, 10), std(0x8a2a22, 0.8), 0, 9, 0); }));
+mkTool('pyro', g => tilt(g, s => { part(s, cyl(0.14, 0.04, 3, 8), brass, 0, 1.5, 0); part(s, cyl(0.5, 0.3, 2, 10), steel, 0, 4, 0); part(s, cyl(0.7, 0.6, 10, 12), blackM, 0, 10, 0); part(s, cyl(0.18, 0.18, 7, 6), blackM, 0, 18.5, 0); }));
+mkTool('letters', g => tilt(g, s => { part(s, bx(1, 7, 1), steel, 0, 3.5, 0); part(s, bx(1.2, 1, 1.2), darkSteel, 0, 7.4, 0); }));
+mkTool('shave', g => { part(g, bx(2.4, 1.6, 7), darkSteel, 0, 0.8, 0); part(g, bx(0.3, 2.4, 5), steel, 0.4, 1.4, 0); for (const z of [-8, 8]) rot(part(g, cyl(0.8, 0.6, 9, 10), darkSteel, 0, 1.4, z), Math.PI / 2 * Math.sign(z), 0, 0); });
+mkTool('nankin', g => { part(g, bx(2.8, 2, 9), oakM, 0, 1, 0); part(g, bx(0.3, 1.6, 5), steel, 0.5, 1.2, 0); for (const z of [-9.5, 9.5]) rot(part(g, cyl(0.9, 0.55, 10, 10), oakM, 0, 1.3, z), Math.PI / 2 * Math.sign(z), 0, 0); });
+
+/* ---------- a board whose long corners can be rounded. er holds the radius at the corners (+y +z), (+y −z), (−y −z), (−y +z) */
+function shapedGeo(len, w, t, off, skL, skR, er) {
+  const hy = t / 2, hz = w / 2, P = [], sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]], pos = [], nor = [], uv = [], side = [], endR = [], endL = [], tl = Math.tan(skL), tr = Math.tan(skR);
+  for (let i = 0; i < 4; i++) { const r = er[i], a1 = -i * Math.PI / 2, a0 = a1 + Math.PI / 2, cy = sg[i][0] * (hy - r), cz = sg[i][1] * (hz - r), n = r > 0.01 ? 6 : 1;
+    for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; P.push([cy + r * Math.cos(a), cz + r * Math.sin(a), Math.cos(a), Math.sin(a)]); } }
+  const M = P.length, v = (x, y, z, nx, ny, nz, u, w2) => { pos.push(x, y, z); nor.push(nx, ny, nz); uv.push(u, w2); return pos.length / 3 - 1; };
+  for (const q of P) { const y = q[0] + hy, z = q[1], vv = Math.abs(q[2]) > Math.abs(q[3]) ? z / TEXW + 0.5 + (q[2] > 0 ? 0 : 0.37) : y / TEXW + (q[3] > 0 ? 0.2 : 0.7); v(tl * z, y, z, 0, q[2], q[3], off / TEXLEN, vv); v(len + tr * z, y, z, 0, q[2], q[3], (len + off) / TEXLEN, vv); }
+  for (let j = 0; j < M; j++) { const k = (j + 1) % M; if (Math.hypot(P[j][0] - P[k][0], P[j][1] - P[k][1]) < 1e-5) continue; side.push(2 * j, 2 * j + 1, 2 * k, 2 * j + 1, 2 * k + 1, 2 * k); }
+  const cR = v(len, hy, 0, 1, 0, 0, 0.5, hy / 12), cL = v(0, hy, 0, -1, 0, 0, 0.5, hy / 12), rR = [], rL = [];
+  for (const q of P) { const y = q[0] + hy, z = q[1]; rR.push(v(len + tr * z, y, z, 1, 0, 0, z / 12 + 0.5, y / 12)); rL.push(v(tl * z, y, z, -1, 0, 0, z / 12 + 0.5, y / 12)); }
+  for (let j = 0; j < M; j++) { const k = (j + 1) % M; endR.push(cR, rR[k], rR[j]); endL.push(cL, rL[j], rL[k]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(endR.concat(endL, side)); g.addGroup(0, endR.length, 0); g.addGroup(endR.length, endL.length, 1); g.addGroup(endR.length + endL.length, side.length, 2); return g;
+}
+const timberGeo = (st, L, off, skL, skR, er) => { const g = st.kind !== 'box' ? roundGeo(L, st.r, off, skL, skR) : er.some(r => r > 0.01) ? shapedGeo(L, st.w, st.t, off, skL, skR, er) : boxGeo(L, st.w, st.t, off, skL, skR); g.translate(-L / 2, st.kind === 'box' ? -st.t / 2 : 0, 0); return g; };
+function regeo(p) { p.mesh.geometry.dispose(); p.mesh.geometry = timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); for (const k in p.art) fitLayer(p, p.art[k]); }
+
+/* ---------- paint and carving live in a thin layer on each face that has been worked */
+function artLayer(p, ax, sg, make) {
+  const round = p.st.kind === 'round', key = round && ax !== 0 ? 'w' : ax + (sg > 0 ? '+' : '-'); let L = p.art[key]; if (L || make === false) return L || null;
+  if (ax === 0 && (sg > 0 ? p.skR : p.skL)) return null;                                  // a mitred end is left alone
+  const du = key === 'w' ? 2 * Math.PI * p.st.r : ax === 0 ? p.hz * 2 : p.hx * 2, dv = key === 'w' ? p.L : ax === 1 ? p.hz * 2 : p.hy * 2;
+  const ppc = clamp(Math.min(2048 / Math.max(du, dv), Math.sqrt(1.5e6 / (du * dv))), 6, 40), cv = document.createElement('canvas'); cv.width = Math.max(8, Math.round(du * ppc)); cv.height = Math.max(8, Math.round(dv * ppc));
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  if (key !== 'w') { if (ax === 1) mesh.rotation.x = -sg * Math.PI / 2; else if (ax === 2) mesh.rotation.y = sg > 0 ? 0 : Math.PI; else mesh.rotation.y = sg * Math.PI / 2; }
+  L = p.art[key] = { key, ax, sg, du, dv, ppc, cv, ctx: cv.getContext('2d'), tex, mesh }; p.mesh.add(mesh); fitLayer(p, L); return L;
+}
+function fitLayer(p, L) {                                    // size the layer to the flat of its face, pulled in where a corner has been rounded
+  const m = L.mesh, h = [p.hx, p.hy, p.hz]; m.geometry.dispose(); m.visible = true;
+  if (L.key === 'w') { const g = new THREE.CylinderGeometry(p.st.r + 0.008, p.st.r + 0.008, p.L, 40, 1, true); g.rotateZ(-Math.PI / 2); m.geometry = g; return; }
+  if (p.st.kind === 'round') { m.geometry = new THREE.CircleGeometry(p.st.r, 32); m.position.set(L.sg * (p.hx + 0.008), 0, 0); return; }
+  const ey = V3(0, 1, 0).applyEuler(m.rotation), er = p.er, rad = (sy, sz) => er[sy > 0 ? (sz > 0 ? 0 : 1) : (sz > 0 ? 3 : 2)]; let x0 = -L.du / 2, x1 = L.du / 2, y0 = -L.dv / 2, y1 = L.dv / 2;
+  if (L.ax === 1) { const s = ey.z > 0 ? 1 : -1; y1 -= rad(L.sg, s); y0 += rad(L.sg, -s); } else if (L.ax === 2) { const s = ey.y > 0 ? 1 : -1; y1 -= rad(s, L.sg); y0 += rad(-s, L.sg); } else { const mx = Math.max(er[0], er[1], er[2], er[3]); x0 += mx; x1 -= mx; y0 += mx; y1 -= mx; }
+  if (x1 - x0 < 0.05 || y1 - y0 < 0.05) { m.geometry = new THREE.PlaneGeometry(0.01, 0.01); m.visible = false; return; }
+  const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); const ps = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < ps.count; i++) uv.setXY(i, ps.getX(i) / L.du + 0.5, ps.getY(i) / L.dv + 0.5);
+  m.geometry = g; m.position.set(0, 0, 0); m.position.setComponent(L.ax, L.sg * (h[L.ax] + 0.008));
+}
+function carryArt(p, q, c, keep) {                           // copy what was painted and carved onto the part that replaces p
+  for (const key in p.art) { const A = p.art[key]; if (keep && !keep(A.ax, A.sg)) continue; const B = artLayer(q, A.ax, A.sg); if (!B) continue; const k = B.ppc / A.ppc;
+    if (key === 'w') B.ctx.drawImage(A.cv, 0, (q.hx + c[0] - p.hx) * B.ppc, B.cv.width, A.cv.height * k);
+    else { const ex = V3(1, 0, 0).applyEuler(B.mesh.rotation), ey = V3(0, 1, 0).applyEuler(B.mesh.rotation), cv = V3(c[0], c[1], c[2]); B.ctx.drawImage(A.cv, (B.du / 2 - A.du / 2 - cv.dot(ex)) * B.ppc, (B.dv / 2 - A.dv / 2 + cv.dot(ey)) * B.ppc, A.cv.width * k, A.cv.height * k); }
+    B.tex.needsUpdate = true; }
+}
+function artAt(p, pk, make) {                                // the layer under the pointer and the spot on its canvas
+  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg, make); if (!L || !L.mesh.visible) return null; const h = ray.intersectObject(L.mesh, false)[0]; if (!h || !h.uv) return null;
+  return { L, x: h.uv.x * L.cv.width, y: (1 - h.uv.y) * L.cv.height };
+}
+function drawSeg(L, t, x0, y0, x1, y1, spd) {
+  const c = L.ctx, w = Math.max(1, t.sizes[sizeI(t)] * L.ppc), line = (dx, dy) => { c.beginPath(); c.moveTo(x0 + (dx || 0), y0 + (dy || 0)); c.lineTo(x1 + (dx || 0) + 0.01, y1 + (dy || 0)); c.stroke(); };
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0; c.lineCap = c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = SB.col;
+  if (t.id === 'hake') { c.globalAlpha = 0.2; c.lineCap = 'butt'; line(); }
+  else if (t.id === 'maobi') { const k = clamp(1.3 - spd / 900, 0.16, 1); L.bw = lerp(L.bw || w * k, w * k, 0.35); c.lineWidth = Math.max(1, L.bw); c.shadowColor = SB.col; c.shadowBlur = 1.5; line(); }
+  else if (t.kind === 'paint') line();
+  else if (t.id === 'vtool') { c.strokeStyle = 'rgba(40,24,12,.86)'; line(); c.strokeStyle = 'rgba(255,236,200,.4)'; c.lineWidth = Math.max(1, w * 0.26); line(w * 0.36, w * 0.36); }
+  else if (t.id === 'maruto') { c.strokeStyle = 'rgba(70,44,22,.3)'; line(); c.strokeStyle = 'rgba(44,26,12,.45)'; c.lineWidth = w * 0.55; line(); c.strokeStyle = 'rgba(255,236,200,.3)'; c.lineWidth = Math.max(1, w * 0.16); line(w * 0.4, w * 0.4); }
+  else if (t.id === 'kedao') { c.strokeStyle = 'rgba(30,18,8,.95)'; line(); }
+  else { c.shadowColor = 'rgba(96,48,12,.9)'; c.shadowBlur = w * 1.3; c.strokeStyle = 'rgba(48,24,8,.92)'; line(); }
+  c.shadowBlur = 0; c.globalAlpha = 1; L.tex.needsUpdate = true;
+}
+function strokeAt(pk, spd) {
+  const st = SB.stroke, a = pk && pk.object.userData.p === st.p ? artAt(st.p, pk) : null; if (!a) { st.last = null; return; }
+  const l = st.last, far = l && (l.L !== a.L || (a.L.key === 'w' && Math.abs(a.x - l.x) > a.L.cv.width / 2)); if (!l || far) a.L.bw = 0;
+  drawSeg(a.L, st.t, l && !far ? l.x : a.x, l && !far ? l.y : a.y, a.x, a.y, spd); st.last = a;
+}
+function inscribe(p, pk, t) {
+  const a = artAt(p, pk); if (!a || !SB.text.trim()) return; const c = a.L.ctx, h = t.sizes[sizeI(t)] * a.L.ppc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0;
+  c.font = '600 ' + h + 'px "Zilla Slab","Noto Serif CJK SC","Songti SC","Hiragino Mincho ProN","Yu Mincho",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(255,236,200,.42)'; c.fillText(SB.text, a.x + h * 0.045, a.y + h * 0.045); c.fillStyle = 'rgba(36,20,10,.9)'; c.fillText(SB.text, a.x, a.y); a.L.tex.needsUpdate = true; scratch();
+}
+function faceFinish(p, pk) {                                  // one face only
+  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg); if (!L) return; const fin = FINS[SB.fin], c = L.ctx; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.clearRect(0, 0, L.cv.width, L.cv.height);
+  if (SB.fin !== 'bare') { c.globalAlpha = fin[3] ? 1 : 0.5; c.fillStyle = '#' + fin[1].toString(16).padStart(6, '0'); c.fillRect(0, 0, L.cv.width, L.cv.height); c.globalAlpha = 1; } L.mesh.material.roughness = fin[2]; L.tex.needsUpdate = true; scratch();
+}
+function rubOff(p, pk, r) { const a = artAt(p, pk, false); if (!a) return; const c = a.L.ctx; c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 0.5; c.beginPath(); c.arc(a.x, a.y, r * a.L.ppc, 0, 6.283); c.fill(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; a.L.tex.needsUpdate = true; }
+
 /* ---------- parts */
 const spMats = key => MATS[key] || (MATS[key] = woodMat(SPECIES[key], 7));
 function applyLook(p) {
@@ -956,15 +1064,16 @@ function touch(p) {
 }
 function newPiece(o) {
   const st = o.st, box = st.kind === 'box', skL = o.skL || 0, skR = o.skR || 0;
-  const geo = box ? boxGeo(o.L, st.w, st.t, o.off || 0, skL, skR) : roundGeo(o.L, st.r, o.off || 0, skL, skR); geo.translate(-o.L / 2, box ? -st.t / 2 : 0, 0);
+  const er = (o.er || [0, 0, 0, 0]).slice(); for (let i = 0; i < 4; i++) er[i] = box ? Math.max(0, Math.min(er[i], st.w - er[i ^ 1], st.t - er[3 - i])) : 0;   // two rounded corners cannot overlap on a face
+  const geo = timberGeo(st, o.L, o.off || 0, skL, skR, er);
   const base = spMats(o.sp), long = base.long.clone(), end = base.end.clone(), mesh = new THREE.Mesh(geo, box ? [end, end, long, long, long, long] : [long, end, end]);
   mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   const id = ++SB.n, hz = box ? st.w / 2 : st.r;
   const p = { id, st, sp: o.sp, L: o.L, off: o.off || 0, skL, skR, hx: o.L / 2, hy: box ? st.t / 2 : st.r, hz, ext: o.L / 2 + Math.max(Math.abs(Math.tan(skL)), Math.abs(Math.tan(skR))) * hz,
-    mesh, long, end, grp: id, holes: [], marks: [], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
+    mesh, long, end, grp: id, er, art: {}, holes: [], marks: [], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
   mesh.userData.p = p; SB.pieces.push(p); SB.meshes.push(mesh); applyLook(p); touch(p); return p;
 }
-function removePiece(p) { if (rule.parent === p.mesh) { scene.add(rule); rule.visible = false; } scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
+function removePiece(p) { if (rule.parent === p.mesh) { scene.add(rule); rule.visible = false; } for (const k in p.art) { const L = p.art[k]; L.tex.dispose(); L.mesh.material.dispose(); L.mesh.geometry.dispose(); } scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
 const groupOf = p => SB.pieces.filter(q => q.grp === p.grp);
 const loose = p => !SB.pieces.some(q => q !== p && q.grp === p.grp);
 function gbox(ps) { B1.makeEmpty(); for (const p of ps) B1.union(p.box); return B1; }
@@ -1046,13 +1155,13 @@ function holeDisc(p, h, exit) {
 }
 function addHole(p, h) { h.mesh = holeDisc(p, h, false); h.mesh.visible = h.depth > 0.04; if (h.through) h.exit = holeDisc(p, h, true); p.holes.push(h); }
 function remake(p, o) {                                      // a new part standing where p stands, with p's holes and lines carried over. o.c is the new centre in p's own frame
-  const c = o.c || [0, 0, 0], q = newPiece({ st: o.st || p.st, sp: p.sp, L: o.L == null ? p.L : o.L, off: o.off == null ? p.off : o.off, skL: o.skL == null ? p.skL : o.skL, skR: o.skR == null ? p.skR : o.skR, rough: p.rough, fin: p.fin });
+  const c = o.c || [0, 0, 0], q = newPiece({ st: o.st || p.st, sp: p.sp, L: o.L == null ? p.L : o.L, off: o.off == null ? p.off : o.off, skL: o.skL == null ? p.skL : o.skL, skR: o.skR == null ? p.skR : o.skR, er: o.er || p.er, rough: p.rough, fin: p.fin });
   q.mesh.quaternion.copy(p.mesh.quaternion); q.mesh.position.copy(p.mesh.localToWorld(V3(c[0], c[1], c[2]))); q.float = p.float; touch(q); const half = [q.hx, q.hy, q.hz];
   for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue;
     const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
     if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
   for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w });
-  return q;
+  carryArt(p, q, c, o.keepA); return q;
 }
 function sbGlue(p) {
   const mine = groupOf(p), found = new Set();
@@ -1157,9 +1266,12 @@ function sbDown() {
   }
   else if (k === 'glue') sbGlue(p);
   else if (k === 'mallet') knock(p);
-  else if (k === 'brush') { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); }
+  else if (k === 'brush') { if (SB.face) faceFinish(p, pk); else { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); } }
+  else if (k === 'paint' || k === 'carve') { SB.stroke = { p, t, last: null }; strokeAt(pk, 0); }
+  else if (k === 'letters') inscribe(p, pk, t);
 }
 function sbUp() {
+  SB.stroke = null;
   if (SB.drag) { SB.drag = null; settleAll(); }
   const d = SB.drill; if (d) { if (d.h.depth < 0.05) { d.p.mesh.remove(d.h.mesh); d.p.holes.splice(d.p.holes.indexOf(d.h), 1); } SB.drill = null; }
 }
@@ -1189,8 +1301,14 @@ function sbMove(dx, dy, dtm) {
     if (c.depth >= c.p.hy * 2) sbFinishCut();
   } else if (k === 'drill' && SB.drill && S.down && !t.power) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); drillBy(px * t.gain / SPECIES[SB.drill.p.sp].hard / Math.sqrt(SB.drill.h.d));
+  } else if (SB.stroke && S.down) {
+    S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); strokeAt(sbPick(), S.sandSpd);
+  } else if (k === 'shave' && S.down) {
+    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk); if (p.st.kind !== 'box' || f.ax === 0) return; const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2);
+    S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (Math.random() < 0.4) dust(pk.point.x, pk.point.y + 0.3, pk.point.z, 1, 2, 8, 0);
+    if (SB.acc >= t.pass * clamp(p.L / 40, 0.6, 3)) { SB.acc = 0; const r = Math.min(p.er[i] + t.cut, p.hz * 2 - p.er[i ^ 1], p.hy * 2 - p.er[3 - i]); if (r > p.er[i] + 1e-4) { p.er[i] = r; p.rough = Math.min(p.rough, t.leaves); applyLook(p); regeo(p); scratch(); } else if (toastT <= 0) toast('That corner is as round as it can go.'); }
   } else if (k === 'sand' && S.down) {
-    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p; S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3);
+    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p; S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); rubOff(p, pk, 2.6);
     p.rough = Math.max(0, p.rough - px * 0.0022 / (1 + p.L * p.hz * 2 / 500)); applyLook(p);
     if (p.rough < 0.1 && p.marks.length) { for (const m of p.marks) p.mesh.remove(m.mesh); p.marks.length = 0; }
     if (Math.random() < 0.4) dust(pk.point.x, pk.point.y + 0.2, pk.point.z, 1, 2, 5, 0);
@@ -1202,28 +1320,28 @@ function sbMove(dx, dy, dtm) {
 }
 function shave(p, f, t) {                                    // take one shaving off a face or an edge
   const w = f.ax === 2 ? p.st.w - t.cut : p.st.w, th = f.ax === 1 ? p.st.t - t.cut : p.st.t; if (Math.min(w, th) < 0.3) { if (toastT <= 0) toast('Any thinner and it will split.'); return; }
-  const c = [0, 0, 0]; c[f.ax] = -f.sg * t.cut / 2; const was = SB.sel === p, q = remake(p, { st: mkStock(w, th), c, shave: h => h.ax === f.ax && h.sg === f.sg ? t.cut : 0 });
+  const c = [0, 0, 0]; c[f.ax] = -f.sg * t.cut / 2; const was = SB.sel === p, q = remake(p, { st: mkStock(w, th), c, shave: h => h.ax === f.ax && h.sg === f.sg ? t.cut : 0, keepA: (ax, sg) => !(ax === f.ax && sg === f.sg) });
   q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh();
 }
 function sbFinishCut() {
   const c = SB.cut, p = c.p, was = SB.sel === p; let a;
   if (c.rip) {
     const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
-    const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || (m.z < c.lx) === (zc < c.lx) });
+    const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || (m.z < c.lx) === (zc < c.lx) });
     a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm2(wa) + ' mm and ' + mm2(wb) + ' mm wide.');
   } else {
     const la = c.lx + p.hx - c.k / 2, lb = p.hx - c.lx - c.k / 2;
-    a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
-    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(mm2(la) + ' mm and ' + mm2(lb) + ' mm.');
+    a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepA: (ax, sg) => !(ax === 0 && sg > 0), keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
+    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(mm2(la) + ' mm and ' + mm2(lb) + ' mm.');
   }
   const w = p.mesh.localToWorld(c.rip ? V3(0, 0, c.lx) : V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
   removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; setTool(SB.tool); settleAll(); sbRefresh();
 }
 function sbKey(k, e) {
-  const i = '12345678'.indexOf(k); if (k.length === 1 && i >= 0) { selectSlot(SLOTS[i][0]); return true; }
+  const i = '123456789'.indexOf(k); if (k.length === 1 && i >= 0) { selectSlot(SLOTS[i][0]); return true; }
   if (k === 'tab') { openChest(); return true; }
   if (k === '[' || k === ']') { stepOpt(k === ']' ? 1 : -1); return true; }
-  if (k === 'c') { toggleRip(); return true; }
+  if (k === 'c') { if (tool().kind === 'brush') { SB.face = !SB.face; renderOpts(); } else toggleRip(); return true; }
   if (k === 'v') { toggleGhost(); return true; }
   if (k === 'escape') { SB.meas = null; return true; }
   if (k === 'home' || k === 'h') { fitAll(); return true; }
@@ -1305,7 +1423,12 @@ function sbUpdate(dt) {
     if (p) { const f = faceOf(pk);
       if (!loose(p)) text = 'Knock it loose before planing it.'; else if (p.st.kind !== 'box') text = 'A dowel cannot be planed.'; else if (f.ax === 0) text = 'Plane along the grain, not across the end.';
       else { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down; text = (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
-  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (loose(p) ? 'Not glued: ' : 'Knock loose: ') : FINS[SB.fin][0] + ': ') + p.st.name; toolTo(m, pk.point.x, pk.point.y + (k === 'mallet' ? 3 : 0.1), pk.point.z, 0, 0.4, 0, 24); posed = true; }
+  } else if (k === 'shave') {
+    if (p) { const f = faceOf(pk); if (p.st.kind !== 'box') text = 'A dowel is round already.'; else if (f.ax === 0) text = 'Work along a corner, not across the end.';
+      else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
+  } else if (k === 'paint' || k === 'carve' || k === 'letters') {
+    if (p) { toolTo(m, pk.point.x, pk.point.y + 0.05, pk.point.z, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
+  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (loose(p) ? 'Not glued: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; toolTo(m, pk.point.x, pk.point.y + (k === 'mallet' ? 3 : 0.1), pk.point.z, 0, 0.4, 0, 24); posed = true; }
   if (!posed && k !== 'hand') idle(m, k);
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
   aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
@@ -1388,12 +1511,18 @@ function renderOpts() {
   if (t.kind === 'saw') { if (t.rip) { const b = mk('button', 'mini wide', SB.rip ? 'Along the grain (C)' : 'Across the grain (C)'); b.type = 'button'; b.onclick = () => { b.blur(); toggleRip(); }; o.appendChild(b); } if (!(SB.rip && t.rip)) stepper('Angle ' + SAW_ANGLES[SB.ang] + '°'); }
   else if (t.kind === 'drill') stepper('Bit Ø' + dim(t.bits[bitI(t)]) + ' mm');
   else if (t.gauge) stepper('Gauge ' + dim(SB.gauge) + ' mm');
-  else if (t.kind === 'brush') for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); }
+  else if (t.sizes) {
+    if (t.kind === 'letters') { const inp = mk('input', 'words'); inp.type = 'text'; inp.maxLength = 60; inp.value = SB.text; inp.setAttribute('aria-label', 'Words to cut in'); inp.oninput = () => { SB.text = inp.value; }; o.appendChild(inp); }
+    stepper((t.kind === 'letters' ? 'Height ' : 'Width ') + dim(t.sizes[sizeI(t)]) + ' mm');
+    if (t.kind === 'paint') { for (const c of ARTCOLS) { const b = mk('button', 'sw' + (c === SB.col ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', 'Colour ' + c); b.style.background = c; b.onclick = () => { SB.col = c; renderOpts(); }; o.appendChild(b); }
+      const pick = mk('input', 'mix'); pick.type = 'color'; pick.value = SB.col; pick.title = 'Mix your own colour'; pick.setAttribute('aria-label', 'Mix your own colour'); pick.oninput = () => { SB.col = pick.value; for (const b of o.querySelectorAll('.sw')) b.classList.remove('on'); }; o.appendChild(pick); }
+  }
+  else if (t.kind === 'brush') { const fb = mk('button', 'mini wide', SB.face ? 'One face (C)' : 'Whole part (C)'); fb.type = 'button'; fb.onclick = () => { SB.face = !SB.face; renderOpts(); }; o.appendChild(fb); for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); } }
   o.hidden = !o.childElementCount;
 }
 function toggleRip() { const t = tool(); if (t.rip && !SB.cut) { SB.rip = !SB.rip; SB.fine = null; renderOpts(); } }
 function stepOpt(d) {
-  const t = tool(); if (t.kind === 'saw' && !SB.cut) SB.ang = clamp(SB.ang + d, 0, SAW_ANGLES.length - 1); else if (t.kind === 'drill') SB.bit[t.id] = clamp(bitI(t) + d, 0, t.bits.length - 1); else if (t.gauge) SB.gauge = clamp(SB.gauge + d * 0.5, 0.5, 15);
+  const t = tool(); if (t.kind === 'saw' && !SB.cut) SB.ang = clamp(SB.ang + d, 0, SAW_ANGLES.length - 1); else if (t.kind === 'drill') SB.bit[t.id] = clamp(bitI(t) + d, 0, t.bits.length - 1); else if (t.gauge) SB.gauge = clamp(SB.gauge + d * 0.5, 0.5, 15); else if (t.sizes) SB.size[t.id] = clamp(sizeI(t) + d, 0, t.sizes.length - 1);
   renderOpts();
 }
 function setTool(id) {
@@ -1470,7 +1599,7 @@ if (window.location.hash === '#workshop') showGallery();
 document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend().catch(() => {}); else A.ctx.resume().catch(() => {}); });
 
 // handle for testing from the console
-window.__shop = { SB, TB, TOOLS, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, hits, fall, settleAll, obbHit, fitAll, camera, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
+window.__shop = { SB, TB, TOOLS, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, hits, fall, settleAll, obbHit, fitAll, camera, artLayer, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
 })();
 </script>
 </body>

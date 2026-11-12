@@ -3,7 +3,7 @@
 A hand-tool woodworking bench for the desktop browser, in three.js. It has two parts:
 
 - **The lesson** (optional). You build a four-legged stool from one board and one round bar, step by step: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
-- **The workshop.** A timber rack, a chest of 25 tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. The start screen has a button that skips the lesson.
+- **The workshop.** A timber rack, a chest of 37 tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. The start screen has a button that skips the lesson.
 
 Everything is one file, `public/index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
 
@@ -39,7 +39,7 @@ npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replac
 
 ## The tool chest
 
-The toolbar has eight slots (keys 1 to 8). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest and pick from pictures.
+The toolbar has nine slots (keys 1 to 9). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest and pick from pictures.
 
 | Slot | Tools | What differs |
 | --- | --- | --- |
@@ -47,9 +47,10 @@ The toolbar has eight slots (keys 1 to 8). Each slot holds one tool at a time; p
 | Mark | Carpenter's pencil, shirabiki 白引, ink line 墨斗, kebiki 罫引 | Pencil and knife mark across a part; the ink line and the marking gauge mark along it |
 | Saw | Hand saw, ryoba 両刃鋸, dozuki 胴付鋸, frame saw 框锯 | Push or pull stroke, kerf of 2, 1, 0.5 or 1.5 mm, speed, and whether it can rip along the grain (ryoba and frame saw) |
 | Drill | Cordless drill, brace and bit, kiri 錐, pump drill 舞钻 | The cordless drill runs while the button is held; the others only cut while the mouse moves. Each has its own bit sizes, from 3 to 38 mm |
-| Shape | Sanding block, bench plane, kanna 鉋, Chinese plane 刨子 | Planes take 0.5 or 1 mm off a face or an edge per pass, and leave different surfaces |
+| Shape | Sanding block, bench plane, kanna 鉋, Chinese plane 刨子, spokeshave, nankin kanna 南京鉋 | Planes take 0.5 or 1 mm off a face or an edge per pass, and leave different surfaces. Spokeshaves round over a long corner, 1 or 0.5 mm of radius per pass, up to a full quarter round |
+| Carve | V-gouge, maru-tō 丸刀, kèdāo 刻刀, wood burner, inscription | Draw on any face to cut a V line, a wide scooped channel or a hairline, or to burn a brown line. Inscription cuts a typed line of words into a face |
 | Join | Wood glue, mallet | Glue joins a part to what it touches; the mallet knocks it loose |
-| Finish | Brush | Oils, stains, urushi lacquer, paints |
+| Finish | Finishing brush, flat brush, round brush, liner, máobǐ 毛笔, hake 刷毛 | The finishing brush does a whole part or one face. The others paint freehand in any colour: broad, pointed, hair-thin, an ink brush whose line swells as you slow down, and a wide wash brush that builds up in layers |
 
 ## Controls in the workshop
 
@@ -63,6 +64,8 @@ The toolbar has eight slots (keys 1 to 8). Each slot holds one tool at a time; p
 | Nudge the selected part | Arrows 1 mm, 10 mm with Shift |
 | Saw angle, drill bit or gauge distance | [ and ] |
 | Cut across the grain or rip along it | C, with the ryoba or the frame saw |
+| Finish a whole part or one face | C, with the finishing brush |
+| Brush, gouge or letter size | [ and ] |
 | Move a line or the blade by 0.5 mm | Left and Right arrows |
 | Turn the view | Right-drag, all the way round, or Q and E |
 | Slide the view | Middle-drag, Shift-right-drag, or W A S D |
@@ -83,7 +86,10 @@ Parts snap face to face when they come within 7 mm, and a dowel dragged over a h
 
 ## Not done yet
 
-- Cuts are straight: across a part at up to 45°, or along it. There are no curves, no chisels and no joints other than butt joints, mitres and dowels in drilled holes.
+- Cuts are straight: across a part at up to 45°, or along it. There are no curved cuts, no chisels and no joints other than butt joints, mitres and dowels in drilled holes.
+- Carving and burning are drawn into a layer on the surface. They have no real depth, and sanding removes them like paint.
+- Paint and carving sit on the flat of each face. A rounded corner cannot be painted, and a face rounded away entirely loses what was on it. Mitred ends cannot be painted.
+- Shaping is limited to rounding the four long corners of a board. There is no free sculpting.
 - Collisions treat a dowel as a square bar, and parts never tip over: a part hanging off an edge stays level.
 - Stroke direction is the only difference between pushing and pulling a plane; the planes differ in how much they take per pass.
 - The plan check covers the cut list only, not hole positions or the assembly.
