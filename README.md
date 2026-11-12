@@ -3,7 +3,7 @@
 A hand-tool woodworking bench for the desktop browser, in three.js. It has two parts:
 
 - **The lesson** (optional). You build a four-legged stool from one board and one round bar, step by step: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
-- **The workshop.** A timber rack, seven tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. The start screen has a button that skips the lesson.
+- **The workshop.** A timber rack, a chest of 25 tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. The start screen has a button that skips the lesson.
 
 Everything is one file, `public/index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
 
@@ -37,23 +37,40 @@ npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replac
 | Next step | Space |
 | Put the saw down and mark again | Esc |
 
+## The tool chest
+
+The toolbar has eight slots (keys 1 to 8). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest and pick from pictures.
+
+| Slot | Tools | What differs |
+| --- | --- | --- |
+| Measure | Tape measure, sashigane 指矩, Lu Ban ruler 鲁班尺, steel rule, calipers, sliding bevel | The tape reads millimetres and inches, the sashigane adds shaku, sun and bu, and the Lu Ban ruler names which of its eight sections the length ends in. The rule is laid on a part and read by eye. Calipers give a part's size, end angles and hole sizes. The bevel gives lean and the angle between two parts |
+| Mark | Carpenter's pencil, shirabiki 白引, ink line 墨斗, kebiki 罫引 | Pencil and knife mark across a part; the ink line and the marking gauge mark along it |
+| Saw | Hand saw, ryoba 両刃鋸, dozuki 胴付鋸, frame saw 框锯 | Push or pull stroke, kerf of 2, 1, 0.5 or 1.5 mm, speed, and whether it can rip along the grain (ryoba and frame saw) |
+| Drill | Cordless drill, brace and bit, kiri 錐, pump drill 舞钻 | The cordless drill runs while the button is held; the others only cut while the mouse moves. Each has its own bit sizes, from 3 to 38 mm |
+| Shape | Sanding block, bench plane, kanna 鉋, Chinese plane 刨子 | Planes take 0.5 or 1 mm off a face or an edge per pass, and leave different surfaces |
+| Join | Wood glue, mallet | Glue joins a part to what it touches; the mallet knocks it loose |
+| Finish | Brush | Oils, stains, urushi lacquer, paints |
+
 ## Controls in the workshop
 
 | Action | Input |
 | --- | --- |
-| Pick a tool: hand, pencil, saw, drill, sand, glue, finish | 1 to 7, or the toolbar |
 | Pull timber | Click a size on the rack (pine, oak or walnut, 1200 mm lengths) |
-| Slide a part | Hand: drag |
+| Slide a part | Hand: drag. Parts are solid and stop against each other, and climb onto anything up to 40 mm high |
 | Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
 | Turn a part | R, T, F for a quarter turn about each axis, 15° with Shift |
 | Drop, glue, knock loose, scrap | X, G, U, Delete |
 | Nudge the selected part | Arrows 1 mm, 10 mm with Shift |
-| Saw angle (0, 15, 22.5, 30, 45°) or drill bit (Ø6, 10, 19, 38) | [ and ] |
-| Move the pencil line or the blade by 0.5 mm | Left and Right arrows |
-| Move the view | W A S D, scroll to zoom, right-drag or Q and E to look |
+| Saw angle, drill bit or gauge distance | [ and ] |
+| Cut across the grain or rip along it | C, with the ryoba or the frame saw |
+| Move a line or the blade by 0.5 mm | Left and Right arrows |
+| Turn the view | Right-drag, all the way round, or Q and E |
+| Slide the view | Middle-drag, Shift-right-drag, or W A S D |
+| Zoom | Scroll, toward the pointer, down to 8 cm from the wood |
+| Look closely at a part, or see the whole bench | Z, H |
 | Show or hide the plan model | V |
 
-Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
+Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is lifted out. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
 
 ## What is modelled
 
@@ -66,8 +83,9 @@ Parts snap face to face when they come within 7 mm, and a dowel dragged over a h
 
 ## Not done yet
 
-- Cuts go across a part only. There are no rip cuts along the grain, no curves, no chisel or plane, and no joints other than butt joints, mitres and dowels in drilled holes.
-- Parts do not collide. A part can be slid through another one, and a lifted part stays in the air until it is dropped or glued.
+- Cuts are straight: across a part at up to 45°, or along it. There are no curves, no chisels and no joints other than butt joints, mitres and dowels in drilled holes.
+- Collisions treat a dowel as a square bar, and parts never tip over: a part hanging off an edge stays level.
+- Stroke direction is the only difference between pushing and pulling a plane; the planes differ in how much they take per pass.
 - The plan check covers the cut list only, not hole positions or the assembly.
 - Nothing is saved. Reloading the page clears the bench.
 - The sound mix and the pacing of sawing, drilling and sanding have not been tuned on real hardware, and the game has not been played by anyone but its test scripts.

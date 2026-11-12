@@ -91,7 +91,7 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .card .btn{padding:10px 18px;border:1px solid var(--ink);border-radius:3px;background:transparent;font-family:var(--display);font-weight:600;font-size:16px;color:var(--ink)}
 .card .btn.main{background:var(--ink);color:var(--paper)}
-#tools,#opts,#topr{z-index:2}
+#tools,#opts,#topr{z-index:2}#mtag{z-index:3}
 #plan{max-height:calc(100vh - 32px);overflow:auto}
 #tutp,#sbp{display:flex;flex-direction:column;gap:8px}
 #sbnote{margin:0;font-size:12.5px;line-height:1.4}
@@ -101,28 +101,40 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #rack{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 #rack button{padding:5px 6px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink);font-family:var(--mono);font-size:11px;text-align:left}
 #rack button:hover,.planc:hover{border-color:var(--red);background:rgba(194,69,45,.07)}
-#tools{position:fixed;left:294px;right:16px;bottom:16px;display:flex;justify-content:center;gap:6px;pointer-events:none}
-#tools button{pointer-events:auto;padding:8px 12px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-family:var(--display);font-weight:600;font-size:15px;color:var(--paper)}
-#tools button.on{border-color:var(--brass);background:rgba(201,160,74,.24);box-shadow:0 0 18px rgba(201,160,74,.25)}
-#tools kbd{font-family:var(--mono);font-weight:400;font-size:10px;margin-left:8px;color:rgba(239,231,211,.7)}
-#opts{position:fixed;left:294px;right:16px;bottom:64px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
+#tools{position:fixed;left:294px;right:16px;bottom:14px;display:flex;justify-content:center;align-items:stretch;gap:6px;pointer-events:none}
+#tools button{position:relative;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:84px;padding:5px 4px 6px;border:1px solid rgba(239,231,211,.4);border-radius:3px;
+  background:rgba(21,18,15,.86);font-family:var(--display);font-weight:600;font-size:13px;line-height:1.1;color:var(--paper)}
+#tools img{width:60px;height:45px;object-fit:contain;border-radius:2px;background:rgba(239,231,211,.92)}
+#tools .palm{font-style:normal;font-size:28px;line-height:45px;height:45px}
+#tools button.on{border-color:var(--brass);background:rgba(201,160,74,.28);box-shadow:0 0 18px rgba(201,160,74,.25)}
+#tools kbd{position:absolute;top:2px;right:4px;font-family:var(--mono);font-weight:400;font-size:10px;color:rgba(239,231,211,.8);text-shadow:0 0 3px #000}
+#tools .chestb{justify-content:center;border-style:dashed}
+#opts{position:fixed;left:294px;right:16px;bottom:104px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
 #opts>*{pointer-events:auto}
 #opts .val{font-family:var(--mono);font-size:13px;min-width:13ch;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .mini{width:28px;height:28px;padding:0;border:1px solid rgba(239,231,211,.45);border-radius:3px;background:rgba(21,18,15,.82);font-family:var(--mono);font-size:15px;line-height:1;color:var(--paper)}
+.mini.wide{width:auto;padding:0 10px;font-size:12px}
 .sw{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid rgba(239,231,211,.35)}
 .sw.on{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
+#mtag{position:fixed;padding:3px 8px;background:rgba(194,69,45,.94);border-radius:3px;font-family:var(--mono);font-size:13px;color:#fff;pointer-events:none;white-space:nowrap;transform:translate(-50%,-150%)}
 #topr{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;width:164px}
 #topr button{padding:6px 10px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-size:12.5px;color:var(--paper);text-align:left}
 #topr button:hover,#tools button:hover,.mini:hover{background:rgba(201,160,74,.2)}
 #topr button.on{border-color:var(--brass)}
-body.sb #bar{right:196px} body.sb #foot{bottom:104px}
+body.sb #bar{right:196px} body.sb #foot{bottom:142px}
+#gallery,#chest{place-items:start center}
 .card.wide{width:min(1000px,100%)}
+.card h4{margin:8px 0 0;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--graphite)}
+#chestb{display:flex;flex-direction:column;gap:8px}
 .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .planc{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink)}
 .planc img,.planc .ph{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:2px;background:rgba(43,38,34,.07)}
 .planc .ph{display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:20px;color:var(--red)}
 .planc b{font-family:var(--display);font-weight:600;font-size:16px}
-.planc span{font-size:12px;color:var(--graphite)}
+.planc span{font-size:12px;line-height:1.35;color:var(--graphite)}
+.toolc b i{font-style:normal;font-weight:400;font-size:14px;margin-left:8px;color:var(--graphite)}
+.toolc em{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
+.toolc.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
 #fade{position:fixed;inset:0;background:var(--shop);opacity:0;pointer-events:none;transition:opacity .5s;display:grid;place-items:center;
   font-family:var(--display);font-size:24px;color:var(--paper)}
 #fade.on{opacity:1}
@@ -165,10 +177,12 @@ body.sb #bar{right:196px} body.sb #foot{bottom:104px}
 </aside>
 <nav id="tools" aria-label="Tools" hidden></nav>
 <div id="opts" hidden></div>
+<div id="mtag" hidden></div>
 <div id="topr" hidden>
   <button id="bGallery" type="button">Plans gallery</button>
   <button id="bGhost" type="button">Plan model (V)</button>
   <button id="bCheck" type="button">Check against plan</button>
+  <button id="bFit" type="button">Whole bench (H)</button>
   <button id="bClear" type="button">Clear the bench</button>
 </div>
 
@@ -185,7 +199,7 @@ body.sb #bar{right:196px} body.sb #foot{bottom:104px}
   <div class="card">
     <p class="eyebrow">A hand-tool workshop</p>
     <h1>Measure Twice</h1>
-    <p>A workbench in your browser. Saw, drill, sand, glue and finish full-size timber, measured to the half millimetre. Every cut is permanent.</p>
+    <p>A workbench in your browser. Saw, drill, plane, glue and finish full-size timber with Western, Japanese and Chinese hand tools, measured to the half millimetre. Every cut is permanent.</p>
     <p class="fine">The lesson · build a stool in about ten minutes · choose your timber to begin</p>
     <div class="woods" id="woods"></div>
     <div class="row"><button class="btn main" id="toShop" type="button">Skip the lesson and open the workshop</button></div>
@@ -210,6 +224,16 @@ body.sb #bar{right:196px} body.sb #foot{bottom:104px}
     <p>A plan gives you a cut list and a see-through model on the bench. Nobody tells you the order, and nothing is checked until you ask. Or take the empty bench and make something nobody has drawn.</p>
     <div class="plans" id="plans"></div>
     <div class="row"><button class="btn" id="gClose" type="button" hidden>Back to the bench</button><button class="btn" id="toLesson" type="button">Back to the lesson</button></div>
+  </div>
+</section>
+
+<section class="sheet" id="chest" hidden>
+  <div class="card wide">
+    <p class="eyebrow">Tool chest</p>
+    <h3>Pick a tool</h3>
+    <p>Each slot on the toolbar holds one tool at a time. Western, Japanese and Chinese tools do the same jobs in different ways: which stroke cuts, how much wood the blade takes, how fast it goes.</p>
+    <div id="chestb"></div>
+    <div class="row"><button class="btn main" id="chestx" type="button">Back to the bench</button></div>
   </div>
 </section>
 
@@ -478,7 +502,7 @@ const vT = V3(0, 0, 0);
 function updateCam(dt) {
   const k = 1 - Math.exp(-5 * dt), wide = Math.max(1, 1.55 / camera.aspect);
   cam.ct.lerp(vT.copy(cam.t).add(cam.pan), k); cam.cd = lerp(cam.cd, cam.d * cam.zoom * wide, k);
-  cam.cpol = lerp(cam.cpol, clamp(cam.pol + cam.upol, 0.1, 1.42), k); cam.caz = lerp(cam.caz, cam.az + cam.uaz, k);
+  cam.cpol = lerp(cam.cpol, clamp(cam.pol + cam.upol, SB.on ? 0.03 : 0.1, SB.on ? 1.56 : 1.42), k); cam.caz = lerp(cam.caz, cam.az + cam.uaz, k);
   const s = Math.sin(cam.cpol);
   camera.position.set(cam.ct.x + cam.cd * s * Math.sin(cam.caz), cam.ct.y + cam.cd * Math.cos(cam.cpol), cam.ct.z + cam.cd * s * Math.cos(cam.caz)); camera.lookAt(cam.ct);
 }
@@ -524,12 +548,14 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   canvas.focus(); setMouse(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = performance.now();
-  if (e.button === 2) { orbit = true; return; }
+  if (e.button === 2 || e.button === 1) { orbit = SB.on && (e.button === 1 || e.shiftKey) ? 'pan' : true; return; }
   if (e.button === 0) { S.down = true; onDown(); }
 });
 canvas.addEventListener('pointermove', e => {
   setMouse(e); const dx = e.clientX - mouse.lx, dy = e.clientY - mouse.ly, now = performance.now(), dtm = Math.max(4, now - mouse.lt);
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = now;
+  if (orbit === 'pan') { camPan(dx, dy); return; }
+  if (orbit && SB.on) { cam.uaz -= dx * 0.006; cam.upol = clamp(cam.upol - dy * 0.005, 0.03 - cam.pol, 1.56 - cam.pol); return; }
   if (orbit) { cam.uaz = clamp(cam.uaz - dx * 0.006, -1.3, 1.3); cam.upol = clamp(cam.upol - dy * 0.005, -0.8, 0.8); return; }
   if (Math.abs(dx) + Math.abs(dy) > 2) S.fine = SB.fine = null;
   onMove(dx, dy, dtm);
@@ -537,15 +563,15 @@ canvas.addEventListener('pointermove', e => {
 const release = () => { orbit = null; if (S.down) { S.down = false; onUp(); } };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('wheel', e => {
-  e.preventDefault(); const old = cam.zoom; cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.22, 1.5);
+  e.preventDefault(); if (SB.on) return sbWheel(e.deltaY); const old = cam.zoom; cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.22, 1.5);
   if (cam.zoom < old && S.hover) { cam.pan.x = lerp(cam.pan.x, S.hover.x - cam.t.x, 0.35); cam.pan.z = lerp(cam.pan.z, S.hover.z - cam.t.z, 0.35); }
-  if (cam.zoom >= 1 && !SB.on) cam.pan.multiplyScalar(0.6);
+  if (cam.zoom >= 1) cam.pan.multiplyScalar(0.6);
 }, { passive: false });
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
-  if (SB.on) { if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
-  if (k === 'q') cam.uaz = clamp(cam.uaz + 0.2, -1.3, 1.3); if (k === 'e') cam.uaz = clamp(cam.uaz - 0.2, -1.3, 1.3);
+  if (SB.on) { if (!$('chest').hidden) { if (k === 'tab' || k === 'escape') { $('chest').hidden = true; e.preventDefault(); } return; } if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
+  const lim = SB.on ? 1e9 : 1.3; if (k === 'q') cam.uaz = clamp(cam.uaz + 0.2, -lim, lim); if (k === 'e') cam.uaz = clamp(cam.uaz - 0.2, -lim, lim);
   if ((k === ' ' || k === 'enter') && !e.repeat && nextFn && !el.next.hidden && document.activeElement !== el.next) nextFn();
   if ((k === 'arrowleft' || k === 'arrowright') && (S.mode === 'mark' || S.mode === 'place') && S.hx != null) S.fine = clamp((S.fine == null ? S.hx : S.fine) + (k === 'arrowleft' ? -0.05 : 0.05), X0 + S.target.lo, X0 + S.target.hi);
   if (k === 'escape' && S.mode === 'place') toMark();
@@ -821,35 +847,100 @@ let last = performance.now();
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateTweens(dt); update(dt); updateDust(dt); updateCam(dt); renderer.render(scene, camera); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
 
-/* ============================================================ the workshop: timber, free tools, plans */
+/* ============================================================ the workshop: timber, a tool chest, plans */
 const STOCK = [
   { id: 'b6', name: 'Board 18 × 60', short: '18×60', kind: 'box', w: 6, t: 1.8 }, { id: 'b10', name: 'Board 18 × 100', short: '18×100', kind: 'box', w: 10, t: 1.8 },
   { id: 'b15', name: 'Board 18 × 150', short: '18×150', kind: 'box', w: 15, t: 1.8 }, { id: 'b20', name: 'Board 18 × 200', short: '18×200', kind: 'box', w: 20, t: 1.8 },
   { id: 'b30', name: 'Board 18 × 300', short: '18×300', kind: 'box', w: 30, t: 1.8 }, { id: 'slab', name: 'Slab 32 × 300', short: '32×300', kind: 'box', w: 30, t: 3.2 },
   { id: 'ply', name: 'Panel 6 × 300', short: '6×300', kind: 'box', w: 30, t: 0.6 }, { id: 'sq4', name: 'Square 40 × 40', short: '40×40', kind: 'box', w: 4, t: 4 },
-  { id: 'sq2', name: 'Square 20 × 20', short: '20×20', kind: 'box', w: 2, t: 2 }, { id: 'd10', name: 'Dowel Ø10', short: 'Ø10', kind: 'round', r: 0.5 },
+  { id: 'sq2', name: 'Square 20 × 20', short: '20×20', kind: 'box', w: 2, t: 2 }, { id: 'd6', name: 'Dowel Ø6', short: 'Ø6', kind: 'round', r: 0.3 }, { id: 'd10', name: 'Dowel Ø10', short: 'Ø10', kind: 'round', r: 0.5 },
   { id: 'd19', name: 'Dowel Ø19', short: 'Ø19', kind: 'round', r: 0.95 }, { id: 'd38', name: 'Dowel Ø38', short: 'Ø38', kind: 'round', r: 1.9 }];
 const STOCKBY = {}; for (const s of STOCK) STOCKBY[s.id] = s;
-const STOCK_LEN = 120, STEP = 4, SNAP = 0.7, SAW_ANGLES = [-45, -30, -22.5, -15, 0, 15, 22.5, 30, 45], BITS = [0.6, 1, 1.9, 3.8];
-const FINS = { bare: ['Bare wood', 0xffffff, 0.8, 0], oil: ['Oil', 0xe8c58c, 0.42, 0], stain: ['Dark stain', 0x94633f, 0.5, 0], ebony: ['Ebony stain', 0x4a3c36, 0.45, 0],
+const STOCK_LEN = 120, STEP = 4, SNAP = 0.7, EPS = 0.005, SAW_ANGLES = [-45, -30, -22.5, -15, 0, 15, 22.5, 30, 45];
+const dim = v => String(Math.round(v * 100) / 10);                          // centimetres in, plain millimetres out
+const mm2 = cm => { const v = Math.round(cm * 400) / 40; return v.toFixed(Math.abs(v * 2 - Math.round(v * 2)) < 1e-9 ? 1 : 2); };
+function mkStock(w, t) { const f = STOCK.find(s => s.kind === 'box' && Math.abs(s.w - w) < 0.01 && Math.abs(s.t - t) < 0.01); if (f) return f; const a = dim(Math.min(w, t)), b = dim(Math.max(w, t)); return { id: 'x' + a + 'x' + b, name: 'Board ' + a + ' × ' + b, short: a + '×' + b, kind: 'box', w, t }; }
+const sameStock = (a, b) => a.kind === b.kind && (a.kind === 'round' ? Math.abs(a.r - b.r) < 0.01 : Math.abs(Math.min(a.w, a.t) - Math.min(b.w, b.t)) < 0.03 && Math.abs(Math.max(a.w, a.t) - Math.max(b.w, b.t)) < 0.03);
+const FINS = { bare: ['Bare wood', 0xffffff, 0.8, 0], oil: ['Linseed oil', 0xe8c58c, 0.42, 0], tung: ['Tung oil 桐油', 0xd9a860, 0.36, 0], stain: ['Dark stain', 0x94633f, 0.5, 0], ebony: ['Ebony stain', 0x4a3c36, 0.45, 0],
+  urushi: ['Black urushi lacquer 漆', 0x151113, 0.12, 1], shu: ['Vermilion urushi lacquer 朱漆', 0xa3271c, 0.14, 1],
   red: ['Red paint', 0xb5382a, 0.55, 1], blue: ['Blue paint', 0x2c5d8a, 0.55, 1], green: ['Green paint', 0x3f7d4e, 0.55, 1], yellow: ['Yellow paint', 0xd9a92b, 0.55, 1], white: ['White paint', 0xe9e4d8, 0.55, 1], black: ['Black paint', 0x1e1c1b, 0.5, 1] };
-const TOOLS = [['hand', 'Hand'], ['pencil', 'Pencil'], ['saw', 'Saw'], ['drill', 'Drill'], ['sand', 'Sand'], ['glue', 'Glue'], ['brush', 'Finish']];
-const TOOLSAY = {
-  hand: 'Drag a part to slide it. Hold Shift while dragging to lift it, and it stays where you leave it. R, T and F turn it a quarter turn, or 15° with Shift. X drops it, G glues it to whatever it touches, U knocks it loose, Delete scraps it.',
-  pencil: 'Click a part to draw a line across it. The two numbers are the distances from each end. Click a line again to rub it out.',
-  saw: 'Click a loose part to start a cut, then hold the button and drag up and down. The blade takes 2 mm, and the two numbers are the lengths you will be left with. [ and ] set the angle.',
-  drill: 'Hold the button on any face to drill, and release to stop. [ and ] change the bit. A dowel of the same size will seat itself in the hole.',
-  sand: 'Hold the button and rub a part. Sanding it right down also takes off the pencil.',
-  glue: 'Click a part to glue it to everything it touches. Glued parts move as one piece.',
-  brush: 'Click a part to finish it. Shift-click does the whole glued piece.' };
-const SB = { on: false, n: 0, tool: 'hand', pieces: [], meshes: [], sel: null, plan: null, sp: 'pine', ang: 4, bit: 2, fin: 'oil', drag: null, cut: null, drill: null, ghostOn: true, ghost: null, held: {} };
-const EU = new THREE.Euler(), MATS = {}, AXV = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)], B1 = new THREE.Box3(), VA = V3(0, 0, 0), VB = V3(0, 0, 0), QT = new THREE.Quaternion();
+const LUBAN = [['财', 'cái', 'wealth', 1], ['病', 'bìng', 'illness', 0], ['离', 'lí', 'parting', 0], ['义', 'yì', 'rightness', 1], ['官', 'guān', 'office', 1], ['劫', 'jié', 'robbery', 0], ['害', 'hài', 'harm', 0], ['本', 'běn', 'root', 1]];
+const SLOTS = [['hand', 'Hand'], ['measure', 'Measure'], ['mark', 'Mark'], ['saw', 'Saw'], ['drill', 'Drill'], ['shape', 'Shape'], ['join', 'Join'], ['finish', 'Finish']];
+const T = (id, slot, kind, name, short, native, from, card, say, o) => Object.assign({ id, slot, kind, name, short, native, from, card, say, m: id }, o);
+const SAWSAY = ' Click a loose part to start, then hold the button and drag up and down. The two numbers are what you will be left with. [ and ] set the angle.';
+const TOOLS = [
+  T('hand', 'hand', 'hand', 'Hand', 'Hand', '', '', '', 'Drag a part to slide it. Parts are solid: hold Shift while dragging to lift one over another, and it stays where you leave it. R, T and F turn it a quarter turn, or 15° with Shift. X drops it, G glues it to whatever it touches, U knocks it loose, Delete scraps it.'),
+  T('tape', 'measure', 'dist', 'Tape measure', 'Tape', '', 'Western', 'Distance between any two points, in millimetres and inches.', 'Click two points to measure between them. It catches on corners, ends and hole centres. Esc clears it.', { unit: 'inch' }),
+  T('sashigane', 'measure', 'dist', 'Sashigane', 'Sashigane', '指矩', 'Japanese', 'The carpenter\'s square. Reads in shaku, sun and bu as well as millimetres.', 'Click two points to measure between them. One sun is 30.3 mm, ten sun make a shaku. Esc clears it.', { unit: 'shaku' }),
+  T('luban', 'measure', 'dist', 'Lu Ban ruler', 'Lu Ban', '鲁班尺', 'Chinese', 'Measures, and names the section of the ruler the length ends in. Four are lucky and four are not.', 'Click two points. The ruler is 429 mm long in eight sections and repeats, and it tells you which section your length lands in.', { unit: 'luban' }),
+  T('rule', 'measure', 'rule', 'Steel rule', 'Rule', '', 'Western', 'A one-metre rule you lay on a part and read by eye.', 'Click a part to lay the rule along it, with zero at the end nearest your click. Zoom in and mark against it. Click the bench to pick it up.', { m: 'rulet' }),
+  T('caliper', 'measure', 'caliper', 'Calipers', 'Calipers', '', 'Western', 'Length, width and thickness of a part, the angle of its ends, and the size of a hole.', 'Point at a part for its size and the angle of its ends. Point at a hole for its diameter and depth.'),
+  T('bevel', 'measure', 'angle', 'Sliding bevel', 'Bevel', '', 'Western', 'The lean of a part, and the angle between two parts.', 'Point at a part to read how far it leans from the bench. Click two parts for the angle between them. Esc clears it.'),
+  T('pencil', 'mark', 'mark', 'Carpenter\'s pencil', 'Pencil', '', 'Western', 'A line across the part. Sands off.', 'Click a part to draw a line across it. The two numbers are the distances from each end. ← and → move the line half a millimetre. Click a line to rub it out.', { lw: 0.07 }),
+  T('shirabiki', 'mark', 'mark', 'Shirabiki', 'Shirabiki', '白引', 'Japanese', 'A marking knife. Scores a hairline, far finer than a pencil.', 'Click a part to score a hairline across it. ← and → move it half a millimetre. Click a line to remove it.', { lw: 0.02 }),
+  T('modou', 'mark', 'mark', 'Ink line', 'Ink line', '墨斗', 'Chinese', 'Snaps an inked line along the whole length of a board, for laying out a rip cut.', 'Click a board to snap a line along its length. The two numbers are the distances from each edge. ← and → move it half a millimetre.', { lw: 0.06, along: true }),
+  T('kebiki', 'mark', 'mark', 'Kebiki', 'Kebiki', '罫引', 'Japanese', 'A marking gauge. Scribes a line along a board at a set distance from its edge.', 'Click a board near one edge to scribe a line along it, at the gauge distance from that edge. [ and ] change the distance.', { lw: 0.02, along: true, gauge: true }),
+  T('panel', 'saw', 'saw', 'Hand saw', 'Hand saw', '', 'Western', 'Cuts across the grain on the push stroke. Fast, and takes 2 mm.', 'Cuts on the push stroke: the wood comes away as you drag up, away from you. The blade takes 2 mm.' + SAWSAY, { m: 'saw', kerf: 0.2, pull: false, rate: 1, bind: true }),
+  T('ryoba', 'saw', 'saw', 'Ryoba', 'Ryoba', '両刃鋸', 'Japanese', 'Two edges, one for cutting across the grain and one for ripping along it. Cuts on the pull. Takes 1 mm.', 'Cuts on the pull stroke: the wood comes away as you drag down, toward you. The blade takes 1 mm. Press C to switch between cutting across the grain and ripping along it.' + SAWSAY, { kerf: 0.1, pull: true, rate: 0.85, rip: true, bind: true }),
+  T('dozuki', 'saw', 'saw', 'Dozuki', 'Dozuki', '胴付鋸', 'Japanese', 'A fine backsaw. Slow, takes only half a millimetre, and its stiff spine keeps it from binding.', 'Cuts on the pull stroke, slowly. The blade takes 0.5 mm and does not bind however fast you go.' + SAWSAY, { kerf: 0.05, pull: true, rate: 0.55, bind: false }),
+  T('frame', 'saw', 'saw', 'Frame saw', 'Frame saw', '框锯', 'Chinese', 'A narrow blade stretched in a wooden frame. Fast, across or along the grain, on the push. Takes 1.5 mm.', 'Cuts on the push stroke, quickly. The blade takes 1.5 mm. Press C to switch between cutting across the grain and ripping along it.' + SAWSAY, { kerf: 0.15, pull: false, rate: 1.35, rip: true, bind: true }),
+  T('cordless', 'drill', 'drill', 'Cordless drill', 'Cordless', '', 'Western', 'Fast, and easy to overshoot. Bits from 6 to 38 mm.', 'Hold the button on any face to drill, and release to stop. [ and ] change the bit. A dowel of the same size seats itself in the hole.', { m: 'drill', bits: [0.6, 1, 1.9, 3.8], b0: 2, power: true }),
+  T('brace', 'drill', 'drill', 'Brace and bit', 'Brace', '', 'Western', 'Cranked by hand. Slow enough to stop exactly where you mean to. Bits from 10 to 38 mm.', 'Hold the button on a face and move the mouse in circles to crank it. It only cuts while you turn. [ and ] change the bit.', { bits: [1, 1.9, 3.8], b0: 1, gain: 0.0017 }),
+  T('kiri', 'drill', 'drill', 'Kiri', 'Kiri', '錐', 'Japanese', 'A gimlet spun between the palms. Small holes, 3 and 6 mm.', 'Hold the button on a face and rub the mouse from side to side to spin it. [ and ] change the size.', { bits: [0.3, 0.6], b0: 1, gain: 0.003 }),
+  T('wuzuan', 'drill', 'drill', 'Pump drill', 'Pump drill', '舞钻', 'Chinese', 'A flywheel on a shaft, spun by pumping the crossbar. Holes of 6 and 10 mm.', 'Hold the button on a face and pump the mouse up and down to spin it. [ and ] change the bit.', { bits: [0.6, 1], b0: 0, gain: 0.0024 }),
+  T('block', 'shape', 'sand', 'Sanding block', 'Sanding', '', 'Western', 'Smooths a surface and takes off pencil.', 'Hold the button and rub a part. Sanding it right down also takes off pencil and ink.'),
+  T('no4', 'shape', 'plane', 'Bench plane', 'Plane', '', 'Western', 'An iron-bodied plane. Each pass takes half a millimetre off a face or an edge.', 'Hold the button and stroke along a face or an edge of a loose board. Each full pass takes 0.5 mm off, so you can bring a board down to any thickness or width.', { cut: 0.05, pass: 900, leaves: 0.25 }),
+  T('kanna', 'shape', 'plane', 'Kanna', 'Kanna', '鉋', 'Japanese', 'A wooden plane pulled toward you. Takes thin shavings and leaves a surface that needs no sanding.', 'Hold the button and stroke along a face or an edge of a loose board. It takes 0.5 mm in two passes and leaves the wood finished.', { cut: 0.05, pass: 1700, leaves: 0 }),
+  T('baozi', 'shape', 'plane', 'Chinese plane', 'Bàozi', '刨子', 'Chinese', 'Pushed with both hands on a cross handle. Takes a full millimetre a pass. Fast and coarse.', 'Hold the button and stroke along a face or an edge of a loose board. Each pass takes 1 mm off. The surface will want sanding after.', { cut: 0.1, pass: 900, leaves: 0.45 }),
+  T('glue', 'join', 'glue', 'Wood glue', 'Glue', '', 'Western', 'Joins a part to everything it touches.', 'Click a part to glue it to everything it touches. Glued parts move as one piece.'),
+  T('mallet', 'join', 'mallet', 'Mallet', 'Mallet', '', 'Western', 'Knocks a glued part loose.', 'Click a glued part to knock it loose from the rest.'),
+  T('brush', 'finish', 'brush', 'Brush', 'Brush', '', '', 'Oils, stains, urushi lacquer and paints.', 'Pick a finish, then click a part. Shift-click does the whole glued piece.')];
+const TB = {}; for (const t of TOOLS) TB[t.id] = t;
+const SB = { on: false, n: 0, tool: 'hand', slot: { measure: 'tape', mark: 'pencil', saw: 'panel', drill: 'cordless', shape: 'block', join: 'glue', finish: 'brush' }, pieces: [], meshes: [], sel: null, plan: null, sp: 'pine',
+  ang: 4, rip: false, bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {} };
+const tool = () => TB[SB.tool], bitI = t => SB.bit[t.id] == null ? t.b0 || 0 : SB.bit[t.id];
+const EU = new THREE.Euler(), M4 = new THREE.Matrix4(), MATS = {}, AXV = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)], B1 = new THREE.Box3(), B2 = new THREE.Box3(), VA = V3(0, 0, 0), VB = V3(0, 0, 0), VC = V3(0, 0, 0), VD = V3(0, 0, 0), VE = V3(0, 0, 0), QT = new THREE.Quaternion();
 const holeMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, polygonOffset: true, polygonOffsetFactor: -3 });
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd0ee, transparent: true, opacity: 0.18, depthWrite: false }), edgeMat = new THREE.LineBasicMaterial({ color: 0xd6ecf8, transparent: true, opacity: 0.65 });
 const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xc9a04a); selBox.visible = false; scene.add(selBox);
 const ghostLine = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghost), kerfPrev = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), kerfGhost), ringPrev = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.05, 36), kerfGhost);
+const measMat = new THREE.LineBasicMaterial({ color: 0xff6a4d, depthTest: false, transparent: true }), measLine = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)), measMat);
+measLine.frustumCulled = false; measLine.renderOrder = 20; measLine.visible = false; scene.add(measLine);
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const addRow = (tb, cells, cls) => { const tr = mk('tr'); cells.forEach((c, i) => { const td = mk('td', i === cells.length - 1 ? cls : '', c); tr.appendChild(td); }); tb.appendChild(tr); };
+
+/* ---------- the tools themselves. Saws: origin on the cutting edge, blade in the YZ plane. Drills: origin at the tip, pointing down. Planes: origin under the sole, length along X. The rest: origin at the working point. */
+const cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 14), bx = (x, y, z) => new THREE.BoxGeometry(x, y, z), rot = (m, x, y, z) => { m.rotation.set(x, y, z); return m; };
+const brass = std(0xb08d3c, 0.35, 0.7), oakM = std(0xcbb083, 0.75), rose = std(0x6b3a2a, 0.6), blackM = std(0x1d1b1a, 0.6), yellowM = std(0xe0b223, 0.5), bamboo = std(0xc7ae6a, 0.7), whiteM = std(0xe8e4da, 0.5);
+function mkTool(name, build) { const g = new THREE.Group(), extra = build(g) || {}; addTool(name, g, 0, 8, 0, 0, 0, 0); g.visible = false; Object.assign(g.userData, extra); return g; }
+tools.drill.userData.r0 = PLAN.legR;
+mkTool('ryoba', g => { part(g, bx(0.06, 9, 30), steel, 0, 4.5, 0); part(g, bx(0.06, 3.2, 7), steel, 0, 4.5, 18); rot(part(g, cyl(1.1, 1.25, 26, 10), bamboo, 0, 4.5, 34), Math.PI / 2, 0, 0); });
+mkTool('dozuki', g => { part(g, bx(0.05, 5.5, 24), steel, 0, 2.75, 0); part(g, bx(0.5, 1.1, 24.4), darkSteel, 0, 5.6, 0); rot(part(g, cyl(1, 1.15, 24, 10), bamboo, 0, 4.8, 24), Math.PI / 2, 0, 0); });
+mkTool('frame', g => { part(g, bx(0.08, 3.4, 62), steel, 0, 1.7, 0); for (const z of [-31, 31]) part(g, bx(1.8, 30, 2.4), rose, 0, 14, z); part(g, bx(1.6, 2.2, 60), rose, 0, 15, 0);
+  rot(part(g, cyl(0.18, 0.18, 62, 6), blackM, 0, 27.5, 0), Math.PI / 2, 0, 0); rot(part(g, bx(1, 13, 0.6), rose, 0, 21.5, 4), 0.25, 0, 0); });
+mkTool('brace', g => { const bit = new THREE.Group(); g.add(bit); part(bit, cyl(0.5, 0.5, 8, 12), steel, 0, 4, 0); part(bit, bx(1.3, 0.4, 0.3), darkSteel, 0, 0.3, 0);
+  part(g, cyl(1.2, 0.8, 3), darkSteel, 0, 9.5, 0); part(g, cyl(0.45, 0.45, 4), steel, 0, 13, 0); part(g, bx(7.6, 0.9, 0.9), steel, 3.5, 15, 0); part(g, cyl(1.1, 1.1, 7, 10), bm.long, 7, 18.5, 0);
+  part(g, bx(7.6, 0.9, 0.9), steel, 3.5, 22, 0); part(g, cyl(0.45, 0.45, 4), steel, 0, 24, 0); part(g, cyl(3, 2.4, 1.8, 18), bm.long, 0, 26.6, 0); return { bit, r0: 0.5 }; });
+mkTool('kiri', g => { const bit = new THREE.Group(); g.add(bit); part(bit, cyl(0.15, 0.03, 6, 8), steel, 0, 3, 0); part(g, cyl(0.75, 0.3, 24, 10), oakM, 0, 18, 0); return { bit, r0: 0.15 }; });
+mkTool('wuzuan', g => { const bit = new THREE.Group(); g.add(bit); part(bit, cyl(0.3, 0.05, 4, 8), steel, 0, 2, 0); part(g, cyl(0.55, 0.55, 30, 10), rose, 0, 19, 0); part(g, cyl(4.2, 4.2, 1.6, 20), rose, 0, 7, 0); part(g, bx(20, 1.3, 1.8), oakM, 0, 20, 0);
+  for (const s of [-1, 1]) rot(part(g, cyl(0.1, 0.1, 17, 5), blackM, s * 4.8, 27, 0), 0, 0, s * 0.6); return { bit, r0: 0.3 }; });
+mkTool('no4', g => { part(g, bx(24, 1, 6), darkSteel, 0, 0.5, 0); for (const z of [-2.8, 2.8]) part(g, bx(20, 3, 0.4), darkSteel, 0, 2, z); rot(part(g, bx(0.4, 7, 4.8), steel, 1, 4, 0), 0, 0, 0.8);
+  rot(part(g, bx(1.8, 8, 2.6), bm.long, -8, 5.5, 0), 0, 0, -0.35); part(g, cyl(1.5, 1.1, 4.5), bm.long, 8.5, 3.3, 0); part(g, cyl(0.9, 0.9, 0.8), brass, -3.5, 4.4, 0); });
+mkTool('kanna', g => { part(g, bx(27, 3.6, 8), oakM, 0, 1.8, 0); rot(part(g, bx(0.7, 8, 6.4), steel, 3, 4.6, 0), 0, 0, 0.65); rot(part(g, bx(0.5, 5, 6), darkSteel, 2.2, 4.4, 0), 0, 0, 0.65); });
+mkTool('baozi', g => { part(g, bx(30, 4.6, 6.4), rose, 0, 2.3, 0); rot(part(g, cyl(0.95, 0.95, 22, 10), rose, -4, 5, 0), Math.PI / 2, 0, 0); rot(part(g, bx(0.6, 9, 4.6), steel, 3, 6, 0), 0, 0, 0.75); rot(part(g, bx(1.4, 6, 4.4), oakM, 1.4, 6.2, 0), 0, 0, 0.75); });
+mkTool('shirabiki', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.6; part(s, bx(0.25, 5, 1.7), steel, 0, 2.5, 0); part(s, bx(0.5, 11, 1.7), darkSteel, 0, 10.5, 0); });
+mkTool('kebiki', g => { part(g, bx(0.2, 1.2, 0.5), steel, 0, 0.6, 0); part(g, bx(1.8, 1.8, 20), oakM, 0, 2.1, 9); part(g, bx(9, 7, 2.6), oakM, 0, 2.4, 7); part(g, bx(1.2, 4, 1.2), rose, 0, 5, 7); });
+mkTool('modou', g => { part(g, bx(6, 4.2, 13), rose, 0, 2.6, 12); part(g, cyl(2, 2, 1.2, 16), blackM, 0, 4.9, 9); rot(part(g, cyl(2.6, 2.6, 1.6, 16), oakM, 0, 5.6, 15), 0, 0, Math.PI / 2);
+  rot(part(g, cyl(0.06, 0.06, 6, 4), blackM, 0, 1.3, 3), Math.PI / 2 - 0.3, 0, 0); part(g, cyl(0.25, 0.02, 2.4, 6), steel, 0, 1.2, 0); });
+mkTool('tape', g => { part(g, bx(7.5, 7, 3.6), yellowM, -4, 3.5, 0); part(g, bx(7.7, 2.2, 3.7), blackM, -4, 3.5, 0); part(g, bx(14, 0.08, 1.9), std(0xf0d86a, 0.5), 7, 0.25, 0); part(g, bx(0.15, 1.1, 2), steel, 14, -0.2, 0); });
+mkTool('sashigane', g => { part(g, bx(50, 0.12, 1.5), steel, 25, 0.1, 0.75); part(g, bx(1.5, 0.12, 25), steel, 0.75, 0.1, 12.5); });
+mkTool('luban', g => { part(g, bx(42.9, 0.3, 5), yellowM, 21.45, 0.15, 0); for (let i = 0; i < 8; i++) part(g, bx(4.9, 0.06, 2), LUBAN[i][3] ? toolRed : blackM, 2.68 + i * 5.3625, 0.33, -1.2); });
+mkTool('caliper', g => { part(g, bx(24, 0.3, 1.6), steel, 12, 0.15, 0); part(g, bx(0.9, 0.3, 6), steel, 0.45, 0.15, 3); part(g, bx(0.9, 0.3, 6), steel, 5.5, 0.15, 3); part(g, bx(5, 0.5, 2.6), darkSteel, 7.5, 0.25, 0); });
+mkTool('bevel', g => { part(g, bx(15, 1.4, 2.4), rose, 7.5, 0.7, 0); rot(part(g, bx(24, 0.14, 2), steel, 9, 1.5, -5), 0, 0.55, 0); part(g, cyl(0.7, 0.7, 0.5, 12), brass, 1.5, 1.6, 0); });
+mkTool('rulet', g => { const m = rule.clone(); m.visible = true; m.position.set(0, 0.06, 0); g.add(m); });
+mkTool('glue', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.5; part(s, cyl(0.9, 0.12, 3, 10), toolRed, 0, 1.5, 0); part(s, cyl(2.3, 2.3, 9, 16), whiteM, 0, 7.5, 0); part(s, cyl(2.36, 2.36, 4, 16), std(0x2c5d8a, 0.6), 0, 7.5, 0); });
+mkTool('mallet', g => { part(g, bx(12, 7, 6.5), bm.long, 0, 6, 0); rot(part(g, cyl(1, 1.2, 26, 10), bm.long, 0, 6, 16), Math.PI / 2, 0, 0); });
+mkTool('brush', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.5; part(s, bx(4.4, 4.5, 1), std(0x2a211a, 0.9), 0, 2.25, 0); part(s, bx(4.8, 2.4, 1.3), steel, 0, 5.7, 0); part(s, bx(1.8, 12, 1), bm.long, 0, 12.9, 0); });
 
 /* ---------- parts */
 const spMats = key => MATS[key] || (MATS[key] = woodMat(SPECIES[key], 7));
@@ -873,24 +964,60 @@ function newPiece(o) {
     mesh, long, end, grp: id, holes: [], marks: [], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
   mesh.userData.p = p; SB.pieces.push(p); SB.meshes.push(mesh); applyLook(p); touch(p); return p;
 }
-function removePiece(p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
+function removePiece(p) { if (rule.parent === p.mesh) { scene.add(rule); rule.visible = false; } scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
 const groupOf = p => SB.pieces.filter(q => q.grp === p.grp);
 const loose = p => !SB.pieces.some(q => q !== p && q.grp === p.grp);
 function gbox(ps) { B1.makeEmpty(); for (const p of ps) B1.union(p.box); return B1; }
 function moveGroup(ps, dx, dy, dz) { for (const p of ps) { p.mesh.position.x += dx; p.mesh.position.y += dy; p.mesh.position.z += dz; touch(p); } }
 function rotateGroup(ps, axis, ang) { const c = gbox(ps).getCenter(V3(0, 0, 0)), q = new THREE.Quaternion().setFromAxisAngle(axis, ang); for (const p of ps) { p.mesh.position.sub(c).applyQuaternion(q).add(c); p.mesh.quaternion.premultiply(q); touch(p); } }
-function settle(ps, from) {                                  // fall onto the bench or the highest part underneath
-  const b = gbox(ps), bottom = from == null ? b.min.y : from, g = ps[0].grp; let rest = 0;
-  for (const q of SB.pieces) { const c = q.box; if (q.grp !== g && b.min.x < c.max.x - 0.05 && b.max.x > c.min.x + 0.05 && b.min.z < c.max.z - 0.05 && b.max.z > c.min.z + 0.05 && c.max.y <= bottom + STEP) rest = Math.max(rest, c.max.y); }
-  moveGroup(ps, 0, rest - b.min.y, 0);
+
+/* ---------- solid parts: they stop against each other, and fall until something holds them */
+const OA = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)], OB = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)], OD = V3(0, 0, 0), OL = V3(0, 0, 0);
+function obbHit(a, b, eps) {                                 // do two parts overlap by more than eps? A negative eps asks whether they come within that distance
+  const ma = a.mesh.matrixWorld, mb = b.mesh.matrixWorld, ea = [a.ext, a.hy, a.hz], eb = [b.ext, b.hy, b.hz];
+  for (let i = 0; i < 3; i++) { OA[i].setFromMatrixColumn(ma, i); OB[i].setFromMatrixColumn(mb, i); } OD.subVectors(b.mesh.position, a.mesh.position);
+  const apart = L => { const n = L.length(); if (n < 1e-4) return false; let r = 0; for (let i = 0; i < 3; i++) r += ea[i] * Math.abs(OA[i].dot(L)) + eb[i] * Math.abs(OB[i].dot(L)); return Math.abs(OD.dot(L)) > r - eps * n; };
+  for (let i = 0; i < 3; i++) if (apart(OA[i]) || apart(OB[i])) return false;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (apart(OL.crossVectors(OA[i], OB[j]))) return false;
+  return true;
 }
-function rest(ps) { if (!ps[0].float) return settle(ps); const b = gbox(ps); if (b.min.y < 0) moveGroup(ps, 0, -b.min.y, 0); }
+function inHole(d, q) {                                      // is dowel d sitting in a hole of part q that fits it, and no deeper than the hole?
+  if (d.st.kind !== 'round' || !q.holes.length) return false; const a = VC.set(1, 0, 0).applyQuaternion(d.mesh.quaternion);
+  for (const h of q.holes) {
+    if (Math.abs(h.d - d.st.r * 2) > 0.11) continue; const dot = a.dot(VD.copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(VE.set(h.p[0], h.p[1], h.p[2])).sub(d.mesh.position), ax = rel.dot(a); if (rel.addScaledVector(a, -ax).length() > 0.12) continue;
+    if (h.through || d.hx + (dot > 0 ? ax : -ax) <= h.depth + 0.06) return true;
+  }
+  return false;
+}
+function hits(ps, cand) { const g = ps[0].grp; for (const q of cand || SB.pieces) { if (q.grp === g) continue; for (const p of ps) if (obbHit(p, q, EPS) && !inHole(p, q) && !inHole(q, p)) return true; } return false; }
+function sweep(ps, dx, dy, dz) {                             // move as far as the way is clear. Returns the share of the move that was made
+  const dist = Math.hypot(dx, dy, dz); if (dist < 1e-6) return 1;
+  const sw = B2.copy(gbox(ps)), g = ps[0].grp; sw.min.x += Math.min(0, dx) - 0.1; sw.min.y += Math.min(0, dy) - 0.1; sw.min.z += Math.min(0, dz) - 0.1; sw.max.x += Math.max(0, dx) + 0.1; sw.max.y += Math.max(0, dy) + 0.1; sw.max.z += Math.max(0, dz) + 0.1;
+  const cand = SB.pieces.filter(q => q.grp !== g && q.box.intersectsBox(sw));
+  if (!cand.length || hits(ps, cand)) { moveGroup(ps, dx, dy, dz); return 1; }           // nothing near, or already tangled: let it be pulled free
+  const n = Math.ceil(dist / 0.4); let at = 0; const go = f => { moveGroup(ps, dx * (f - at), dy * (f - at), dz * (f - at)); at = f; };
+  for (let i = 1; i <= n; i++) { const from = at; go(i / n); if (!hits(ps, cand)) continue;
+    let lo = from, hi = i / n; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; go(mid); if (hits(ps, cand)) hi = mid; else lo = mid; } go(lo); return lo; }
+  return 1;
+}
+function fall(ps) { const y = gbox(ps).min.y; if (y > 1e-6) sweep(ps, 0, -y, 0); else if (y < 0) moveGroup(ps, 0, -y, 0); }
+function settleAll() {                                       // everything that is not being held up drops, lowest first
+  const seen = new Set(), gs = []; for (const p of SB.pieces) if (!seen.has(p.grp)) { seen.add(p.grp); const ps = groupOf(p); gs.push([gbox(ps).min.y, ps]); }
+  gs.sort((a, b) => a[0] - b[0]); for (const g of gs) if (!g[1][0].float) fall(g[1]);
+}
+function stepUp(ps, mx, mz) {                                // hop onto a low obstacle, as a hand would
+  const b = gbox(ps), g = ps[0].grp, y0 = b.min.y; let up = 0;
+  for (const q of SB.pieces) { const c = q.box; if (q.grp !== g && c.max.y > y0 + 0.02 && c.max.y <= y0 + STEP && b.min.x + mx < c.max.x + 0.5 && b.max.x + mx > c.min.x - 0.5 && b.min.z + mz < c.max.z + 0.5 && b.max.z + mz > c.min.z - 0.5) up = Math.max(up, c.max.y - y0); }
+  if (!up) return; moveGroup(ps, mx, up + 0.002, mz); if (hits(ps)) moveGroup(ps, -mx, -up - 0.002, -mz);
+}
+function slide(ps, dx, dz) { for (const m of [[dx, 0], [0, dz]]) { if (!m[0] && !m[1]) continue; const f = sweep(ps, m[0], 0, m[1]); if (f < 1 && !ps[0].float) stepUp(ps, m[0] * (1 - f), m[1] * (1 - f)); } }
 function snapGroup(ps, axes) {                               // line faces up with neighbouring parts
   const b = gbox(ps).clone(), g = ps[0].grp, best = [SNAP, SNAP, SNAP];
   for (const q of SB.pieces) { if (q.grp === g) continue; const c = q.box, near = [b.min.x < c.max.x + 1 && b.max.x > c.min.x - 1, b.min.y < c.max.y + 1 && b.max.y > c.min.y - 1, b.min.z < c.max.z + 1 && b.max.z > c.min.z - 1];
     for (let i = 0; i < 3; i++) { const k = 'xyz'[i]; if (axes.indexOf(k) < 0 || !near[(i + 1) % 3] || !near[(i + 2) % 3]) continue;
       for (const d of [c.min[k] - b.max[k], c.max[k] - b.min[k], c.min[k] - b.min[k], c.max[k] - b.max[k]]) if (Math.abs(d) < Math.abs(best[i])) best[i] = d; } }
-  const d = best.map(v => Math.abs(v) < SNAP ? v : 0); if (d[0] || d[1] || d[2]) moveGroup(ps, d[0], d[1], d[2]);
+  for (let i = 0; i < 3; i++) if (Math.abs(best[i]) < SNAP && Math.abs(best[i]) > 1e-6) sweep(ps, i === 0 ? best[0] : 0, i === 1 ? best[1] : 0, i === 2 ? best[2] : 0);
 }
 function dowelSnap(p, ps) {                                  // seat a dowel in a hole of its own size
   if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), c = p.mesh.position;
@@ -902,170 +1029,293 @@ function dowelSnap(p, ps) {                                  // seat a dowel in 
     moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
   return false;
 }
-function addMark(p, x) {
-  const m = p.st.kind === 'box' ? new THREE.Mesh(new THREE.BoxGeometry(0.07, p.hy * 2 + 0.02, p.hz * 2 + 0.02), graphite) : new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, 0.07, 24, 1, true), graphite);
-  if (p.st.kind !== 'box') m.rotation.z = Math.PI / 2; m.position.x = x; p.mesh.add(m); p.marks.push({ x, mesh: m });
+function turn(ps, axis, ang) {
+  const save = ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]); rotateGroup(ps, axis, ang); const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0);
+  if (!hits(ps)) { if (!ps[0].float) fall(ps); return; }
+  if (ps[0].float) { ps.forEach((q, i) => { q.mesh.position.copy(save[i][0]); q.mesh.quaternion.copy(save[i][1]); touch(q); }); toast('No room to turn it there.'); return; }
+  let up = 0; while (hits(ps) && up < 240) { moveGroup(ps, 0, 2, 0); up += 2; } fall(ps);
+}
+function addMark(p, m) {
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return;
+  const mesh = new THREE.Mesh(m.along ? bx(p.hx * 2, p.hy * 2 + 0.02, w) : round ? new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true) : bx(w, p.hy * 2 + 0.02, p.hz * 2 + 0.02), graphite);
+  if (round) mesh.rotation.z = Math.PI / 2; mesh.position.set(m.along ? 0 : m.x, 0, m.along ? m.z : 0); p.mesh.add(mesh); p.marks.push({ x: m.x || 0, z: m.z || 0, along: !!m.along, w, mesh });
 }
 function holeDisc(p, h, exit) {
   const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(exit ? -h.sg : h.sg), m = new THREE.Mesh(new THREE.CircleGeometry(h.d / 2, 28), holeMat);
   m.quaternion.setFromUnitVectors(AXV[2], n); m.position.set(h.p[0], h.p[1], h.p[2]); if (exit) m.position.addScaledVector(n, [p.hx, p.hy, p.hz][h.ax] * 2); m.position.addScaledVector(n, 0.012); p.mesh.add(m); return m;
 }
 function addHole(p, h) { h.mesh = holeDisc(p, h, false); h.mesh.visible = h.depth > 0.04; if (h.through) h.exit = holeDisc(p, h, true); p.holes.push(h); }
-function sbGlue(p) {
-  const mine = groupOf(p), e = 0.2, hits = new Set();
-  for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => a.box.min.x - e < q.box.max.x && a.box.max.x + e > q.box.min.x && a.box.min.y - e < q.box.max.y && a.box.max.y + e > q.box.min.y && a.box.min.z - e < q.box.max.z && a.box.max.z + e > q.box.min.z)) hits.add(q.grp);
-  if (!hits.size) { toast('Nothing is touching it. Slide the parts together first.'); return; }
-  for (const q of SB.pieces) if (hits.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
-  hit(0, 0.3, 0.25, 500); toast('Glued. ' + all.length + ' parts are now one piece.'); sbRefresh();
+function remake(p, o) {                                      // a new part standing where p stands, with p's holes and lines carried over. o.c is the new centre in p's own frame
+  const c = o.c || [0, 0, 0], q = newPiece({ st: o.st || p.st, sp: p.sp, L: o.L == null ? p.L : o.L, off: o.off == null ? p.off : o.off, skL: o.skL == null ? p.skL : o.skL, skR: o.skR == null ? p.skR : o.skR, rough: p.rough, fin: p.fin });
+  q.mesh.quaternion.copy(p.mesh.quaternion); q.mesh.position.copy(p.mesh.localToWorld(V3(c[0], c[1], c[2]))); q.float = p.float; touch(q); const half = [q.hx, q.hy, q.hz];
+  for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue;
+    const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
+    if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
+  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w });
+  return q;
 }
-const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · glued, ' + n + ' parts' : ''); };
+function sbGlue(p) {
+  const mine = groupOf(p), found = new Set();
+  for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => obbHit(a, q, -0.25))) found.add(q.grp);
+  if (!found.size) { toast('Nothing is touching it. Bring the parts together first.'); return; }
+  for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
+  hit(0, 0.3, 0.25, 500); toast('Glued. ' + all.length + ' parts are now one piece.'); settleAll(); sbRefresh();
+}
+function knock(p) { if (loose(p)) return; p.grp = ++SB.n; toast('Knocked loose.'); thunk(); settleAll(); sbRefresh(); }
+const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm2(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · glued, ' + n + ' parts' : ''); };
 
 /* ---------- pointing at parts */
 function sbPick() { ray.setFromCamera(mouse.ndc, camera); const h = ray.intersectObjects(SB.meshes, false); return h.length ? h[0] : null; }
-function aimX(p, pt, a) {                                    // where the line or the blade lands, on the centre line of the part
+function faceOf(pk) { const n = pk.face.normal, a = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)], ax = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; return { ax, sg: n.getComponent(ax) > 0 ? 1 : -1 }; }
+function aimX(p, pt, a) {                                    // where a line or a blade lands across a part, measured on its centre line
   const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; if (lo > hi) return null;
   const l = p.mesh.worldToLocal(VA.copy(pt)), x = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.x - t * l.z), lo, hi); SB.hx = x; SB.fineP = p; return x;
 }
+function aimZ(p, pt) {                                       // the same, along a board
+  const m = p.hz - 0.5; if (p.st.kind !== 'box' || m <= 0) return null;
+  const l = p.mesh.worldToLocal(VA.copy(pt)), z = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.z), -m, m); SB.hx = z; SB.fineP = p; SB.hl = l.x; return z;
+}
 const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
-function showPrev(m, p, x, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, 0, 0); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
+function showPrev(m, p, x, y, z, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
 function toolPose(name, v, q, rate) { const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; }
-function sawPose(p, x, a, s, y, z, rate) { const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], a)); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI)); toolPose('saw', p.mesh.localToWorld(V3(x + Math.tan(a) * z, s * y, z)), q, rate); }
-function drillPose(p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose('drill', p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate); }
-function drillTarget(hit) {
-  const p = hit.object.userData.p, n = hit.face.normal, an = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)], ax = an[0] >= an[1] && an[0] >= an[2] ? 0 : an[1] >= an[2] ? 1 : 2;
-  if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
-  const sg = n.getComponent(ax) > 0 ? 1 : -1, r = BITS[SB.bit] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(hit.point.clone()).toArray(); l[ax] = sg * h[ax];
+function sawPose(name, p, x, a, rip, s, y, off, rate) {
+  const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], rip ? Math.PI / 2 : a)); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI));
+  toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate);
+}
+function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate); }
+function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain
+  const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]), z = V3(0, 0, 0).crossVectors(x, y);
+  const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30);
+}
+function idle(name, kind) { const h = S.hover; if (!h) return; if (kind === 'saw') toolTo(name, h.x, h.y + 1.5, h.z, 0, Math.PI / 2, Math.PI / 2, 12); else if (kind === 'drill') toolTo(name, h.x, h.y + 3, h.z, Math.PI / 2, 0.3, 0, 12); else toolTo(name, h.x, h.y + (kind === 'plane' || kind === 'sand' ? 1.5 : 0.3), h.z, 0, 0.35, 0, 18); }
+function drillTarget(pk, t) {
+  const p = pk.object.userData.p, f = faceOf(pk), ax = f.ax, sg = f.sg; if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
+  const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
   if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
   else for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1); l[i] = clamp(snap(l[i]), -mx, mx); }
   return { p, ax, sg, l, r, thick: h[ax] * 2 };
 }
+const BLADE = { mesh: new THREE.Object3D(), ext: 0.12, hy: 0, hz: 0 };
+function blocked(p, x, a, rip) {                             // is another part lying where the blade has to go?
+  const s = faceSign(p), m = BLADE.mesh; m.quaternion.copy(p.mesh.quaternion).multiply(QT.setFromAxisAngle(AXV[1], rip ? Math.PI / 2 : a));
+  m.position.copy(p.mesh.localToWorld(rip ? V3(0, s * 4, x) : V3(x, s * 4, 0))); m.updateMatrixWorld(); BLADE.hy = p.hy + 4; BLADE.hz = (rip ? p.ext : p.hz / Math.cos(a)) + 0.5;
+  return SB.pieces.some(q => q !== p && obbHit(BLADE, q, 0.01));
+}
+function snapPt(pk) {                                        // the corner, end or hole centre nearest the pointer, if one is close; otherwise the point under the pointer
+  let best = null, bd = 14;
+  for (const p of SB.pieces) { const c = [];
+    if (p.st.kind === 'box') for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) c.push([sx * p.hx + Math.tan(sx > 0 ? p.skR : p.skL) * sz * p.hz, sy * p.hy, sz * p.hz]); else c.push([-p.hx, 0, 0], [p.hx, 0, 0]);
+    for (const h of p.holes) c.push(h.p);
+    for (const l of c) { const w = p.mesh.localToWorld(V3(l[0], l[1], l[2])), v = VA.copy(w).project(camera), d = Math.hypot((v.x - mouse.ndc.x) * window.innerWidth / 2, (v.y - mouse.ndc.y) * window.innerHeight / 2); if (d < bd && v.z < 1) { bd = d; best = w; } } }
+  return best || (pk ? pk.point.clone() : S.hover ? S.hover.clone() : null);
+}
+function reading(L, unit) {
+  let s = (L * 10).toFixed(1) + ' mm';
+  if (unit === 'inch') { const n = Math.round(L / 2.54 * 16), w = Math.floor(n / 16); let f = n % 16, d = 16; while (f && f % 2 === 0) { f /= 2; d /= 2; } s += ' · ' + (w || !f ? w + ' ' : '') + (f ? f + '/' + d + ' ' : '') + 'in'; }
+  if (unit === 'shaku') { const bu = L / 0.30303; s += ' · ' + (bu >= 100 ? Math.floor(bu / 100) + ' 尺 ' : '') + Math.floor(bu % 100 / 10) + ' 寸 ' + (bu % 10).toFixed(1) + ' 分'; }
+  if (unit === 'luban') { const k = LUBAN[Math.min(7, Math.floor(L % 42.9 / 5.3625))]; s += ' · ' + k[0] + ' ' + k[1] + ', ' + k[2] + ' · ' + (k[3] ? 'lucky' : 'unlucky'); }
+  return s;
+}
+const deg = r => (Math.abs(r) * 180 / Math.PI).toFixed(1) + '°';
+function calText(p, pk) {
+  const f = faceOf(pk), l = p.mesh.worldToLocal(VA.copy(pk.point)).toArray();
+  for (const h of p.holes) if (h.ax === f.ax && h.sg === f.sg && Math.hypot(h.p[0] - l[0], h.p[1] - l[1], h.p[2] - l[2]) < h.d / 2 + 0.1) return 'hole Ø' + dim(h.d) + ' · ' + (h.through ? 'through' : mm2(h.depth) + ' mm deep');
+  return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' × ' + mm2(p.L) + ' mm long' : mm2(p.L) + ' long × ' + mm2(p.hz * 2) + ' wide × ' + mm2(p.hy * 2) + ' thick') + (p.skL || p.skR ? ' · ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ' · ends square');
+}
+const axisOf = p => V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
+function layRule(p, pk) {
+  const l = p.mesh.worldToLocal(VA.copy(pk.point)), s = faceSign(p), left = l.x < 0; p.mesh.add(rule); rule.visible = true;
+  rule.rotation.set(-s * Math.PI / 2, 0, left ? 0 : Math.PI); rule.position.set(left ? -p.hx + 50 : p.hx - 50, s * (p.hy + 0.02), p.hz > 1.7 ? p.hz - 1.65 : 0); clack();
+}
 
 /* ---------- input */
 function sbDown() {
-  const hit = sbPick(), p = hit ? hit.object.userData.p : null, t = SB.tool;
-  if (t === 'hand') { SB.sel = p; if (p) { const q = pointOnY(hit.point.y); SB.drag = { p, ps: groupOf(p), y: hit.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: false }; } return; }
+  const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
+  if (k === 'hand') { SB.sel = p; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: false }; } return; }
+  if (k === 'dist') { const pt = snapPt(pk); if (!pt) return; if (!SB.meas || SB.meas.ang || SB.meas.b) SB.meas = { a: pt, b: null, unit: t.unit }; else SB.meas.b = pt; clack(); return; }
+  if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
   if (!p) return; SB.sel = p;
-  if (t === 'pencil') { const x = aimX(p, hit.point, 0); if (x == null) return; const i = p.marks.findIndex(m => Math.abs(m.x - x) < 0.3); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, x); scratch(); }
-  else if (t === 'saw' && !SB.cut) {
-    if (!loose(p)) return; const a = SAW_ANGLES[SB.ang] * Math.PI / 180, x = aimX(p, hit.point, a), box = p.st.kind === 'box'; if (x == null) return;
-    const k = new THREE.Mesh(box ? new THREE.BoxGeometry(KERF, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, KERF, 28).rotateZ(Math.PI / 2), kerfMat);
-    k.position.x = x; k.rotation.y = a; k.scale.z = 1 / Math.cos(a); p.mesh.add(k); SB.cut = { p, lx: x, a, s: faceSign(p), depth: 0, z: 0 }; el.keys.textContent = 'Hold the button and drag up and down';
+  if (k === 'angle') { if (!SB.meas || !SB.meas.ang || SB.meas.b) SB.meas = { ang: true, a: p, b: null }; else if (p !== SB.meas.a) SB.meas.b = p; clack(); }
+  else if (k === 'rule') layRule(p, pk);
+  else if (k === 'mark') {
+    if (t.along) { let z; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind !== 'box' || SB.gauge > p.hz * 2 - 0.2) return; z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point); if (z == null) return;
+      const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw }); }
+    else { const x = aimX(p, pk.point, 0); if (x == null) return; const i = p.marks.findIndex(m => !m.along && Math.abs(m.x - x) < 0.3); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { x, w: t.lw }); }
+    scratch();
   }
-  else if (t === 'drill') {
-    const g = drillTarget(hit); if (g.bad) return;
+  else if (k === 'saw' && !SB.cut) {
+    if (!loose(p)) return; const rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180, x = rip ? aimZ(p, pk.point) : aimX(p, pk.point, a); if (x == null) return;
+    if (blocked(p, x, a, rip)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
+    let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
+    else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
+    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, s: faceSign(p), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0 }; el.keys.textContent = 'Hold the button and drag up and down';
+  }
+  else if (k === 'drill') {
+    const g = drillTarget(pk, t); if (g.bad) return;
     let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } SB.drill = { p, h, thick: g.thick };
   }
-  else if (t === 'glue') sbGlue(p);
-  else if (t === 'brush') { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); }
+  else if (k === 'glue') sbGlue(p);
+  else if (k === 'mallet') knock(p);
+  else if (k === 'brush') { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); }
 }
-function sbUp() { SB.drag = null; const d = SB.drill; if (d) { if (d.h.depth < 0.05) { d.p.mesh.remove(d.h.mesh); d.p.holes.splice(d.p.holes.indexOf(d.h), 1); } SB.drill = null; } }
+function sbUp() {
+  if (SB.drag) { SB.drag = null; settleAll(); }
+  const d = SB.drill; if (d) { if (d.h.depth < 0.05) { d.p.mesh.remove(d.h.mesh); d.p.holes.splice(d.p.holes.indexOf(d.h), 1); } SB.drill = null; }
+}
+function drillBy(amount) {
+  const d = SB.drill, h = d.h; h.depth += amount; h.mesh.visible = true;
+  if (h.depth >= d.thick) { h.depth = d.thick; h.through = true; h.exit = holeDisc(d.p, h, true); clack(); SB.drill = null; }
+  else if (Math.random() < 0.5) { const w = d.p.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])); dust(w.x, w.y + 0.3, w.z, 1, 2.5, 20, 0); }
+}
 function sbMove(dx, dy, dtm) {
-  const t = SB.tool, dr = SB.drag;
-  if (t === 'hand' && dr && S.down) {
+  const t = tool(), k = t.kind, dr = SB.drag, px = Math.hypot(dx, dy);
+  if (k === 'hand' && dr && S.down) {
     const ps = dr.ps, p = dr.p;
     if (mouse.shift) {
       if (!dr.lift) { dr.lift = true; dr.y0 = gbox(ps).min.y; dr.my0 = mouse.cy; }
-      moveGroup(ps, 0, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y, 0); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
+      sweep(ps, 0, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y, 0); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
     }
     if (dr.lift) { dr.lift = false; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
     const q = pointOnY(dr.y); if (!q) return; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
-    moveGroup(ps, clamp(cx + q.x + dr.off.x - p.mesh.position.x, -118, 118) - cx, 0, clamp(cz + q.z + dr.off.z - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
-    if (dowelSnap(p, ps)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } if (!p.float) settle(ps); }
-  } else if (t === 'saw' && SB.cut && S.down) {
+    slide(ps, clamp(cx + q.x + dr.off.x - p.mesh.position.x, -118, 118) - cx, clamp(cz + q.z + dr.off.z - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
+    if (dowelSnap(p, ps)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } if (!p.float) fall(ps); }
+  } else if (k === 'saw' && SB.cut && S.down) {
     const c = SB.cut, z = clamp(c.z + dy * 0.11, -15, 15), moved = Math.abs(z - c.z) / 0.11; c.z = z; if (moved < 0.5) return;
-    S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1; let rate = 0.00135 / SPECIES[c.p.sp].hard;
-    if (S.spd > FAST) { rate *= 0.3; if (toastT <= 0) toast('Too fast. The blade is binding.'); }
-    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld(V3(c.lx, c.s * (c.p.hy - c.depth), 0)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
+    S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1;
+    let rate = 0.00135 / SPECIES[c.p.sp].hard * t.rate * ((t.pull ? dy > 0 : dy < 0) ? 1.7 : 0.25) * (c.rip ? clamp(18 / c.p.L, 0.25, 0.8) : 1);
+    if (t.bind && S.spd > FAST) { rate *= 0.3; if (toastT <= 0) toast('Too fast. The blade is binding.'); }
+    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld(c.rip ? V3(c.at + c.z * 0.6, c.s * (c.p.hy - c.depth), c.lx) : V3(c.lx, c.s * (c.p.hy - c.depth), 0)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
     if (c.depth >= c.p.hy * 2) sbFinishCut();
-  } else if (t === 'sand' && S.down) {
-    const hit = sbPick(); if (!hit) return; const p = hit.object.userData.p, px = Math.hypot(dx, dy); S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3);
+  } else if (k === 'drill' && SB.drill && S.down && !t.power) {
+    S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); drillBy(px * t.gain / SPECIES[SB.drill.p.sp].hard / Math.sqrt(SB.drill.h.d));
+  } else if (k === 'sand' && S.down) {
+    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p; S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3);
     p.rough = Math.max(0, p.rough - px * 0.0022 / (1 + p.L * p.hz * 2 / 500)); applyLook(p);
     if (p.rough < 0.1 && p.marks.length) { for (const m of p.marks) p.mesh.remove(m.mesh); p.marks.length = 0; }
-    if (Math.random() < 0.4) dust(hit.point.x, hit.point.y + 0.2, hit.point.z, 1, 2, 5, 0);
+    if (Math.random() < 0.4) dust(pk.point.x, pk.point.y + 0.2, pk.point.z, 1, 2, 5, 0);
+  } else if (k === 'plane' && S.down) {
+    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk); if (!loose(p) || p.st.kind !== 'box' || f.ax === 0) return;
+    S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (Math.random() < 0.5) dust(pk.point.x, pk.point.y + 0.3, pk.point.z, 1, 3, 9, 0);
+    if (SB.acc >= t.pass * clamp(p.L / 40, 0.6, 3)) { SB.acc = 0; shave(p, f, t); }
   }
 }
+function shave(p, f, t) {                                    // take one shaving off a face or an edge
+  const w = f.ax === 2 ? p.st.w - t.cut : p.st.w, th = f.ax === 1 ? p.st.t - t.cut : p.st.t; if (Math.min(w, th) < 0.3) { if (toastT <= 0) toast('Any thinner and it will split.'); return; }
+  const c = [0, 0, 0]; c[f.ax] = -f.sg * t.cut / 2; const was = SB.sel === p, q = remake(p, { st: mkStock(w, th), c, shave: h => h.ax === f.ax && h.sg === f.sg ? t.cut : 0 });
+  q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh();
+}
 function sbFinishCut() {
-  const c = SB.cut, p = c.p, la = c.lx + p.hx - KERF / 2, lb = p.hx - c.lx - KERF / 2, was = SB.sel === p;
-  const half = (L, cx, skL, skR, off) => {
-    const q = newPiece({ st: p.st, sp: p.sp, L, off, skL, skR, rough: p.rough, fin: p.fin }); q.mesh.quaternion.copy(p.mesh.quaternion); q.mesh.position.copy(p.mesh.localToWorld(V3(cx, 0, 0))); q.float = p.float; touch(q);
-    for (const h of p.holes) if ((h.p[0] < c.lx) === (cx < c.lx)) addHole(q, { ax: h.ax, sg: h.sg, p: [h.p[0] - cx, h.p[1], h.p[2]], d: h.d, depth: h.depth, through: h.through });
-    for (const m of p.marks) if ((m.x < c.lx) === (cx < c.lx)) addMark(q, m.x - cx); return q; };
-  const a = half(la, -p.hx + la / 2, p.skL, c.a, p.off); half(lb, p.hx - lb / 2, c.a, p.skR, p.off + la + KERF);
-  const w = p.mesh.localToWorld(V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
-  removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; toast(mm(la) + ' mm and ' + mm(lb) + ' mm.'); setTool('saw'); sbRefresh();
+  const c = SB.cut, p = c.p, was = SB.sel === p; let a;
+  if (c.rip) {
+    const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
+    const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || (m.z < c.lx) === (zc < c.lx) });
+    a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm2(wa) + ' mm and ' + mm2(wb) + ' mm wide.');
+  } else {
+    const la = c.lx + p.hx - c.k / 2, lb = p.hx - c.lx - c.k / 2;
+    a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
+    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(mm2(la) + ' mm and ' + mm2(lb) + ' mm.');
+  }
+  const w = p.mesh.localToWorld(c.rip ? V3(0, 0, c.lx) : V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
+  removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; setTool(SB.tool); settleAll(); sbRefresh();
 }
 function sbKey(k, e) {
-  const i = '1234567'.indexOf(k); if (k.length === 1 && i >= 0) { setTool(TOOLS[i][0]); return true; }
+  const i = '12345678'.indexOf(k); if (k.length === 1 && i >= 0) { selectSlot(SLOTS[i][0]); return true; }
+  if (k === 'tab') { openChest(); return true; }
   if (k === '[' || k === ']') { stepOpt(k === ']' ? 1 : -1); return true; }
+  if (k === 'c') { toggleRip(); return true; }
   if (k === 'v') { toggleGhost(); return true; }
-  if ((k === 'arrowleft' || k === 'arrowright') && (SB.tool === 'pencil' || SB.tool === 'saw') && !SB.cut) { if (SB.hx != null) SB.fine = (SB.fine == null ? SB.hx : SB.fine) + (k === 'arrowleft' ? -0.05 : 0.05); return true; }
-  const p = SB.sel; if (!p || SB.cut || SB.drill) return false; const ps = groupOf(p), big = e.shiftKey ? 1 : 0.1;
-  if (k === 'r') rotateGroup(ps, AXV[1], e.shiftKey ? Math.PI / 12 : Math.PI / 2);
-  else if (k === 't') rotateGroup(ps, AXV[0], e.shiftKey ? Math.PI / 12 : Math.PI / 2);
-  else if (k === 'f') rotateGroup(ps, AXV[2], e.shiftKey ? Math.PI / 12 : Math.PI / 2);
-  else if (k === 'g') { sbGlue(p); return true; }
-  else if (k === 'u') { if (!loose(p)) { p.grp = ++SB.n; toast('Knocked loose.'); thunk(); sbRefresh(); } return true; }
-  else if (k === 'x') { for (const q of ps) q.float = false; settle(ps); thunk(); return true; }
-  else if (k === 'delete' || k === 'backspace') { for (const q of ps) removePiece(q); sbRefresh(); return true; }
-  else if (k === 'arrowleft') moveGroup(ps, -big, 0, 0); else if (k === 'arrowright') moveGroup(ps, big, 0, 0);
-  else if (k === 'arrowup') moveGroup(ps, 0, 0, -big); else if (k === 'arrowdown') moveGroup(ps, 0, 0, big);
-  else if (k === 'pageup') { moveGroup(ps, 0, big, 0); for (const q of ps) q.float = true; return true; }
-  else if (k === 'pagedown') { moveGroup(ps, 0, -big, 0); for (const q of ps) q.float = true; rest(ps); return true; }
+  if (k === 'escape') { SB.meas = null; return true; }
+  if (k === 'home' || k === 'h') { fitAll(); return true; }
+  if (k === 'z') { const pk = sbPick(), p = pk ? pk.object.userData.p : SB.sel; if (p) lookAt(gbox(groupOf(p)).clone(), 4.4, true); return true; }
+  const t = tool();
+  if ((k === 'arrowleft' || k === 'arrowright') && (t.kind === 'mark' || t.kind === 'saw') && !SB.cut) { if (SB.hx != null) SB.fine = (SB.fine == null ? SB.hx : SB.fine) + (k === 'arrowleft' ? -0.05 : 0.05); return true; }
+  const p = SB.sel; if (!p || SB.cut || SB.drill) return false; const ps = groupOf(p), big = e.shiftKey ? 1 : 0.1, small = e.shiftKey ? Math.PI / 12 : Math.PI / 2;
+  const nudge = (x, z) => { sweep(ps, x, 0, z); if (!p.float) fall(ps); };
+  if (k === 'r') turn(ps, AXV[1], small); else if (k === 't') turn(ps, AXV[0], small); else if (k === 'f') turn(ps, AXV[2], small);
+  else if (k === 'g') sbGlue(p); else if (k === 'u') knock(p);
+  else if (k === 'x') { for (const q of ps) q.float = false; settleAll(); thunk(); }
+  else if (k === 'delete' || k === 'backspace') { for (const q of ps) removePiece(q); settleAll(); sbRefresh(); }
+  else if (k === 'arrowleft') nudge(-big, 0); else if (k === 'arrowright') nudge(big, 0); else if (k === 'arrowup') nudge(0, -big); else if (k === 'arrowdown') nudge(0, big);
+  else if (k === 'pageup') { sweep(ps, 0, big, 0); for (const q of ps) q.float = true; }
+  else if (k === 'pagedown') { sweep(ps, 0, -Math.min(big, gbox(ps).min.y), 0); for (const q of ps) q.float = true; }
   else return false;
-  rest(ps); return true;
+  return true;
 }
+
+/* ---------- the camera in the workshop: turn all the way round, come right up close, slide the view */
+function camPan(dx, dy) { const s = cam.cd * 2 * Math.tan(Math.PI / 10) / window.innerHeight, e = camera.matrixWorld.elements; cam.pan.x -= (e[0] * dx - e[4] * dy) * s; cam.pan.y -= (e[1] * dx - e[5] * dy) * s; cam.pan.z -= (e[2] * dx - e[6] * dy) * s; }
+function sbWheel(d) { const old = cam.zoom; cam.zoom = clamp(old * Math.exp(d * 0.0012), 0.03, 2.6); const k = 1 - cam.zoom / old, h = S.hover; if (h) { cam.pan.x += (h.x - cam.t.x - cam.pan.x) * k; cam.pan.y += (h.y - cam.t.y - cam.pan.y) * k; cam.pan.z += (h.z - cam.t.z - cam.pan.z) * k; } }
+function lookAt(b, pad, centre) {                            // bring a box into view. Unless centre is set, it is placed clear of the panel on the left
+  const c = b.getCenter(V3(0, 0, 0)), r = b.getSize(V3(0, 0, 0)).length() / 2; cam.zoom = clamp(r * (pad || 3.4) / cam.d / Math.max(1, 1.55 / camera.aspect), 0.03, 2.6); cam.pan.set(c.x - cam.t.x, c.y - cam.t.y, c.z - cam.t.z);
+  if (!centre) { const sh = 147 / window.innerWidth * 2 * cam.d * cam.zoom * Math.tan(Math.PI / 10) * Math.max(camera.aspect, 1.55), az = cam.az + cam.uaz; cam.pan.x -= Math.cos(az) * sh; cam.pan.z += Math.sin(az) * sh; }
+}
+function fitAll() { const b = new THREE.Box3(V3(-70, 0, -30), V3(70, 6, 30)); for (const p of SB.pieces) b.union(p.box); if (SB.ghost && SB.ghostOn) b.union(B2.setFromObject(SB.ghost)); lookAt(b, 3.3); }
+canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });
 
 /* ---------- every frame */
 function sbUpdate(dt) {
-  let top = SB.ghost && SB.ghostOn ? SB.gh : 0; for (const q of SB.pieces) top = Math.max(top, q.box.max.y); top = Math.max(0, top - 25); cam.t.y = 6 + top * 0.4; cam.d = 262 + top * 1.5;   // keep tall work in frame
-  let text = null; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = false;
-  const px = (SB.held.d ? 1 : 0) - (SB.held.a ? 1 : 0), pz = (SB.held.s ? 1 : 0) - (SB.held.w ? 1 : 0);
-  if (px || pz) { const az = cam.caz, v = 110 * dt * cam.zoom; cam.pan.x += (px * Math.cos(az) + pz * Math.sin(az)) * v; cam.pan.z += (pz * Math.cos(az) - px * Math.sin(az)) * v; }
-  const busy = SB.drag || SB.cut || SB.drill, hit = busy ? null : sbPick(), p = hit ? hit.object.userData.p : null, t = SB.tool, mine = { pencil: 'pencil', saw: 'saw', drill: 'drill', sand: 'block' }[t];
-  if (hit) S.hover = hit.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
-  for (const n in tools) if (n !== mine) toolHome(n);
-  if (t === 'hand') { if (p) text = describe(p); else if (SB.drag) text = describe(SB.drag.p); }
-  else if (t === 'pencil') {
-    const x = p ? aimX(p, hit.point, 0) : null;
-    if (x != null) { showPrev(ghostLine, p, x, 0.07, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolTo('pencil', hit.point.x, hit.point.y + 0.02, hit.point.z, 0, 0.4, 0, 22); text = mm(x + p.hx) + ' mm | ' + mm(p.hx - x) + ' mm'; }
-    else toolHome('pencil');
-  } else if (t === 'saw') {
-    const c = SB.cut, a = SAW_ANGLES[SB.ang] * Math.PI / 180;
+  let text = null, sawOn = false, drOn = false, rub = false; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = false;
+  const kx = (SB.held.d ? 1 : 0) - (SB.held.a ? 1 : 0), kz = (SB.held.s ? 1 : 0) - (SB.held.w ? 1 : 0);
+  if (kx || kz) { const az = cam.caz, v = 150 * dt * cam.zoom; cam.pan.x += (kx * Math.cos(az) + kz * Math.sin(az)) * v; cam.pan.z += (kz * Math.cos(az) - kx * Math.sin(az)) * v; }
+  const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
+  if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
+  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible);
+  let posed = false;
+  if (k === 'hand') { if (p) text = describe(p); else if (SB.drag) text = describe(SB.drag.p); }
+  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolTo(m, pt.x, pt.y + 0.3, pt.z, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
+  else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
+  else if (k === 'caliper') { if (p) text = calText(p, pk); }
+  else if (k === 'rule') { if (p) text = 'Lay the rule here'; }
+  else if (k === 'mark') {
+    if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
+      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolTo(m, pk.point.x, pk.point.y + 0.02, pk.point.z, 0, 0.4, 0, 22); posed = true; text = mm2(z + p.hz) + ' mm | ' + mm2(p.hz - z) + ' mm from the edges'; } else text = 'Too narrow for that.'; }
+    else if (p) { const x = aimX(p, pk.point, 0); if (x != null) { showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolTo(m, pk.point.x, pk.point.y + 0.02, pk.point.z, 0, 0.4, 0, 22); posed = true; text = mm2(x + p.hx) + ' mm | ' + mm2(p.hx - x) + ' mm'; } }
+  } else if (k === 'saw') {
+    const c = SB.cut, rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180;
     if (c) {
-      const q = c.p; sawPose(q, c.lx, c.a, c.s, q.hy - c.depth, c.z * 0.6, 60);
-      clipPlane.normal.copy(AXV[1]).multiplyScalar(c.s).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld(VA.set(c.lx, c.s * (q.hy - c.depth), 0)));
-      meter('Stroke speed', S.spd > FAST ? 'too fast' : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, 1 / 1.5, S.spd > FAST);
+      const q = c.p; sawPose(m, q, c.lx, c.a, c.rip, c.s, q.hy - c.depth, (c.rip ? c.at : 0) + c.z * 0.6, 60); posed = sawOn = true;
+      clipPlane.normal.copy(AXV[1]).multiplyScalar(c.s).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld(VA.set(c.rip ? 0 : c.lx, c.s * (q.hy - c.depth), c.rip ? c.lx : 0)));
+      meter('Stroke speed', S.spd > FAST ? (t.bind ? 'too fast' : 'fast') : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, t.bind ? 1 / 1.5 : 1, t.bind && S.spd > FAST);
       aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
-    } else {
-      aSet('sawG', 'gain', 0);
-      const x = p && loose(p) ? aimX(p, hit.point, a) : null;
-      if (x != null) { showPrev(kerfPrev, p, x, KERF, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(p, x, a, faceSign(p), p.hy + 1.2, 0, 22);
-        text = mm(x + p.hx - KERF / 2) + ' mm | ' + mm(p.hx - x - KERF / 2) + ' mm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : ''); }
-      else { toolHome('saw'); if (p) text = loose(p) ? 'Too short to cut at this angle.' : 'Glued parts cannot be sawn. Knock it loose first: Hand, click it, U.'; }
+    } else if (p) {
+      if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (rip && p.st.kind !== 'box') text = 'A dowel cannot be ripped.';
+      else { const x = rip ? aimZ(p, pk.point) : aimX(p, pk.point, a);
+        if (x == null) text = 'Too small to cut that way.'; else if (blocked(p, x, a, rip)) text = 'Something is lying in the way of the saw.';
+        else if (rip) { showPrev(kerfPrev, p, 0, 0, x, p.ext * 2 + 0.05, p.hy * 2 + 0.05, t.kerf); sawPose(m, p, x, 0, true, faceSign(p), p.hy + 1.2, clamp(SB.hl, -p.hx + 6, p.hx - 6), 22); posed = true; text = mm2(x + p.hz - t.kerf / 2) + ' mm | ' + mm2(p.hz - x - t.kerf / 2) + ' mm wide'; }
+        else { showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(m, p, x, a, false, faceSign(p), p.hy + 1.2, 0, 22); posed = true; text = mm2(x + p.hx - t.kerf / 2) + ' mm | ' + mm2(p.hx - x - t.kerf / 2) + ' mm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : ''); } }
     }
-  } else if (t === 'drill') {
-    const d = SB.drill, bit = tools.drill.userData.bit, r = BITS[SB.bit] / 2; bit.scale.set(r / 1.9, 1, r / 1.9);
+  } else if (k === 'drill') {
+    const d = SB.drill, u = tools[m].userData, r = t.bits[bitI(t)] / 2; u.bit.scale.set(r / u.r0, 1, r / u.r0);
     if (d) {
-      const h = d.h, q = d.p; h.depth += dt * 1.15 / SPECIES[q.sp].hard * clamp(1.9 / (h.d / 2), 1, 2.4); h.mesh.visible = true;
-      if (h.depth >= d.thick) { h.depth = d.thick; h.through = true; h.exit = holeDisc(q, h, true); clack(); SB.drill = null; }
-      drillPose(q, h.ax, h.sg, h.p, h.depth, 40); bit.rotation.y += dt * 45; meter('Depth', (h.depth * 10).toFixed(0) + ' of ' + (d.thick * 10).toFixed(0) + ' mm', h.depth / d.thick, 0, 0, false);
-      if (Math.random() < 0.6) { const w = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])); dust(w.x, w.y + 0.3, w.z, 1, 2.5, 20, 0); }
-      aSet('drO', 'frequency', 88 + Math.random() * 6); aSet('drG', 'gain', 0.16); aSet('drNG', 'gain', 0.14);
+      const h = d.h, q = d.p; if (t.power) { drillBy(dt * 1.15 / SPECIES[q.sp].hard * clamp(1.9 / (h.d / 2), 1, 2.4)); drOn = true; aSet('drO', 'frequency', 88 + Math.random() * 6); aSet('drG', 'gain', 0.16); aSet('drNG', 'gain', 0.14); u.bit.rotation.y += dt * 45; }
+      else { rub = S.down; u.bit.rotation.y += S.sandSpd * dt * 0.02; }
+      drillPose(m, q, h.ax, h.sg, h.p, h.depth, 40); posed = true; meter('Depth', mm2(h.depth).replace(/\.\d+$/, '') + ' of ' + dim(d.thick) + ' mm', h.depth / d.thick, 0, 0, false);
     } else {
-      aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); meter(null); const g = hit ? drillTarget(hit) : null;
+      meter(null); const g = pk ? drillTarget(pk, t) : null;
       if (g && !g.bad) {
         if (ringPrev.parent !== g.p.mesh) g.p.mesh.add(ringPrev); ringPrev.visible = true; ringPrev.scale.setScalar(g.r); const n = VB.copy(AXV[g.ax]).multiplyScalar(g.sg);
-        ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(g.p, g.ax, g.sg, g.l, -1.2, 24);
+        ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(m, g.p, g.ax, g.sg, g.l, -1.2, 24); posed = true;
         const hh = [g.p.hx, g.p.hy, g.p.hz], nm = ['end', 'face', 'edge'];
-        text = (g.p.st.kind === 'round' ? mm(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => mm(hh[i] - Math.abs(g.l[i])) + ' mm from the ' + nm[i]).join(' · ')) + ' · Ø' + BITS[SB.bit] * 10;
-      } else { toolHome('drill'); if (g) text = 'Drill into the end of a dowel, not its side.'; }
+        text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => mm2(hh[i] - Math.abs(g.l[i])) + ' mm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2);
+      } else if (g) text = 'Drill into the end of a dowel, not its side.';
     }
-  } else if (t === 'sand') {
-    if (p) { const n = VB.copy(hit.face.normal).applyQuaternion(p.mesh.quaternion).normalize(); toolPose('block', VA.copy(hit.point).addScaledVector(n, S.down ? 0 : 1.2), QT.setFromUnitVectors(AXV[1], n), 30); text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; }
-    else toolHome('block');
-    aSet('sandG', 'gain', S.down && p ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
-  } else if (p) text = (t === 'glue' ? 'Glue: ' : FINS[SB.fin][0] + ': ') + p.st.name;
+  } else if (k === 'sand') { if (p) { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; rub = S.down; } }
+  else if (k === 'plane') {
+    if (p) { const f = faceOf(pk);
+      if (!loose(p)) text = 'Knock it loose before planing it.'; else if (p.st.kind !== 'box') text = 'A dowel cannot be planed.'; else if (f.ax === 0) text = 'Plane along the grain, not across the end.';
+      else { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down; text = (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
+  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (loose(p) ? 'Not glued: ' : 'Knock loose: ') : FINS[SB.fin][0] + ': ') + p.st.name; toolTo(m, pk.point.x, pk.point.y + (k === 'mallet' ? 3 : 0.1), pk.point.z, 0, 0.4, 0, 24); posed = true; }
+  if (!posed && k !== 'hand') idle(m, k);
+  if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
+  aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
+  // the measurement that is being taken, or was taken last
+  const ms = SB.meas, tag = $('mtag'); let a = null, b = null, label = null;
+  if (ms && ms.ang) { if (!SB.pieces.includes(ms.a) || ms.b && !SB.pieces.includes(ms.b)) SB.meas = null; else if (ms.b) { a = ms.a.mesh.position; b = ms.b.mesh.position; label = deg(Math.acos(Math.min(1, Math.abs(axisOf(ms.a).dot(axisOf(ms.b)))))) + ' between them'; } }
+  else if (ms) { a = ms.a; b = ms.b || ms.live; if (ms.b) label = reading(ms.a.distanceTo(ms.b), ms.unit); }
+  measLine.visible = !!(a && b); tag.hidden = !label;
+  if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
+    if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera); tag.textContent = label; tag.style.left = (v.x + 1) / 2 * window.innerWidth + 'px'; tag.style.top = (1 - v.y) / 2 * window.innerHeight + 'px'; if (v.z > 1) tag.hidden = true; } }
   const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(gbox(groupOf(sel)));
   return text;
 }
@@ -1101,7 +1351,7 @@ function planGroup(plan, mat, edges) {
   return g;
 }
 function cutList(plan) { const rows = []; for (const q of plan.parts) { const key = q.s + '|' + q.L + '|' + (q.mit ? 'm' : ''); let r = rows.find(r => r.key === key); if (!r) rows.push(r = { key, st: STOCKBY[q.s], L: q.L, mit: !!q.mit, n: 0 }); r.n++; } return rows; }
-function matchParts(rows) { const used = new Set(); return rows.map(r => { const c = SB.pieces.filter(p => p.st === r.st && !used.has(p)).map(p => [Math.abs(p.L - r.L), p]).sort((a, b) => a[0] - b[0]).slice(0, r.n).filter(x => x[0] <= 5); c.forEach(x => used.add(x[1])); return c; }); }
+function matchParts(rows) { const used = new Set(); return rows.map(r => { const c = SB.pieces.filter(p => sameStock(p.st, r.st) && !used.has(p)).map(p => [Math.abs(p.L - r.L), p]).sort((a, b) => a[0] - b[0]).slice(0, r.n).filter(x => x[0] <= 5); c.forEach(x => used.add(x[1])); return c; }); }
 function sbRefresh() {
   const pl = SB.plan, tb = $('sbrows'); tb.textContent = ''; $('sbcut').hidden = !pl; if (!pl) return; const rows = cutList(pl), m = matchParts(rows);
   rows.forEach((r, i) => { const made = m[i].filter(x => x[0] <= 0.3).length; addRow(tb, [r.n + ' × ' + r.st.short + (r.mit ? ' ∠45°' : ''), mm(r.L), made + ' of ' + r.n], made >= r.n ? 'ok' : ''); });
@@ -1109,61 +1359,85 @@ function sbRefresh() {
 function sbCheck() {
   const plan = SB.plan; if (!plan) return; const rows = cutList(plan), m = matchParts(rows), all = [], tb = $('rrows'); tb.textContent = '';
   rows.forEach((r, i) => { const got = m[i], errs = got.map(x => x[0] * 10); for (let k = 0; k < r.n; k++) all.push(k < errs.length ? clamp(1 - errs[k] / 5, 0, 1) : 0);
-    addRow(tb, [r.n + ' × ' + r.st.name + (r.mit ? ', 45° ends' : ''), mm(r.L) + ' mm', got.length ? got.map(x => mm(x[1].L)).join(' / ') + (got.length < r.n ? ' · ' + (r.n - got.length) + ' missing' : '') : 'not made yet'], got.length < r.n ? 'off' : grade(Math.max(...errs), 0.5, 2)); });
+    addRow(tb, [r.n + ' × ' + r.st.name + (r.mit ? ', 45° ends' : ''), mm(r.L) + ' mm', got.length ? got.map(x => mm2(x[1].L)).join(' / ') + (got.length < r.n ? ' · ' + (r.n - got.length) + ' missing' : '') : 'not made yet'], got.length < r.n ? 'off' : grade(Math.max(...errs), 0.5, 2)); });
   const score = Math.round(100 * all.reduce((s, v) => s + v, 0) / all.length), big = SB.pieces.length ? Math.max(...SB.pieces.map(p => groupOf(p).length)) : 0;
   $('rsub').textContent = plan.name + ' · ' + score + ' of 100 for the cut list'; $('rgrade').textContent = score >= 93 ? "Master's work" : score >= 78 ? "Journeyman's work" : score >= 58 ? "Apprentice's work" : 'Not there yet';
-  $('rnote').textContent = 'This measures your parts against the cut list, to the half millimetre. ' + (big > 1 ? 'Your largest glued piece has ' + big + ' of the ' + plan.parts.length + ' parts in it. ' : '') + 'How it goes together is up to you.';
+  $('rnote').textContent = 'This measures your parts against the cut list. ' + (big > 1 ? 'Your largest glued piece has ' + big + ' of the ' + plan.parts.length + ' parts in it. ' : '') + 'How it goes together is up to you.';
   $('again').textContent = 'Back to the bench'; $('look').hidden = $('retry').hidden = true; $('report').hidden = false;
 }
 function toggleGhost() { SB.ghostOn = !SB.ghostOn; if (SB.ghost) SB.ghost.visible = SB.ghostOn; $('bGhost').classList.toggle('on', SB.ghostOn); }
-function thumbs() {
-  const out = {}; let r; try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); } catch (e) { return out; }
-  r.setSize(320, 240, false); r.outputEncoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(28, 4 / 3, 1, 3000);
-  sc.add(new THREE.HemisphereLight(0xffffff, 0x8f7d66, 0.9)); const d = new THREE.DirectionalLight(0xffffff, 0.75); d.position.set(-1, 2, 1.5); sc.add(d);
-  const mat = new THREE.MeshStandardMaterial({ color: C(0xd9a968), roughness: 0.85 });
-  for (const pl of PLANS) { const g = planGroup(pl, mat); sc.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3(0, 0, 0)), rad = b.getSize(V3(0, 0, 0)).length() / 2;
-    cm.position.copy(c).add(V3(0.8, 0.62, 1).normalize().multiplyScalar(rad * 4.3)); cm.lookAt(c); r.render(sc, cm); out[pl.id] = r.domElement.toDataURL('image/png'); sc.remove(g); }
-  r.dispose(); try { r.forceContextLoss(); } catch (e) {} return out;
+function snapper() {                                         // a small second renderer for the pictures in the gallery and the tool chest
+  let r; try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); } catch (e) { return null; }
+  r.setSize(320, 240, false); r.outputEncoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(28, 4 / 3, 0.5, 3000);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8f7d66, 0.95)); const d = new THREE.DirectionalLight(0xffffff, 0.8); d.position.set(-1, 2, 1.5); sc.add(d);
+  return { shoot(g, dir) { sc.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3(0, 0, 0)), rad = Math.max(2, b.getSize(V3(0, 0, 0)).length() / 2); cm.position.copy(c).add(dir.normalize().multiplyScalar(rad * 4.3)); cm.lookAt(c); r.render(sc, cm); const u = r.domElement.toDataURL('image/png'); sc.remove(g); return u; },
+    done() { r.dispose(); try { r.forceContextLoss(); } catch (e) {} } };
+}
+function thumbs() { const out = {}, s = snapper(); if (!s) return out; const mat = new THREE.MeshStandardMaterial({ color: C(0xd9a968), roughness: 0.85 }); for (const pl of PLANS) out[pl.id] = s.shoot(planGroup(pl, mat), V3(0.8, 0.62, 1)); s.done(); return out; }
+function toolThumbs() {
+  const out = {}, s = snapper(); if (!s) return out;
+  for (const t of TOOLS) { const g = tools[t.m]; if (!g) continue; const pos = g.position.clone(), q = g.quaternion.clone(), vis = g.visible, bit = g.userData.bit; if (bit) bit.scale.set(1, 1, 1);
+    g.position.set(0, 0, 0); g.quaternion.identity(); g.visible = true; out[t.id] = s.shoot(g, t.kind === 'saw' ? V3(1, 0.3, 0.55) : V3(0.55, 0.6, 1)); scene.add(g); g.position.copy(pos); g.quaternion.copy(q); g.visible = vis; }
+  s.done(); return out;
 }
 
 /* ---------- workshop interface */
 function renderOpts() {
-  const o = $('opts'), t = SB.tool; o.textContent = '';
-  if (t === 'saw' || t === 'drill') { const a = mk('button', 'mini', '−'), b = mk('button', 'mini', '+'); a.type = b.type = 'button'; a.setAttribute('aria-label', 'Less'); b.setAttribute('aria-label', 'More'); a.onclick = () => { a.blur(); stepOpt(-1); }; b.onclick = () => { b.blur(); stepOpt(1); };
-    o.append(a, mk('span', 'val', t === 'saw' ? 'Angle ' + SAW_ANGLES[SB.ang] + '°' : 'Bit Ø' + BITS[SB.bit] * 10 + ' mm'), b); }
-  else if (t === 'brush') for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); }
+  const o = $('opts'), t = tool(); o.textContent = '';
+  const stepper = text => { const a = mk('button', 'mini', '−'), b = mk('button', 'mini', '+'); a.type = b.type = 'button'; a.setAttribute('aria-label', 'Less'); b.setAttribute('aria-label', 'More'); a.onclick = () => { a.blur(); stepOpt(-1); }; b.onclick = () => { b.blur(); stepOpt(1); }; o.append(a, mk('span', 'val', text), b); };
+  if (t.kind === 'saw') { if (t.rip) { const b = mk('button', 'mini wide', SB.rip ? 'Along the grain (C)' : 'Across the grain (C)'); b.type = 'button'; b.onclick = () => { b.blur(); toggleRip(); }; o.appendChild(b); } if (!(SB.rip && t.rip)) stepper('Angle ' + SAW_ANGLES[SB.ang] + '°'); }
+  else if (t.kind === 'drill') stepper('Bit Ø' + dim(t.bits[bitI(t)]) + ' mm');
+  else if (t.gauge) stepper('Gauge ' + dim(SB.gauge) + ' mm');
+  else if (t.kind === 'brush') for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); }
   o.hidden = !o.childElementCount;
 }
-function stepOpt(d) { if (SB.tool === 'saw' && !SB.cut) SB.ang = clamp(SB.ang + d, 0, SAW_ANGLES.length - 1); else if (SB.tool === 'drill') SB.bit = clamp(SB.bit + d, 0, BITS.length - 1); renderOpts(); }
-function setTool(t) {
-  if (SB.cut) return; SB.tool = t; SB.drag = null; for (const b of $('tools').children) b.classList.toggle('on', b.dataset.t === t);
-  step(TOOLS.find(x => x[0] === t)[1], TOOLSAY[t], 'Scroll: zoom · Right-drag or Q/E: look · W A S D: move the view · ' + (t === 'pencil' || t === 'saw' ? '← →: move the line 0.5 mm' : t === 'hand' ? 'Arrows: nudge 1 mm, Shift 10 · PgUp/PgDn: raise, lower' : '1 to 7: tools')); renderOpts(); meter(null);
+function toggleRip() { const t = tool(); if (t.rip && !SB.cut) { SB.rip = !SB.rip; SB.fine = null; renderOpts(); } }
+function stepOpt(d) {
+  const t = tool(); if (t.kind === 'saw' && !SB.cut) SB.ang = clamp(SB.ang + d, 0, SAW_ANGLES.length - 1); else if (t.kind === 'drill') SB.bit[t.id] = clamp(bitI(t) + d, 0, t.bits.length - 1); else if (t.gauge) SB.gauge = clamp(SB.gauge + d * 0.5, 0.5, 15);
+  renderOpts();
 }
+function setTool(id) {
+  if (SB.cut) return; SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
+  for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === t.slot); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && im.dataset.t !== cur.id) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }
+  for (const b of document.querySelectorAll('.toolc')) b.classList.toggle('on', b.dataset.t === id);
+  step(t.name + (t.native ? '  ' + t.native : ''), t.say, 'Scroll: zoom · Right-drag: turn the view · Middle-drag or W A S D: slide it · Z: look closely at a part · H: whole bench · Tab: tool chest'); renderOpts(); meter(null);
+}
+function selectSlot(s) { if (s === 'hand') return setTool('hand'); const t = tool(); if (t.slot !== s) return setTool(SB.slot[s]); const list = TOOLS.filter(x => x.slot === s); setTool(list[(list.indexOf(t) + 1) % list.length].id); }
+function openChest() { if (!SB.cut) $('chest').hidden = false; }
 let shopBuilt = false, galleryBuilt = false, clearT = 0;
 function buildShop() {
-  shopBuilt = true;
-  TOOLS.forEach(([id, label], i) => { const b = mk('button', '', label); b.type = 'button'; b.dataset.t = id; b.appendChild(mk('kbd', '', String(i + 1))); b.addEventListener('click', () => { b.blur(); setTool(id); }); $('tools').appendChild(b); });
+  shopBuilt = true; SB.timg = toolThumbs(); const bar = $('tools');
+  SLOTS.forEach(([slot, label], i) => { const b = mk('button'); b.type = 'button'; b.dataset.s = slot; b.title = label + ' (press ' + (i + 1) + ' again for the next one)'; if (slot !== 'hand') { const im = new Image(); im.alt = ''; b.appendChild(im); } else b.appendChild(mk('i', 'palm', '☞'));
+    b.append(mk('span', '', label), mk('kbd', '', String(i + 1))); b.addEventListener('click', () => { b.blur(); selectSlot(slot); }); bar.appendChild(b); });
+  const cb = mk('button', 'chestb', 'Tool chest'); cb.type = 'button'; cb.appendChild(mk('kbd', '', 'Tab')); cb.addEventListener('click', () => { cb.blur(); openChest(); }); bar.appendChild(cb);
+  const box = $('chestb');
+  for (const [slot, label] of SLOTS.slice(1)) { box.appendChild(mk('h4', '', label)); const grid = mk('div', 'plans');
+    for (const t of TOOLS) if (t.slot === slot) { const b = mk('button', 'planc toolc'); b.type = 'button'; b.dataset.t = t.id; if (SB.timg[t.id]) { const im = new Image(); im.src = SB.timg[t.id]; im.alt = ''; b.appendChild(im); }
+      const nm = mk('b', '', t.name); if (t.native) nm.appendChild(mk('i', '', t.native)); b.appendChild(nm); if (t.from) b.appendChild(mk('em', '', t.from)); b.appendChild(mk('span', '', t.card));
+      b.addEventListener('click', () => { $('chest').hidden = true; setTool(t.id); canvas.focus(); }); grid.appendChild(b); }
+    box.appendChild(grid); }
+  $('chestx').addEventListener('click', () => { $('chest').hidden = true; canvas.focus(); });
   for (const key in SPECIES) { const b = mk('button', key === SB.sp ? 'on' : '', SPECIES[key].name); b.type = 'button'; b.addEventListener('click', () => { SB.sp = key; for (const c of $('spchips').children) c.classList.toggle('on', c === b); b.blur(); }); $('spchips').appendChild(b); }
   for (const st of STOCK) { const b = mk('button', '', st.name); b.type = 'button'; b.addEventListener('click', () => { b.blur(); spawn(st, STOCK_LEN); setTool('hand'); thunk(); }); $('rack').appendChild(b); }
   $('bGallery').addEventListener('click', () => { $('bGallery').blur(); showGallery(); });
   $('bGhost').addEventListener('click', () => { $('bGhost').blur(); toggleGhost(); });
   $('bCheck').addEventListener('click', () => { $('bCheck').blur(); sbCheck(); });
-  $('bClear').addEventListener('click', () => { const b = $('bClear'); b.blur(); if (performance.now() - clearT < 3000) { while (SB.pieces.length) removePiece(SB.pieces[0]); b.textContent = 'Clear the bench'; clearT = 0; sbRefresh(); } else { clearT = performance.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear the bench'; }, 3000); } });
+  $('bFit').addEventListener('click', () => { $('bFit').blur(); fitAll(); });
+  $('bClear').addEventListener('click', () => { const b = $('bClear'); b.blur(); if (performance.now() - clearT < 3000) { while (SB.pieces.length) removePiece(SB.pieces[0]); SB.meas = null; b.textContent = 'Clear the bench'; clearT = 0; sbRefresh(); } else { clearT = performance.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear the bench'; }, 3000); } });
 }
-function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }); p.mesh.position.set(clamp(cam.t.x + cam.pan.x + SB.shift - 32, -55, 55), 60, clamp(cam.pan.z + 22, -25, 27)); touch(p); settle([p], 999); SB.sel = p; sbRefresh(); return p; }
+function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }); p.mesh.position.set(clamp(cam.t.x + cam.pan.x - 10, -55, 55), 170, clamp(cam.t.z + cam.pan.z + 16, -25, 27)); touch(p); fall([p]); SB.sel = p; sbRefresh(); return p; }
 function openWorkshop(id) {
   if (!shopBuilt) buildShop();
   if (!SB.on) {
     SB.on = true; S.mode = 'shop'; pMat.color = C(SPECIES.pine.dust); try { initAudio(); } catch (e) {} document.body.classList.add('sb'); mat.visible = stop.visible = rule.visible = false;
-    tools.saw.userData.home = [-78, 1.2, -36, 0, Math.PI / 2, Math.PI / 2]; tools.drill.userData.home = [-28, 3, -35, Math.PI / 2, 0.3, 0]; tools.block.userData.home = [2, 0, -36, 0, 0.2, 0]; tools.pencil.userData.home = [24, 0.45, -37, 0, 0, Math.PI / 2 + 0.6];
-    $('tutp').hidden = true; $('sbp').hidden = false; for (const k of ['plan', 'bar', 'foot', 'tools', 'topr']) $(k).hidden = false; SB.shift = 147 / window.innerWidth * 2 * 250 * Math.tan(Math.PI / 10) * Math.max(camera.aspect, 1.55); camTo(-SB.shift, 6, 2, 262, 0.93, 0.08);
+    camera.near = 0.5; camera.updateProjectionMatrix(); $('tutp').hidden = true; $('sbp').hidden = false; for (const k of ['plan', 'bar', 'foot', 'tools', 'topr']) $(k).hidden = false; camTo(0, 6, 2, 262, 0.93, 0.08);
   }
   $('start').hidden = true; $('gallery').hidden = true; canvas.focus();
   SB.plan = PLANS.find(p => p.id === id) || null; $('sbname').textContent = SB.plan ? SB.plan.name : 'Free build';
   $('sbnote').textContent = SB.plan ? SB.plan.note : 'An empty bench. Pull timber from the rack and make whatever you like.';
   if (SB.ghost) { scene.remove(SB.ghost); SB.ghost = null; }
-  if (SB.plan) { SB.ghost = planGroup(SB.plan, ghostMat, true); SB.ghost.position.set(42, 0, -8); SB.ghost.visible = SB.ghostOn; scene.add(SB.ghost); SB.gh = new THREE.Box3().setFromObject(SB.ghost).max.y; }
-  $('bCheck').hidden = $('bGhost').hidden = !SB.plan; $('bGhost').classList.toggle('on', SB.ghostOn); setTool('hand'); sbRefresh();
+  if (SB.plan) { SB.ghost = planGroup(SB.plan, ghostMat, true); SB.ghost.position.set(42, 0, -8); SB.ghost.visible = SB.ghostOn; scene.add(SB.ghost); SB.ghost.updateMatrixWorld(true); }
+  $('bCheck').hidden = $('bGhost').hidden = !SB.plan; $('bGhost').classList.toggle('on', SB.ghostOn); setTool('hand'); sbRefresh(); fitAll();
 }
 function showGallery() {
   $('start').hidden = true; $('gallery').hidden = false; $('gClose').hidden = !SB.on; $('toLesson').textContent = SB.on ? 'Leave for the stool lesson' : 'Back to the lesson'; if (galleryBuilt) return; galleryBuilt = true; const th = thumbs(), box = $('plans');
@@ -1196,7 +1470,7 @@ if (window.location.hash === '#workshop') showGallery();
 document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend().catch(() => {}); else A.ctx.resume().catch(() => {}); });
 
 // handle for testing from the console
-window.__shop = { SB, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
+window.__shop = { SB, TB, TOOLS, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, hits, fall, settleAll, obbHit, fitAll, camera, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
 })();
 </script>
 </body>
