@@ -8,17 +8,17 @@ Everything is one file, `public/index.html`. The timber, the workshop and the to
 
 Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build.
 
-## Put it online
+## Online
 
-It is set up for Cloudflare like the other games here: `public/` as static assets, at `measure-twice.filo.im`.
+https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev).
+
+It was first put online through the Cloudflare API as a Worker that returns `public/index.html`, because the session that built it had no wrangler login. The folder is also set up like the other games here, with `public/` as static assets:
 
 ```sh
 cd measure-twice
 npm install
-npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im
+npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replacing that Worker
 ```
-
-It has not been deployed yet.
 
 ## Controls
 
