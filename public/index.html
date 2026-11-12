@@ -95,12 +95,7 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #plan{max-height:calc(100vh - 32px);overflow:auto}
 #tutp,#sbp{display:flex;flex-direction:column;gap:8px}
 #sbnote{margin:0;font-size:12.5px;line-height:1.4}
-.chips{display:flex;gap:4px}
-.chips button{flex:1;padding:4px 0;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink);font-size:12px}
-.chips button.on{background:var(--ink);color:var(--paper)}
-#rack{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-#rack button{padding:5px 6px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink);font-family:var(--mono);font-size:11px;text-align:left}
-#rack button:hover,.planc:hover{border-color:var(--red);background:rgba(194,69,45,.07)}
+.planc:hover{border-color:var(--red);background:rgba(194,69,45,.07)}
 #tools{position:fixed;left:294px;right:16px;bottom:14px;display:flex;justify-content:center;align-items:stretch;gap:6px;pointer-events:none}
 #tools button{position:relative;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;width:76px;padding:5px 3px 6px;border:1px solid rgba(239,231,211,.4);border-radius:3px;
   background:rgba(21,18,15,.86);font-family:var(--display);font-weight:600;font-size:12.5px;line-height:1.1;color:var(--paper)}
@@ -108,7 +103,8 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #tools .palm{font-style:normal;font-size:28px;line-height:45px;height:45px}
 #tools button.on{border-color:var(--brass);background:rgba(201,160,74,.28);box-shadow:0 0 18px rgba(201,160,74,.25)}
 #tools kbd{position:absolute;top:2px;right:4px;font-family:var(--mono);font-weight:400;font-size:10px;color:rgba(239,231,211,.8);text-shadow:0 0 3px #000}
-#tools .chestb{justify-content:center;border-style:dashed}
+#tools .chestb{border-style:dashed}
+#tools .chestb:not(:has(img)){justify-content:center}
 #opts{position:fixed;left:294px;right:16px;bottom:104px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
 #opts>*{pointer-events:auto}
 #opts .val{font-family:var(--mono);font-size:13px;min-width:13ch;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.9)}
@@ -125,7 +121,9 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #topr button:hover,#tools button:hover,.mini:hover{background:rgba(201,160,74,.2)}
 #topr button.on{border-color:var(--brass)}
 body.sb #bar{right:196px} body.sb #foot{bottom:142px}
-#gallery,#chest{place-items:start center}
+#gallery,#chest,#timber{place-items:start center}
+#tstock{display:flex;flex-direction:column;gap:8px}
+.wood.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:rgba(194,69,45,.07)}
 .card.wide{width:min(1000px,100%)}
 .card h4{margin:8px 0 0;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--graphite)}
 #chestb{display:flex;flex-direction:column;gap:8px}
@@ -173,9 +171,6 @@ body.sb #bar{right:196px} body.sb #foot{bottom:142px}
   <h2 id="sbname"></h2>
   <p id="sbnote"></p>
   <div id="sbcut"><table><thead><tr><th>Cut list</th><th>mm</th><th>Made</th></tr></thead><tbody id="sbrows"></tbody></table></div>
-  <div class="sub">Timber rack · 1200 mm lengths</div>
-  <div class="chips" id="spchips"></div>
-  <div id="rack"></div>
  </div>
 </aside>
 <nav id="tools" aria-label="Tools" hidden></nav>
@@ -227,6 +222,17 @@ body.sb #bar{right:196px} body.sb #foot{bottom:142px}
     <p>A plan gives you a cut list and a see-through model on the bench. Nobody tells you the order, and nothing is checked until you ask. Or take the empty bench and make something nobody has drawn.</p>
     <div class="plans" id="plans"></div>
     <div class="row"><button class="btn" id="gClose" type="button" hidden>Back to the bench</button><button class="btn" id="toLesson" type="button">Back to the lesson</button></div>
+  </div>
+</section>
+
+<section class="sheet" id="timber" hidden>
+  <div class="card wide">
+    <p class="eyebrow">Timber rack</p>
+    <h3>Pull a length</h3>
+    <p>Every piece comes 1200 mm long and lands on the bench when you click it. Hold Shift while you click to pull several without closing the rack.</p>
+    <div class="woods" id="tspecies"></div>
+    <div id="tstock"></div>
+    <div class="row"><button class="btn main" id="timberx" type="button">Back to the bench</button></div>
   </div>
 </section>
 
@@ -574,7 +580,7 @@ window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
   const k = e.key.toLowerCase();
   if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
-  if (SB.on) { if (!$('chest').hidden) { if (k === 'tab' || k === 'escape') { $('chest').hidden = true; e.preventDefault(); } return; } if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
+  if (SB.on) { if (!$('chest').hidden || !$('timber').hidden) { if (k === 'tab' || k === 'escape' || k === '0') { $('chest').hidden = $('timber').hidden = true; e.preventDefault(); } return; } if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
   const lim = SB.on ? 1e9 : 1.3; if (k === 'q') cam.uaz = clamp(cam.uaz + 0.2, -lim, lim); if (k === 'e') cam.uaz = clamp(cam.uaz - 0.2, -lim, lim);
   if ((k === ' ' || k === 'enter') && !e.repeat && nextFn && !el.next.hidden && document.activeElement !== el.next) nextFn();
   if ((k === 'arrowleft' || k === 'arrowright') && (S.mode === 'mark' || S.mode === 'place') && S.hx != null) S.fine = clamp((S.fine == null ? S.hx : S.fine) + (k === 'arrowleft' ? -0.05 : 0.05), X0 + S.target.lo, X0 + S.target.hi);
@@ -915,7 +921,7 @@ const TOOLS = [
   T('hake', 'finish', 'paint', 'Hake', 'Hake', '刷毛', 'Japanese', 'A wide, soft brush for thin washes of colour that build up in layers.', PAINTSAY, { sizes: [2, 3.5, 5], s0: 1 })];
 const TB = {}; for (const t of TOOLS) TB[t.id] = t;
 const SB = { on: false, n: 0, tool: 'hand', slot: { measure: 'tape', mark: 'pencil', saw: 'panel', drill: 'cordless', shape: 'block', carve: 'vtool', join: 'glue', finish: 'brush' }, pieces: [], meshes: [], sel: null, plan: null, sp: 'pine',
-  ang: 4, rip: false, bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {}, col: '#b5382a', size: {}, text: 'Measure twice', face: false, stroke: null };
+  ang: 4, rip: false, bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {}, wimg: {}, col: '#b5382a', size: {}, text: 'Measure twice', face: false, stroke: null };
 const tool = () => TB[SB.tool], sizeI = t => SB.size[t.id] == null ? t.s0 || 0 : SB.size[t.id], bitI = t => SB.bit[t.id] == null ? t.b0 || 0 : SB.bit[t.id];
 const EU = new THREE.Euler(), M4 = new THREE.Matrix4(), MATS = {}, AXV = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)], B1 = new THREE.Box3(), B2 = new THREE.Box3(), VA = V3(0, 0, 0), VB = V3(0, 0, 0), VC = V3(0, 0, 0), VD = V3(0, 0, 0), VE = V3(0, 0, 0), QT = new THREE.Quaternion();
 const holeMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, polygonOffset: true, polygonOffsetFactor: -3 });
@@ -1340,6 +1346,7 @@ function sbFinishCut() {
 function sbKey(k, e) {
   const i = '123456789'.indexOf(k); if (k.length === 1 && i >= 0) { selectSlot(SLOTS[i][0]); return true; }
   if (k === 'tab') { openChest(); return true; }
+  if (k === '0') { openTimber(); return true; }
   if (k === '[' || k === ']') { stepOpt(k === ']' ? 1 : -1); return true; }
   if (k === 'c') { if (tool().kind === 'brush') { SB.face = !SB.face; renderOpts(); } else toggleRip(); return true; }
   if (k === 'v') { toggleGhost(); return true; }
@@ -1529,10 +1536,27 @@ function setTool(id) {
   if (SB.cut) return; SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
   for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === t.slot); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && im.dataset.t !== cur.id) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }
   for (const b of document.querySelectorAll('.toolc')) b.classList.toggle('on', b.dataset.t === id);
-  step(t.name + (t.native ? '  ' + t.native : ''), t.say, 'Scroll: zoom · Right-drag: turn the view · Middle-drag or W A S D: slide it · Z: look closely at a part · H: whole bench · Tab: tool chest'); renderOpts(); meter(null);
+  step(t.name + (t.native ? '  ' + t.native : ''), t.say, 'Scroll: zoom · Right-drag: turn the view · Middle-drag or W A S D: slide it · Z: look closely at a part · H: whole bench · Tab: tool chest · 0: timber'); renderOpts(); meter(null);
 }
 function selectSlot(s) { if (s === 'hand') return setTool('hand'); const t = tool(); if (t.slot !== s) return setTool(SB.slot[s]); const list = TOOLS.filter(x => x.slot === s); setTool(list[(list.indexOf(t) + 1) % list.length].id); }
 function openChest() { if (!SB.cut) $('chest').hidden = false; }
+function woodThumbs(sp) {                                    // a short length of every size, in one species
+  const out = {}, s = snapper(); if (!s) return out; const m = spMats(sp);
+  for (const st of STOCK) { const box = st.kind === 'box', g = timberGeo(st, clamp(4 * (box ? st.w : st.r * 2), 6, 50), 0, 0, 0, [0, 0, 0, 0]); out[st.id] = s.shoot(new THREE.Mesh(g, box ? [m.end, m.end, m.long, m.long, m.long, m.long] : [m.long, m.end, m.end]), V3(0.85, 0.6, 1)); g.dispose(); }
+  s.done(); return out;
+}
+const WOODGROUPS = [['Boards and panels', s => s.kind === 'box' && s.w !== s.t], ['Square stock', s => s.kind === 'box' && s.w === s.t], ['Dowels', s => s.kind === 'round']];
+const stockSize = st => st.kind === 'round' ? dim(st.r * 2) + ' mm across' : st.w === st.t ? dim(st.w) + ' mm square' : dim(st.t) + ' mm thick, ' + dim(st.w) + ' mm wide';
+function fillTimber() {                                      // the timber rack, shown in the species that is selected
+  const sp = SB.sp, im = SB.wimg[sp] || (SB.wimg[sp] = woodThumbs(sp)), box = $('tstock'); box.textContent = '';
+  for (const b of $('tspecies').children) b.classList.toggle('on', b.dataset.sp === sp);
+  for (const [label, test] of WOODGROUPS) { box.appendChild(mk('h4', '', label)); const grid = mk('div', 'plans');
+    for (const st of STOCK) if (test(st)) { const b = mk('button', 'planc'); b.type = 'button'; if (im[st.id]) { const i = new Image(); i.src = im[st.id]; i.alt = ''; b.appendChild(i); } b.append(mk('b', '', st.name), mk('span', '', SPECIES[sp].name + ' · ' + stockSize(st)));
+      b.addEventListener('click', e => { spawn(st, STOCK_LEN); thunk(); if (e.shiftKey) { toast(st.name + ' is on the bench.'); return; } $('timber').hidden = true; setTool('hand'); canvas.focus(); }); grid.appendChild(b); }
+    box.appendChild(grid); }
+  const wi = $('bTimber').querySelector('img'); if (im.b15) wi.src = im.b15;
+}
+function openTimber() { if (!SB.cut) $('timber').hidden = false; }
 let shopBuilt = false, galleryBuilt = false, clearT = 0;
 function buildShop() {
   shopBuilt = true; SB.timg = toolThumbs(); const bar = $('tools');
@@ -1546,8 +1570,10 @@ function buildShop() {
       b.addEventListener('click', () => { $('chest').hidden = true; setTool(t.id); canvas.focus(); }); grid.appendChild(b); }
     box.appendChild(grid); }
   $('chestx').addEventListener('click', () => { $('chest').hidden = true; canvas.focus(); });
-  for (const key in SPECIES) { const b = mk('button', key === SB.sp ? 'on' : '', SPECIES[key].name); b.type = 'button'; b.addEventListener('click', () => { SB.sp = key; for (const c of $('spchips').children) c.classList.toggle('on', c === b); b.blur(); }); $('spchips').appendChild(b); }
-  for (const st of STOCK) { const b = mk('button', '', st.name); b.type = 'button'; b.addEventListener('click', () => { b.blur(); spawn(st, STOCK_LEN); setTool('hand'); thunk(); }); $('rack').appendChild(b); }
+  const wb = mk('button', 'chestb'); wb.type = 'button'; wb.id = 'bTimber'; wb.title = 'Pull a length of timber onto the bench'; const wi = new Image(); wi.alt = ''; wb.append(wi, mk('span', '', 'Timber'), mk('kbd', '', '0')); wb.addEventListener('click', () => { wb.blur(); openTimber(); }); bar.appendChild(wb);
+  for (const key in SPECIES) { const sp = SPECIES[key], b = mk('button', 'wood'); b.type = 'button'; b.dataset.sp = key; const sw = mk('i'); sw.style.background = 'repeating-linear-gradient(92deg, rgba(' + sp.dark + ',.0) 0 7px, rgba(' + sp.dark + ',.28) 7px 8px), ' + sp.base;
+    b.append(sw, mk('b', '', sp.name), mk('span', '', sp.note)); b.addEventListener('click', () => { SB.sp = key; fillTimber(); }); $('tspecies').appendChild(b); }
+  $('timberx').addEventListener('click', () => { $('timber').hidden = true; canvas.focus(); }); fillTimber();
   $('bGallery').addEventListener('click', () => { $('bGallery').blur(); showGallery(); });
   $('bGhost').addEventListener('click', () => { $('bGhost').blur(); toggleGhost(); });
   $('bCheck').addEventListener('click', () => { $('bCheck').blur(); sbCheck(); });
@@ -1563,7 +1589,7 @@ function openWorkshop(id) {
   }
   $('start').hidden = true; $('gallery').hidden = true; canvas.focus();
   SB.plan = PLANS.find(p => p.id === id) || null; $('sbname').textContent = SB.plan ? SB.plan.name : 'Free build';
-  $('sbnote').textContent = SB.plan ? SB.plan.note : 'An empty bench. Pull timber from the rack and make whatever you like.';
+  $('sbnote').textContent = SB.plan ? SB.plan.note : 'An empty bench. Open the timber rack at the bottom, pull a length and make whatever you like.';
   if (SB.ghost) { scene.remove(SB.ghost); SB.ghost = null; }
   if (SB.plan) { SB.ghost = planGroup(SB.plan, ghostMat, true); SB.ghost.position.set(42, 0, -8); SB.ghost.visible = SB.ghostOn; scene.add(SB.ghost); SB.ghost.updateMatrixWorld(true); }
   $('bCheck').hidden = $('bGhost').hidden = !SB.plan; $('bGhost').classList.toggle('on', SB.ghostOn); setTool('hand'); sbRefresh(); fitAll();

@@ -56,7 +56,7 @@ The toolbar has nine slots (keys 1 to 9). Each slot holds one tool at a time; pr
 
 | Action | Input |
 | --- | --- |
-| Pull timber | Click a size on the rack (pine, oak or walnut, 1200 mm lengths) |
+| Pull timber | Press 0 or click Timber on the toolbar to open the rack: pick pine, oak or walnut, then click a size (1200 mm lengths). Shift-click pulls several without closing it |
 | Slide a part | Hand: drag. Parts are solid and stop against each other, and climb onto anything up to 40 mm high |
 | Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
 | Turn a part | R, T, F for a quarter turn about each axis, 15° with Shift |
