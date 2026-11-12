@@ -91,11 +91,43 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .card .btn{padding:10px 18px;border:1px solid var(--ink);border-radius:3px;background:transparent;font-family:var(--display);font-weight:600;font-size:16px;color:var(--ink)}
 .card .btn.main{background:var(--ink);color:var(--paper)}
+#tools,#opts,#topr{z-index:2}
+#plan{max-height:calc(100vh - 32px);overflow:auto}
+#tutp,#sbp{display:flex;flex-direction:column;gap:8px}
+#sbnote{margin:0;font-size:12.5px;line-height:1.4}
+.chips{display:flex;gap:4px}
+.chips button{flex:1;padding:4px 0;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink);font-size:12px}
+.chips button.on{background:var(--ink);color:var(--paper)}
+#rack{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#rack button{padding:5px 6px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink);font-family:var(--mono);font-size:11px;text-align:left}
+#rack button:hover,.planc:hover{border-color:var(--red);background:rgba(194,69,45,.07)}
+#tools{position:fixed;left:294px;right:16px;bottom:16px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+#tools button{pointer-events:auto;padding:8px 12px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-family:var(--display);font-weight:600;font-size:15px;color:var(--paper)}
+#tools button.on{border-color:var(--brass);background:rgba(201,160,74,.24);box-shadow:0 0 18px rgba(201,160,74,.25)}
+#tools kbd{font-family:var(--mono);font-weight:400;font-size:10px;margin-left:8px;color:rgba(239,231,211,.7)}
+#opts{position:fixed;left:294px;right:16px;bottom:64px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none}
+#opts>*{pointer-events:auto}
+#opts .val{font-family:var(--mono);font-size:13px;min-width:13ch;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.mini{width:28px;height:28px;padding:0;border:1px solid rgba(239,231,211,.45);border-radius:3px;background:rgba(21,18,15,.82);font-family:var(--mono);font-size:15px;line-height:1;color:var(--paper)}
+.sw{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid rgba(239,231,211,.35)}
+.sw.on{border-color:var(--brass);box-shadow:0 0 0 2px var(--brass)}
+#topr{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;width:164px}
+#topr button{padding:6px 10px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-size:12.5px;color:var(--paper);text-align:left}
+#topr button:hover,#tools button:hover,.mini:hover{background:rgba(201,160,74,.2)}
+#topr button.on{border-color:var(--brass)}
+body.sb #bar{right:196px} body.sb #foot{bottom:104px}
+.card.wide{width:min(1000px,100%)}
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.planc{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink)}
+.planc img,.planc .ph{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:2px;background:rgba(43,38,34,.07)}
+.planc .ph{display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:20px;color:var(--red)}
+.planc b{font-family:var(--display);font-weight:600;font-size:16px}
+.planc span{font-size:12px;color:var(--graphite)}
 #fade{position:fixed;inset:0;background:var(--shop);opacity:0;pointer-events:none;transition:opacity .5s;display:grid;place-items:center;
   font-family:var(--display);font-size:24px;color:var(--paper)}
 #fade.on{opacity:1}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--shop);text-align:center;font-size:16px;line-height:1.5}
-@media (max-width:820px){.woods{grid-template-columns:1fr}#plan{width:210px}#bar,#foot{left:238px}}
+@media (max-width:820px){.woods{grid-template-columns:1fr}#plan{width:210px}#bar,#foot,#tools,#opts{left:238px}}
 @media (prefers-reduced-motion:reduce){#fade,#toast{transition-duration:.01s}}
 </style>
 </head>
@@ -103,6 +135,7 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 <canvas id="c" tabindex="0" aria-label="A workbench with timber and hand tools"></canvas>
 
 <aside id="plan" hidden>
+ <div id="tutp">
   <div class="sub">Shop drawing · Stool No. 1</div>
   <svg viewBox="0 0 230 150" aria-hidden="true" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="none" stroke="#2b2622" stroke-width="1">
     <rect x="45" y="22" width="120" height="13"/>
@@ -119,7 +152,25 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
     <thead><tr><th>Part</th><th>Plan</th><th>Yours</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
+ </div>
+ <div id="sbp" hidden>
+  <div class="sub">Workshop</div>
+  <h2 id="sbname"></h2>
+  <p id="sbnote"></p>
+  <div id="sbcut"><table><thead><tr><th>Cut list</th><th>mm</th><th>Made</th></tr></thead><tbody id="sbrows"></tbody></table></div>
+  <div class="sub">Timber rack · 1200 mm lengths</div>
+  <div class="chips" id="spchips"></div>
+  <div id="rack"></div>
+ </div>
 </aside>
+<nav id="tools" aria-label="Tools" hidden></nav>
+<div id="opts" hidden></div>
+<div id="topr" hidden>
+  <button id="bGallery" type="button">Plans gallery</button>
+  <button id="bGhost" type="button">Plan model (V)</button>
+  <button id="bCheck" type="button">Check against plan</button>
+  <button id="bClear" type="button">Clear the bench</button>
+</div>
 
 <div id="bar" hidden><div id="step"></div><div id="say"></div><div id="toast"></div></div>
 <div id="tip" hidden></div>
@@ -132,11 +183,12 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 
 <section class="sheet" id="start">
   <div class="card">
-    <p class="eyebrow">Project 1 · Four-legged stool</p>
+    <p class="eyebrow">A hand-tool workshop</p>
     <h1>Measure Twice</h1>
-    <p>A hand-tool workbench in your browser. Mark, saw, sand, drill and glue a stool from one board and one round bar. Every cut is permanent, and the stool will show how careful you were.</p>
-    <p class="fine">Choose your timber to begin</p>
+    <p>A workbench in your browser. Saw, drill, sand, glue and finish full-size timber, measured to the half millimetre. Every cut is permanent.</p>
+    <p class="fine">The lesson · build a stool in about ten minutes · choose your timber to begin</p>
     <div class="woods" id="woods"></div>
+    <div class="row"><button class="btn main" id="toShop" type="button">Skip the lesson and open the workshop</button></div>
     <p class="fine">Mouse and keyboard. Scroll to zoom in for accuracy. Right-drag, or Q and E, to look around.</p>
   </div>
 </section>
@@ -147,7 +199,17 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
     <h3 id="rgrade"></h3>
     <p id="rnote"></p>
     <table><thead><tr><th>Check</th><th>Plan</th><th>Yours</th></tr></thead><tbody id="rrows"></tbody></table>
-    <div class="row"><button class="btn main" id="again" type="button">Build another</button><button class="btn" id="look" type="button">Look at the stool</button></div>
+    <div class="row"><button class="btn main" id="again" type="button">Open the workshop</button><button class="btn" id="look" type="button">Look at the stool</button><button class="btn" id="retry" type="button">Do the lesson again</button></div>
+  </div>
+</section>
+
+<section class="sheet" id="gallery" hidden>
+  <div class="card wide">
+    <p class="eyebrow">The workshop</p>
+    <h3>What will you build?</h3>
+    <p>A plan gives you a cut list and a see-through model on the bench. Nobody tells you the order, and nothing is checked until you ask. Or take the empty bench and make something nobody has drawn.</p>
+    <div class="plans" id="plans"></div>
+    <div class="row"><button class="btn" id="gClose" type="button" hidden>Back to the bench</button><button class="btn" id="toLesson" type="button">Back to the lesson</button></div>
   </div>
 </section>
 
@@ -321,8 +383,8 @@ function addTool(name, g, hx, hy, hz, rx, ry, rz) {
   g.userData = { home: [hx, hy, hz, rx, ry, rz], t: [hx, hy, hz, rx, ry, rz], rate: 14 };
   g.position.set(hx, hy, hz); g.rotation.set(rx, ry, rz); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); tools[name] = g; return g;
 }
-const toolTo = (name, x, y, z, rx, ry, rz, rate) => { const u = tools[name].userData; u.t = [x, y, z, rx || 0, ry || 0, rz || 0]; u.rate = rate || 14; };
-const toolHome = name => { const u = tools[name].userData; u.t = u.home.slice(); u.rate = 7; };
+const toolTo = (name, x, y, z, rx, ry, rz, rate) => { const u = tools[name].userData; u.t = [x, y, z, rx || 0, ry || 0, rz || 0]; u.rate = rate || 14; u.q = null; };
+const toolHome = name => { const u = tools[name].userData; u.t = u.home.slice(); u.rate = 7; u.q = null; };
 const part = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
 { // hand saw: origin at the middle of the cutting edge, blade in the YZ plane
   const g = new THREE.Group(); part(g, new THREE.BoxGeometry(0.12, 10, 48), steel, 0, 5, 0);
@@ -399,7 +461,7 @@ function toast(msg) { el.toast.textContent = msg; el.toast.classList.add('on'); 
 function tip(text) { if (!text || !mouse.seen) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.textContent = text; const flip = mouse.cx > window.innerWidth - 340; el.tip.style.left = mouse.cx + 'px'; el.tip.style.top = mouse.cy + 'px'; el.tip.style.transform = flip ? 'translate(calc(-100% - 16px),18px)' : ''; }
 function meter(label, value, frac, z0, z1, bad) {
   if (!label) { el.meter.hidden = true; return; } el.meter.hidden = false; $('mlab').textContent = label; $('mval').textContent = value;
-  $('mzone').style.left = z0 * 100 + '%'; $('mzone').style.width = (z1 - z0) * 100 + '%'; const f = $('mfill'); f.style.width = clamp(frac, 0, 1) * 100 + '%'; f.classList.toggle('bad', !!bad);
+  $('mzone').hidden = !(z1 > z0); $('mzone').style.left = z0 * 100 + '%'; $('mzone').style.width = (z1 - z0) * 100 + '%'; const f = $('mfill'); f.style.width = clamp(frac, 0, 1) * 100 + '%'; f.classList.toggle('bad', !!bad);
 }
 el.next.addEventListener('click', () => { el.next.blur(); if (nextFn) nextFn(); });
 const ROWS = [['seat', 'Seat length', '300.0'], ['leg0', 'Leg 1', '440.0'], ['leg1', 'Leg 2', '440.0'], ['leg2', 'Leg 3', '440.0'], ['leg3', 'Leg 4', '440.0'], ['sand', 'Seat sanded', '100%'], ['sock', 'Sockets', '20 deep'], ['wob', 'Wobble', '0.0']];
@@ -456,7 +518,7 @@ function setWork(kind, len, off, skL, mesh) {
 /* ------------------------------------------------------------ pointer and keys */
 const mouse = { cx: 0, cy: 0, ndc: new THREE.Vector2(), lx: 0, ly: 0, lt: 0 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(V3(0, 1, 0), 0), hp = V3(0, 0, 0);
 let orbit = null;
-function setMouse(e) { mouse.seen = true; mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.ndc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); }
+function setMouse(e) { mouse.seen = true; mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.ndc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); mouse.shift = e.shiftKey; }
 function pointOnY(y) { plane.constant = -y; ray.setFromCamera(mouse.ndc, camera); return ray.ray.intersectPlane(plane, hp); }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
@@ -469,7 +531,7 @@ canvas.addEventListener('pointermove', e => {
   setMouse(e); const dx = e.clientX - mouse.lx, dy = e.clientY - mouse.ly, now = performance.now(), dtm = Math.max(4, now - mouse.lt);
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = now;
   if (orbit) { cam.uaz = clamp(cam.uaz - dx * 0.006, -1.3, 1.3); cam.upol = clamp(cam.upol - dy * 0.005, -0.8, 0.8); return; }
-  if (Math.abs(dx) + Math.abs(dy) > 2) S.fine = null;
+  if (Math.abs(dx) + Math.abs(dy) > 2) S.fine = SB.fine = null;
   onMove(dx, dy, dtm);
 });
 const release = () => { orbit = null; if (S.down) { S.down = false; onUp(); } };
@@ -477,11 +539,12 @@ canvas.addEventListener('pointerup', release); canvas.addEventListener('pointerc
 canvas.addEventListener('wheel', e => {
   e.preventDefault(); const old = cam.zoom; cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.22, 1.5);
   if (cam.zoom < old && S.hover) { cam.pan.x = lerp(cam.pan.x, S.hover.x - cam.t.x, 0.35); cam.pan.z = lerp(cam.pan.z, S.hover.z - cam.t.z, 0.35); }
-  if (cam.zoom >= 1) cam.pan.multiplyScalar(0.6);
+  if (cam.zoom >= 1 && !SB.on) cam.pan.multiplyScalar(0.6);
 }, { passive: false });
 window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
+  if (SB.on) { if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
   if (k === 'q') cam.uaz = clamp(cam.uaz + 0.2, -1.3, 1.3); if (k === 'e') cam.uaz = clamp(cam.uaz - 0.2, -1.3, 1.3);
   if ((k === ' ' || k === 'enter') && !e.repeat && nextFn && !el.next.hidden && document.activeElement !== el.next) nextFn();
   if ((k === 'arrowleft' || k === 'arrowright') && (S.mode === 'mark' || S.mode === 'place') && S.hx != null) S.fine = clamp((S.fine == null ? S.hx : S.fine) + (k === 'arrowleft' ? -0.05 : 0.05), X0 + S.target.lo, X0 + S.target.hi);
@@ -671,19 +734,21 @@ function showReport() {
   $('report').hidden = false; S.score = score;
 }
 $('look').addEventListener('click', () => { $('report').hidden = true; setNext('Show the report', () => { $('report').hidden = false; }); });
-$('again').addEventListener('click', () => { try { window.location.reload(); } catch (e) {} });
+$('again').addEventListener('click', () => { if (SB.on) { $('report').hidden = true; canvas.focus(); } else goShop(); });
 
 /* ------------------------------------------------------------ input handlers by step */
 function onDown() {
+  if (SB.on) return sbDown();
   if (S.mode === 'mark') { const x = hoverWork(); if (x == null) return; S.mark = x; lines.mark.position.x = x; lines.mark.visible = true; scratch(); setNext('Pick up the saw', toPlace); }
   else if (S.mode === 'place') { const x = hoverWork(); if (x != null) startCut(x); }
   else if (S.mode === 'holes') { const h = seatHover(); if (h) placeCross(h); }
   else if (S.mode === 'drill') drillDown();
   else if (S.mode === 'glue') { const p = pointOnY(MAT + PLAN.seatT); if (!p) return; const h = S.holes.find(x => x.leg == null && Math.hypot(x.x - p.x, x.z - p.z) < PLAN.legR + 1.2); if (h) glueLeg(h); }
 }
-function onUp() { if (S.mode === 'drill') drillUp(); }
+function onUp() { if (SB.on) return sbUp(); if (S.mode === 'drill') drillUp(); }
 const FAST = 1900;
 function onMove(dx, dy, dtm) {
+  if (SB.on) return sbMove(dx, dy, dtm);
   if (S.mode === 'cut' && S.down && cut) {
     const z = clamp(cut.z + dy * 0.11, -15, 15), moved = Math.abs(z - cut.z) / 0.11; cut.z = z; if (moved < 0.5) return;
     const inst = Math.abs(dy) / dtm * 1000; S.spd = lerp(S.spd, inst, 0.3); S.sawDir = dy > 0 ? 1 : -1;
@@ -701,6 +766,7 @@ function onMove(dx, dy, dtm) {
 function update(dt) {
   S.time += dt; const w = S.work; let tipText = null; S.hx = null;
   if (S.mode === 'start') cam.uaz = Math.sin(S.time * 0.12) * 0.35;
+  if (SB.on) tipText = sbUpdate(dt);
   if (S.mode === 'mark' || S.mode === 'place') {
     const x = hoverWork(); S.hx = x; const marking = S.mode === 'mark';
     lines.ghost.visible = marking && x != null; lines.kerfGhost.visible = !marking && x != null;
@@ -713,7 +779,7 @@ function update(dt) {
     toolTo('saw', cut.x, w.top - cut.depth, cut.z, -0.05, cut.ang, 0, 60);
     meter('Stroke speed', S.spd > FAST ? 'too fast' : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, 1 / 1.5, S.spd > FAST);
     aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
-  } else aSet('sawG', 'gain', 0);
+  } else if (!SB.on) aSet('sawG', 'gain', 0);
   S.spd *= Math.exp(-dt * 7);
   if (S.mode === 'sand') {
     const p = pointOnY(MAT + PLAN.seatT); S.hover = p ? p.clone() : null;
@@ -747,12 +813,371 @@ function update(dt) {
   }
   tip(tipText);
   for (const n in tools) { const g = tools[n], u = g.userData, k = 1 - Math.exp(-u.rate * dt); g.position.x = lerp(g.position.x, u.t[0], k); g.position.y = lerp(g.position.y, u.t[1], k); g.position.z = lerp(g.position.z, u.t[2], k);
-    g.rotation.x = lerp(g.rotation.x, u.t[3], k); g.rotation.y = lerp(g.rotation.y, u.t[4], k); g.rotation.z = lerp(g.rotation.z, u.t[5], k); }
+    if (u.q) g.quaternion.slerp(u.q, k); else if (SB.on) g.quaternion.slerp(QT.setFromEuler(EU.set(u.t[3], u.t[4], u.t[5])), k);
+    else { g.rotation.x = lerp(g.rotation.x, u.t[3], k); g.rotation.y = lerp(g.rotation.y, u.t[4], k); g.rotation.z = lerp(g.rotation.z, u.t[5], k); } }
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) el.toast.classList.remove('on'); }
 }
 let last = performance.now();
 function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now; updateTweens(dt); update(dt); updateDust(dt); updateCam(dt); renderer.render(scene, camera); requestAnimationFrame(frame); }
 requestAnimationFrame(frame);
+
+/* ============================================================ the workshop: timber, free tools, plans */
+const STOCK = [
+  { id: 'b6', name: 'Board 18 × 60', short: '18×60', kind: 'box', w: 6, t: 1.8 }, { id: 'b10', name: 'Board 18 × 100', short: '18×100', kind: 'box', w: 10, t: 1.8 },
+  { id: 'b15', name: 'Board 18 × 150', short: '18×150', kind: 'box', w: 15, t: 1.8 }, { id: 'b20', name: 'Board 18 × 200', short: '18×200', kind: 'box', w: 20, t: 1.8 },
+  { id: 'b30', name: 'Board 18 × 300', short: '18×300', kind: 'box', w: 30, t: 1.8 }, { id: 'slab', name: 'Slab 32 × 300', short: '32×300', kind: 'box', w: 30, t: 3.2 },
+  { id: 'ply', name: 'Panel 6 × 300', short: '6×300', kind: 'box', w: 30, t: 0.6 }, { id: 'sq4', name: 'Square 40 × 40', short: '40×40', kind: 'box', w: 4, t: 4 },
+  { id: 'sq2', name: 'Square 20 × 20', short: '20×20', kind: 'box', w: 2, t: 2 }, { id: 'd10', name: 'Dowel Ø10', short: 'Ø10', kind: 'round', r: 0.5 },
+  { id: 'd19', name: 'Dowel Ø19', short: 'Ø19', kind: 'round', r: 0.95 }, { id: 'd38', name: 'Dowel Ø38', short: 'Ø38', kind: 'round', r: 1.9 }];
+const STOCKBY = {}; for (const s of STOCK) STOCKBY[s.id] = s;
+const STOCK_LEN = 120, STEP = 4, SNAP = 0.7, SAW_ANGLES = [-45, -30, -22.5, -15, 0, 15, 22.5, 30, 45], BITS = [0.6, 1, 1.9, 3.8];
+const FINS = { bare: ['Bare wood', 0xffffff, 0.8, 0], oil: ['Oil', 0xe8c58c, 0.42, 0], stain: ['Dark stain', 0x94633f, 0.5, 0], ebony: ['Ebony stain', 0x4a3c36, 0.45, 0],
+  red: ['Red paint', 0xb5382a, 0.55, 1], blue: ['Blue paint', 0x2c5d8a, 0.55, 1], green: ['Green paint', 0x3f7d4e, 0.55, 1], yellow: ['Yellow paint', 0xd9a92b, 0.55, 1], white: ['White paint', 0xe9e4d8, 0.55, 1], black: ['Black paint', 0x1e1c1b, 0.5, 1] };
+const TOOLS = [['hand', 'Hand'], ['pencil', 'Pencil'], ['saw', 'Saw'], ['drill', 'Drill'], ['sand', 'Sand'], ['glue', 'Glue'], ['brush', 'Finish']];
+const TOOLSAY = {
+  hand: 'Drag a part to slide it. Hold Shift while dragging to lift it, and it stays where you leave it. R, T and F turn it a quarter turn, or 15° with Shift. X drops it, G glues it to whatever it touches, U knocks it loose, Delete scraps it.',
+  pencil: 'Click a part to draw a line across it. The two numbers are the distances from each end. Click a line again to rub it out.',
+  saw: 'Click a loose part to start a cut, then hold the button and drag up and down. The blade takes 2 mm, and the two numbers are the lengths you will be left with. [ and ] set the angle.',
+  drill: 'Hold the button on any face to drill, and release to stop. [ and ] change the bit. A dowel of the same size will seat itself in the hole.',
+  sand: 'Hold the button and rub a part. Sanding it right down also takes off the pencil.',
+  glue: 'Click a part to glue it to everything it touches. Glued parts move as one piece.',
+  brush: 'Click a part to finish it. Shift-click does the whole glued piece.' };
+const SB = { on: false, n: 0, tool: 'hand', pieces: [], meshes: [], sel: null, plan: null, sp: 'pine', ang: 4, bit: 2, fin: 'oil', drag: null, cut: null, drill: null, ghostOn: true, ghost: null, held: {} };
+const EU = new THREE.Euler(), MATS = {}, AXV = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)], B1 = new THREE.Box3(), VA = V3(0, 0, 0), VB = V3(0, 0, 0), QT = new THREE.Quaternion();
+const holeMat = new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, polygonOffset: true, polygonOffsetFactor: -3 });
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x9fd0ee, transparent: true, opacity: 0.18, depthWrite: false }), edgeMat = new THREE.LineBasicMaterial({ color: 0xd6ecf8, transparent: true, opacity: 0.65 });
+const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xc9a04a); selBox.visible = false; scene.add(selBox);
+const ghostLine = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghost), kerfPrev = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), kerfGhost), ringPrev = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.05, 36), kerfGhost);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const addRow = (tb, cells, cls) => { const tr = mk('tr'); cells.forEach((c, i) => { const td = mk('td', i === cells.length - 1 ? cls : '', c); tr.appendChild(td); }); tb.appendChild(tr); };
+
+/* ---------- parts */
+const spMats = key => MATS[key] || (MATS[key] = woodMat(SPECIES[key], 7));
+function applyLook(p) {
+  const f = FINS[p.fin], c = C(f[1]); if (!f[3]) c.multiplyScalar(1 - p.rough * 0.16);
+  p.long.color.copy(c); p.end.color.copy(c).multiplyScalar(0.86); p.long.roughness = p.end.roughness = f[2];
+  const m = spMats(p.sp), lm = f[3] ? null : m.long.map; if (p.long.map !== lm) { p.long.map = lm; p.end.map = f[3] ? null : m.end.map; p.long.needsUpdate = p.end.needsUpdate = true; }
+}
+function touch(p) {
+  const m = p.mesh; m.updateMatrixWorld(); const e = m.matrixWorld.elements, x = p.ext, y = p.hy, z = p.hz, c = m.position;
+  const ex = Math.abs(e[0]) * x + Math.abs(e[4]) * y + Math.abs(e[8]) * z, ey = Math.abs(e[1]) * x + Math.abs(e[5]) * y + Math.abs(e[9]) * z, ez = Math.abs(e[2]) * x + Math.abs(e[6]) * y + Math.abs(e[10]) * z;
+  p.box.min.set(c.x - ex, c.y - ey, c.z - ez); p.box.max.set(c.x + ex, c.y + ey, c.z + ez);
+}
+function newPiece(o) {
+  const st = o.st, box = st.kind === 'box', skL = o.skL || 0, skR = o.skR || 0;
+  const geo = box ? boxGeo(o.L, st.w, st.t, o.off || 0, skL, skR) : roundGeo(o.L, st.r, o.off || 0, skL, skR); geo.translate(-o.L / 2, box ? -st.t / 2 : 0, 0);
+  const base = spMats(o.sp), long = base.long.clone(), end = base.end.clone(), mesh = new THREE.Mesh(geo, box ? [end, end, long, long, long, long] : [long, end, end]);
+  mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  const id = ++SB.n, hz = box ? st.w / 2 : st.r;
+  const p = { id, st, sp: o.sp, L: o.L, off: o.off || 0, skL, skR, hx: o.L / 2, hy: box ? st.t / 2 : st.r, hz, ext: o.L / 2 + Math.max(Math.abs(Math.tan(skL)), Math.abs(Math.tan(skR))) * hz,
+    mesh, long, end, grp: id, holes: [], marks: [], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
+  mesh.userData.p = p; SB.pieces.push(p); SB.meshes.push(mesh); applyLook(p); touch(p); return p;
+}
+function removePiece(p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
+const groupOf = p => SB.pieces.filter(q => q.grp === p.grp);
+const loose = p => !SB.pieces.some(q => q !== p && q.grp === p.grp);
+function gbox(ps) { B1.makeEmpty(); for (const p of ps) B1.union(p.box); return B1; }
+function moveGroup(ps, dx, dy, dz) { for (const p of ps) { p.mesh.position.x += dx; p.mesh.position.y += dy; p.mesh.position.z += dz; touch(p); } }
+function rotateGroup(ps, axis, ang) { const c = gbox(ps).getCenter(V3(0, 0, 0)), q = new THREE.Quaternion().setFromAxisAngle(axis, ang); for (const p of ps) { p.mesh.position.sub(c).applyQuaternion(q).add(c); p.mesh.quaternion.premultiply(q); touch(p); } }
+function settle(ps, from) {                                  // fall onto the bench or the highest part underneath
+  const b = gbox(ps), bottom = from == null ? b.min.y : from, g = ps[0].grp; let rest = 0;
+  for (const q of SB.pieces) { const c = q.box; if (q.grp !== g && b.min.x < c.max.x - 0.05 && b.max.x > c.min.x + 0.05 && b.min.z < c.max.z - 0.05 && b.max.z > c.min.z + 0.05 && c.max.y <= bottom + STEP) rest = Math.max(rest, c.max.y); }
+  moveGroup(ps, 0, rest - b.min.y, 0);
+}
+function rest(ps) { if (!ps[0].float) return settle(ps); const b = gbox(ps); if (b.min.y < 0) moveGroup(ps, 0, -b.min.y, 0); }
+function snapGroup(ps, axes) {                               // line faces up with neighbouring parts
+  const b = gbox(ps).clone(), g = ps[0].grp, best = [SNAP, SNAP, SNAP];
+  for (const q of SB.pieces) { if (q.grp === g) continue; const c = q.box, near = [b.min.x < c.max.x + 1 && b.max.x > c.min.x - 1, b.min.y < c.max.y + 1 && b.max.y > c.min.y - 1, b.min.z < c.max.z + 1 && b.max.z > c.min.z - 1];
+    for (let i = 0; i < 3; i++) { const k = 'xyz'[i]; if (axes.indexOf(k) < 0 || !near[(i + 1) % 3] || !near[(i + 2) % 3]) continue;
+      for (const d of [c.min[k] - b.max[k], c.max[k] - b.min[k], c.min[k] - b.min[k], c.max[k] - b.max[k]]) if (Math.abs(d) < Math.abs(best[i])) best[i] = d; } }
+  const d = best.map(v => Math.abs(v) < SNAP ? v : 0); if (d[0] || d[1] || d[2]) moveGroup(ps, d[0], d[1], d[2]);
+}
+function dowelSnap(p, ps) {                                  // seat a dowel in a hole of its own size
+  if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), c = p.mesh.position;
+  for (const q of SB.pieces) { if (q.grp === p.grp) continue; for (const h of q.holes) {
+    if (Math.abs(h.d - p.st.r * 2) > 0.11 || h.depth < 0.2) continue;
+    const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion), dot = a.dot(n); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(c), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax); if (lat.length() > 1.3) continue;
+    const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end; if (Math.abs(shift) > 6) continue;
+    moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
+  return false;
+}
+function addMark(p, x) {
+  const m = p.st.kind === 'box' ? new THREE.Mesh(new THREE.BoxGeometry(0.07, p.hy * 2 + 0.02, p.hz * 2 + 0.02), graphite) : new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, 0.07, 24, 1, true), graphite);
+  if (p.st.kind !== 'box') m.rotation.z = Math.PI / 2; m.position.x = x; p.mesh.add(m); p.marks.push({ x, mesh: m });
+}
+function holeDisc(p, h, exit) {
+  const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(exit ? -h.sg : h.sg), m = new THREE.Mesh(new THREE.CircleGeometry(h.d / 2, 28), holeMat);
+  m.quaternion.setFromUnitVectors(AXV[2], n); m.position.set(h.p[0], h.p[1], h.p[2]); if (exit) m.position.addScaledVector(n, [p.hx, p.hy, p.hz][h.ax] * 2); m.position.addScaledVector(n, 0.012); p.mesh.add(m); return m;
+}
+function addHole(p, h) { h.mesh = holeDisc(p, h, false); h.mesh.visible = h.depth > 0.04; if (h.through) h.exit = holeDisc(p, h, true); p.holes.push(h); }
+function sbGlue(p) {
+  const mine = groupOf(p), e = 0.2, hits = new Set();
+  for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => a.box.min.x - e < q.box.max.x && a.box.max.x + e > q.box.min.x && a.box.min.y - e < q.box.max.y && a.box.max.y + e > q.box.min.y && a.box.min.z - e < q.box.max.z && a.box.max.z + e > q.box.min.z)) hits.add(q.grp);
+  if (!hits.size) { toast('Nothing is touching it. Slide the parts together first.'); return; }
+  for (const q of SB.pieces) if (hits.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
+  hit(0, 0.3, 0.25, 500); toast('Glued. ' + all.length + ' parts are now one piece.'); sbRefresh();
+}
+const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · glued, ' + n + ' parts' : ''); };
+
+/* ---------- pointing at parts */
+function sbPick() { ray.setFromCamera(mouse.ndc, camera); const h = ray.intersectObjects(SB.meshes, false); return h.length ? h[0] : null; }
+function aimX(p, pt, a) {                                    // where the line or the blade lands, on the centre line of the part
+  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; if (lo > hi) return null;
+  const l = p.mesh.worldToLocal(VA.copy(pt)), x = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.x - t * l.z), lo, hi); SB.hx = x; SB.fineP = p; return x;
+}
+const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
+function showPrev(m, p, x, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, 0, 0); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
+function toolPose(name, v, q, rate) { const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; }
+function sawPose(p, x, a, s, y, z, rate) { const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], a)); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI)); toolPose('saw', p.mesh.localToWorld(V3(x + Math.tan(a) * z, s * y, z)), q, rate); }
+function drillPose(p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose('drill', p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate); }
+function drillTarget(hit) {
+  const p = hit.object.userData.p, n = hit.face.normal, an = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)], ax = an[0] >= an[1] && an[0] >= an[2] ? 0 : an[1] >= an[2] ? 1 : 2;
+  if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
+  const sg = n.getComponent(ax) > 0 ? 1 : -1, r = BITS[SB.bit] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(hit.point.clone()).toArray(); l[ax] = sg * h[ax];
+  if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
+  else for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1); l[i] = clamp(snap(l[i]), -mx, mx); }
+  return { p, ax, sg, l, r, thick: h[ax] * 2 };
+}
+
+/* ---------- input */
+function sbDown() {
+  const hit = sbPick(), p = hit ? hit.object.userData.p : null, t = SB.tool;
+  if (t === 'hand') { SB.sel = p; if (p) { const q = pointOnY(hit.point.y); SB.drag = { p, ps: groupOf(p), y: hit.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: false }; } return; }
+  if (!p) return; SB.sel = p;
+  if (t === 'pencil') { const x = aimX(p, hit.point, 0); if (x == null) return; const i = p.marks.findIndex(m => Math.abs(m.x - x) < 0.3); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, x); scratch(); }
+  else if (t === 'saw' && !SB.cut) {
+    if (!loose(p)) return; const a = SAW_ANGLES[SB.ang] * Math.PI / 180, x = aimX(p, hit.point, a), box = p.st.kind === 'box'; if (x == null) return;
+    const k = new THREE.Mesh(box ? new THREE.BoxGeometry(KERF, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, KERF, 28).rotateZ(Math.PI / 2), kerfMat);
+    k.position.x = x; k.rotation.y = a; k.scale.z = 1 / Math.cos(a); p.mesh.add(k); SB.cut = { p, lx: x, a, s: faceSign(p), depth: 0, z: 0 }; el.keys.textContent = 'Hold the button and drag up and down';
+  }
+  else if (t === 'drill') {
+    const g = drillTarget(hit); if (g.bad) return;
+    let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
+    if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } SB.drill = { p, h, thick: g.thick };
+  }
+  else if (t === 'glue') sbGlue(p);
+  else if (t === 'brush') { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); }
+}
+function sbUp() { SB.drag = null; const d = SB.drill; if (d) { if (d.h.depth < 0.05) { d.p.mesh.remove(d.h.mesh); d.p.holes.splice(d.p.holes.indexOf(d.h), 1); } SB.drill = null; } }
+function sbMove(dx, dy, dtm) {
+  const t = SB.tool, dr = SB.drag;
+  if (t === 'hand' && dr && S.down) {
+    const ps = dr.ps, p = dr.p;
+    if (mouse.shift) {
+      if (!dr.lift) { dr.lift = true; dr.y0 = gbox(ps).min.y; dr.my0 = mouse.cy; }
+      moveGroup(ps, 0, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y, 0); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
+    }
+    if (dr.lift) { dr.lift = false; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
+    const q = pointOnY(dr.y); if (!q) return; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+    moveGroup(ps, clamp(cx + q.x + dr.off.x - p.mesh.position.x, -118, 118) - cx, 0, clamp(cz + q.z + dr.off.z - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
+    if (dowelSnap(p, ps)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } if (!p.float) settle(ps); }
+  } else if (t === 'saw' && SB.cut && S.down) {
+    const c = SB.cut, z = clamp(c.z + dy * 0.11, -15, 15), moved = Math.abs(z - c.z) / 0.11; c.z = z; if (moved < 0.5) return;
+    S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1; let rate = 0.00135 / SPECIES[c.p.sp].hard;
+    if (S.spd > FAST) { rate *= 0.3; if (toastT <= 0) toast('Too fast. The blade is binding.'); }
+    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld(V3(c.lx, c.s * (c.p.hy - c.depth), 0)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
+    if (c.depth >= c.p.hy * 2) sbFinishCut();
+  } else if (t === 'sand' && S.down) {
+    const hit = sbPick(); if (!hit) return; const p = hit.object.userData.p, px = Math.hypot(dx, dy); S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3);
+    p.rough = Math.max(0, p.rough - px * 0.0022 / (1 + p.L * p.hz * 2 / 500)); applyLook(p);
+    if (p.rough < 0.1 && p.marks.length) { for (const m of p.marks) p.mesh.remove(m.mesh); p.marks.length = 0; }
+    if (Math.random() < 0.4) dust(hit.point.x, hit.point.y + 0.2, hit.point.z, 1, 2, 5, 0);
+  }
+}
+function sbFinishCut() {
+  const c = SB.cut, p = c.p, la = c.lx + p.hx - KERF / 2, lb = p.hx - c.lx - KERF / 2, was = SB.sel === p;
+  const half = (L, cx, skL, skR, off) => {
+    const q = newPiece({ st: p.st, sp: p.sp, L, off, skL, skR, rough: p.rough, fin: p.fin }); q.mesh.quaternion.copy(p.mesh.quaternion); q.mesh.position.copy(p.mesh.localToWorld(V3(cx, 0, 0))); q.float = p.float; touch(q);
+    for (const h of p.holes) if ((h.p[0] < c.lx) === (cx < c.lx)) addHole(q, { ax: h.ax, sg: h.sg, p: [h.p[0] - cx, h.p[1], h.p[2]], d: h.d, depth: h.depth, through: h.through });
+    for (const m of p.marks) if ((m.x < c.lx) === (cx < c.lx)) addMark(q, m.x - cx); return q; };
+  const a = half(la, -p.hx + la / 2, p.skL, c.a, p.off); half(lb, p.hx - lb / 2, c.a, p.skR, p.off + la + KERF);
+  const w = p.mesh.localToWorld(V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
+  removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; toast(mm(la) + ' mm and ' + mm(lb) + ' mm.'); setTool('saw'); sbRefresh();
+}
+function sbKey(k, e) {
+  const i = '1234567'.indexOf(k); if (k.length === 1 && i >= 0) { setTool(TOOLS[i][0]); return true; }
+  if (k === '[' || k === ']') { stepOpt(k === ']' ? 1 : -1); return true; }
+  if (k === 'v') { toggleGhost(); return true; }
+  if ((k === 'arrowleft' || k === 'arrowright') && (SB.tool === 'pencil' || SB.tool === 'saw') && !SB.cut) { if (SB.hx != null) SB.fine = (SB.fine == null ? SB.hx : SB.fine) + (k === 'arrowleft' ? -0.05 : 0.05); return true; }
+  const p = SB.sel; if (!p || SB.cut || SB.drill) return false; const ps = groupOf(p), big = e.shiftKey ? 1 : 0.1;
+  if (k === 'r') rotateGroup(ps, AXV[1], e.shiftKey ? Math.PI / 12 : Math.PI / 2);
+  else if (k === 't') rotateGroup(ps, AXV[0], e.shiftKey ? Math.PI / 12 : Math.PI / 2);
+  else if (k === 'f') rotateGroup(ps, AXV[2], e.shiftKey ? Math.PI / 12 : Math.PI / 2);
+  else if (k === 'g') { sbGlue(p); return true; }
+  else if (k === 'u') { if (!loose(p)) { p.grp = ++SB.n; toast('Knocked loose.'); thunk(); sbRefresh(); } return true; }
+  else if (k === 'x') { for (const q of ps) q.float = false; settle(ps); thunk(); return true; }
+  else if (k === 'delete' || k === 'backspace') { for (const q of ps) removePiece(q); sbRefresh(); return true; }
+  else if (k === 'arrowleft') moveGroup(ps, -big, 0, 0); else if (k === 'arrowright') moveGroup(ps, big, 0, 0);
+  else if (k === 'arrowup') moveGroup(ps, 0, 0, -big); else if (k === 'arrowdown') moveGroup(ps, 0, 0, big);
+  else if (k === 'pageup') { moveGroup(ps, 0, big, 0); for (const q of ps) q.float = true; return true; }
+  else if (k === 'pagedown') { moveGroup(ps, 0, -big, 0); for (const q of ps) q.float = true; rest(ps); return true; }
+  else return false;
+  rest(ps); return true;
+}
+
+/* ---------- every frame */
+function sbUpdate(dt) {
+  let top = SB.ghost && SB.ghostOn ? SB.gh : 0; for (const q of SB.pieces) top = Math.max(top, q.box.max.y); top = Math.max(0, top - 25); cam.t.y = 6 + top * 0.4; cam.d = 262 + top * 1.5;   // keep tall work in frame
+  let text = null; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = false;
+  const px = (SB.held.d ? 1 : 0) - (SB.held.a ? 1 : 0), pz = (SB.held.s ? 1 : 0) - (SB.held.w ? 1 : 0);
+  if (px || pz) { const az = cam.caz, v = 110 * dt * cam.zoom; cam.pan.x += (px * Math.cos(az) + pz * Math.sin(az)) * v; cam.pan.z += (pz * Math.cos(az) - px * Math.sin(az)) * v; }
+  const busy = SB.drag || SB.cut || SB.drill, hit = busy ? null : sbPick(), p = hit ? hit.object.userData.p : null, t = SB.tool, mine = { pencil: 'pencil', saw: 'saw', drill: 'drill', sand: 'block' }[t];
+  if (hit) S.hover = hit.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
+  for (const n in tools) if (n !== mine) toolHome(n);
+  if (t === 'hand') { if (p) text = describe(p); else if (SB.drag) text = describe(SB.drag.p); }
+  else if (t === 'pencil') {
+    const x = p ? aimX(p, hit.point, 0) : null;
+    if (x != null) { showPrev(ghostLine, p, x, 0.07, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolTo('pencil', hit.point.x, hit.point.y + 0.02, hit.point.z, 0, 0.4, 0, 22); text = mm(x + p.hx) + ' mm | ' + mm(p.hx - x) + ' mm'; }
+    else toolHome('pencil');
+  } else if (t === 'saw') {
+    const c = SB.cut, a = SAW_ANGLES[SB.ang] * Math.PI / 180;
+    if (c) {
+      const q = c.p; sawPose(q, c.lx, c.a, c.s, q.hy - c.depth, c.z * 0.6, 60);
+      clipPlane.normal.copy(AXV[1]).multiplyScalar(c.s).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld(VA.set(c.lx, c.s * (q.hy - c.depth), 0)));
+      meter('Stroke speed', S.spd > FAST ? 'too fast' : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, 1 / 1.5, S.spd > FAST);
+      aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
+    } else {
+      aSet('sawG', 'gain', 0);
+      const x = p && loose(p) ? aimX(p, hit.point, a) : null;
+      if (x != null) { showPrev(kerfPrev, p, x, KERF, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(p, x, a, faceSign(p), p.hy + 1.2, 0, 22);
+        text = mm(x + p.hx - KERF / 2) + ' mm | ' + mm(p.hx - x - KERF / 2) + ' mm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : ''); }
+      else { toolHome('saw'); if (p) text = loose(p) ? 'Too short to cut at this angle.' : 'Glued parts cannot be sawn. Knock it loose first: Hand, click it, U.'; }
+    }
+  } else if (t === 'drill') {
+    const d = SB.drill, bit = tools.drill.userData.bit, r = BITS[SB.bit] / 2; bit.scale.set(r / 1.9, 1, r / 1.9);
+    if (d) {
+      const h = d.h, q = d.p; h.depth += dt * 1.15 / SPECIES[q.sp].hard * clamp(1.9 / (h.d / 2), 1, 2.4); h.mesh.visible = true;
+      if (h.depth >= d.thick) { h.depth = d.thick; h.through = true; h.exit = holeDisc(q, h, true); clack(); SB.drill = null; }
+      drillPose(q, h.ax, h.sg, h.p, h.depth, 40); bit.rotation.y += dt * 45; meter('Depth', (h.depth * 10).toFixed(0) + ' of ' + (d.thick * 10).toFixed(0) + ' mm', h.depth / d.thick, 0, 0, false);
+      if (Math.random() < 0.6) { const w = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])); dust(w.x, w.y + 0.3, w.z, 1, 2.5, 20, 0); }
+      aSet('drO', 'frequency', 88 + Math.random() * 6); aSet('drG', 'gain', 0.16); aSet('drNG', 'gain', 0.14);
+    } else {
+      aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); meter(null); const g = hit ? drillTarget(hit) : null;
+      if (g && !g.bad) {
+        if (ringPrev.parent !== g.p.mesh) g.p.mesh.add(ringPrev); ringPrev.visible = true; ringPrev.scale.setScalar(g.r); const n = VB.copy(AXV[g.ax]).multiplyScalar(g.sg);
+        ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(g.p, g.ax, g.sg, g.l, -1.2, 24);
+        const hh = [g.p.hx, g.p.hy, g.p.hz], nm = ['end', 'face', 'edge'];
+        text = (g.p.st.kind === 'round' ? mm(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => mm(hh[i] - Math.abs(g.l[i])) + ' mm from the ' + nm[i]).join(' · ')) + ' · Ø' + BITS[SB.bit] * 10;
+      } else { toolHome('drill'); if (g) text = 'Drill into the end of a dowel, not its side.'; }
+    }
+  } else if (t === 'sand') {
+    if (p) { const n = VB.copy(hit.face.normal).applyQuaternion(p.mesh.quaternion).normalize(); toolPose('block', VA.copy(hit.point).addScaledVector(n, S.down ? 0 : 1.2), QT.setFromUnitVectors(AXV[1], n), 30); text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; }
+    else toolHome('block');
+    aSet('sandG', 'gain', S.down && p ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
+  } else if (p) text = (t === 'glue' ? 'Glue: ' : FINS[SB.fin][0] + ': ') + p.st.name;
+  const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(gbox(groupOf(sel)));
+  return text;
+}
+
+/* ---------- plans */
+const PL = (s, L, x, y, z, o, mit) => ({ s, L, pos: [x, y, z], o: o || 'xyz', mit });
+const four = f => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => f(a, b));
+const PLANS = [
+  { id: 'board', name: 'Cutting board', level: 1, note: 'One cut. Then sand it right down and oil it.', parts: [PL('slab', 40, 0, 1.6, 0)] },
+  { id: 'stool', name: 'Stool', level: 1, note: 'Four Ø38 sockets in the seat, 20 mm deep and 60 mm in from the edges.', parts: [PL('slab', 30, 0, 43.6, 0), ...four((a, b) => PL('d38', 44, a * 9, 22, b * 9, 'yxz'))] },
+  { id: 'crate', name: 'Crate', level: 1, note: 'The short ends fit between the long sides.', parts: [PL('b30', 40, 0, 0.9, 0), PL('b15', 40, 0, 9.3, 14.1, 'xzy'), PL('b15', 40, 0, 9.3, -14.1, 'xzy'), PL('b15', 26.4, 19.1, 9.3, 0, 'zxy'), PL('b15', 26.4, -19.1, 9.3, 0, 'zxy')] },
+  { id: 'frame', name: 'Picture frame', level: 2, note: 'Set the saw to 45°, and turn it the other way for the second end. Lengths are along the centre of the board.', parts: [PL('b6', 34, 0, 0.9, 17, 'xyz', [-45, 45]), PL('b6', 34, 0, 0.9, -17, 'xyz', [45, -45]), PL('b6', 34, 17, 0.9, 0, 'zyx', [-45, 45]), PL('b6', 34, -17, 0.9, 0, 'zyx', [45, -45])] },
+  { id: 'rack', name: 'Coat rack', level: 2, note: 'Five Ø19 sockets, 10 mm deep, 150 mm apart.', parts: [PL('b15', 80, 0, 7.5, 0, 'xzy'), ...[-30, -15, 0, 15, 30].map(x => PL('d19', 10, x, 7.5, 4.9, 'zyx'))] },
+  { id: 'car', name: 'Toy car', level: 2, note: 'Two Ø10 holes through the body for the axles. Each wheel is a 15 mm slice of Ø38 dowel with a Ø10 hole in its centre.', parts: [PL('sq4', 16, 0, 2.6, 0), PL('sq4', 6, -2, 6.6, 0), PL('d10', 8, 5, 1.9, 0, 'zyx'), PL('d10', 8, -5, 1.9, 0, 'zyx'), ...four((a, b) => PL('d38', 1.5, a * 5, 1.9, b * 3, 'zyx'))] },
+  { id: 'bench', name: 'Bench', level: 2, note: 'The rail runs between the two legs, on edge.', parts: [PL('b30', 100, 0, 42.9, 0), PL('b30', 42, 40, 21, 0, 'yxz'), PL('b30', 42, -40, 21, 0, 'yxz'), PL('b10', 78.2, 0, 28, 0, 'xzy')] },
+  { id: 'shelf', name: 'Bookshelf', level: 2, note: 'Four shelves between two sides.', parts: [PL('b20', 90, 30.9, 45, 0, 'yxz'), PL('b20', 90, -30.9, 45, 0, 'yxz'), ...[6, 33, 60, 87].map(y => PL('b20', 60, 0, y, 0))] },
+  { id: 'ladder', name: 'Ladder', level: 2, note: 'Ten Ø38 sockets, 20 mm deep, on the inside faces of the rails.', parts: [PL('sq4', 110, 0, 2, 20), PL('sq4', 110, 0, 2, -20), ...[-44, -22, 0, 22, 44].map(x => PL('d38', 40, x, 2, 0, 'zyx'))] },
+  { id: 'shoes', name: 'Shoe rack', level: 2, note: 'Twelve Ø19 sockets, 15 mm deep, in the two sides.', parts: [PL('b30', 50, 35.9, 25, 0, 'yxz'), PL('b30', 50, -35.9, 25, 0, 'yxz'), ...[12, 34].flatMap(y => [-9, 0, 9].map(z => PL('d19', 73, 0, y, z)))] },
+  { id: 'bird', name: 'Birdhouse', level: 3, note: 'A Ø38 doorway through the front, and a Ø10 socket below it for the perch.', parts: [PL('b15', 15, 0, 0.9, 0), PL('b15', 22, 0, 11, 8.4, 'yzx'), PL('b15', 22, 0, 11, -8.4, 'yzx'), PL('b15', 15, 6.6, 9.3, 0, 'yxz'), PL('b15', 15, -6.6, 9.3, 0, 'yxz'), PL('b20', 22, 0, 22.9, 0), PL('d10', 6, 0, 6, 11.3, 'zyx')] },
+  { id: 'chair', name: 'Chair', level: 3, note: 'The back legs run past the seat and carry the two back rails.', parts: [PL('b30', 38, 0, 44.1, 0), PL('sq4', 43.2, 17, 21.6, 13, 'yxz'), PL('sq4', 43.2, -17, 21.6, 13, 'yxz'), PL('sq4', 88, 17, 44, -17, 'yxz'), PL('sq4', 88, -17, 44, -17, 'yxz'), PL('b10', 30, 0, 78, -17, 'xzy'), PL('b10', 30, 0, 62, -17, 'xzy')] },
+  { id: 'table', name: 'Table', level: 3, note: 'Two boards make the top. Four rails on edge tie the legs together under it.', parts: [PL('b30', 100, 0, 70.9, 15), PL('b30', 100, 0, 70.9, -15), ...four((a, b) => PL('sq4', 70, a * 44, 35, b * 24, 'yxz')), PL('b10', 84, 0, 65, 24, 'xzy'), PL('b10', 84, 0, 65, -24, 'xzy'), PL('b10', 44, 44, 65, 0, 'zxy'), PL('b10', 44, -44, 65, 0, 'zxy')] }];
+const UNIT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+function orient(code) { const a = V3(...UNIT[code[0]]), b = V3(...UNIT[code[1]]), c = V3(...UNIT[code[2]]), m = new THREE.Matrix4().makeBasis(a, b, c); if (m.determinant() < 0) m.makeBasis(a, b.negate(), c); return new THREE.Quaternion().setFromRotationMatrix(m); }
+function planGroup(plan, mat, edges) {
+  const g = new THREE.Group();
+  for (const q of plan.parts) {
+    const st = STOCKBY[q.s]; let geo;
+    if (st.kind === 'box') { geo = new THREE.BoxGeometry(q.L, st.t, st.w); if (q.mit) { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) + Math.tan((a.getX(i) > 0 ? q.mit[1] : q.mit[0]) * Math.PI / 180) * a.getZ(i)); geo.computeVertexNormals(); } }
+    else { geo = new THREE.CylinderGeometry(st.r, st.r, q.L, 20); geo.rotateZ(-Math.PI / 2); }
+    const m = new THREE.Mesh(geo, mat); m.position.set(q.pos[0], q.pos[1], q.pos[2]); m.quaternion.copy(orient(q.o)); g.add(m);
+    if (edges) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edgeMat); l.position.copy(m.position); l.quaternion.copy(m.quaternion); g.add(l); }
+  }
+  return g;
+}
+function cutList(plan) { const rows = []; for (const q of plan.parts) { const key = q.s + '|' + q.L + '|' + (q.mit ? 'm' : ''); let r = rows.find(r => r.key === key); if (!r) rows.push(r = { key, st: STOCKBY[q.s], L: q.L, mit: !!q.mit, n: 0 }); r.n++; } return rows; }
+function matchParts(rows) { const used = new Set(); return rows.map(r => { const c = SB.pieces.filter(p => p.st === r.st && !used.has(p)).map(p => [Math.abs(p.L - r.L), p]).sort((a, b) => a[0] - b[0]).slice(0, r.n).filter(x => x[0] <= 5); c.forEach(x => used.add(x[1])); return c; }); }
+function sbRefresh() {
+  const pl = SB.plan, tb = $('sbrows'); tb.textContent = ''; $('sbcut').hidden = !pl; if (!pl) return; const rows = cutList(pl), m = matchParts(rows);
+  rows.forEach((r, i) => { const made = m[i].filter(x => x[0] <= 0.3).length; addRow(tb, [r.n + ' × ' + r.st.short + (r.mit ? ' ∠45°' : ''), mm(r.L), made + ' of ' + r.n], made >= r.n ? 'ok' : ''); });
+}
+function sbCheck() {
+  const plan = SB.plan; if (!plan) return; const rows = cutList(plan), m = matchParts(rows), all = [], tb = $('rrows'); tb.textContent = '';
+  rows.forEach((r, i) => { const got = m[i], errs = got.map(x => x[0] * 10); for (let k = 0; k < r.n; k++) all.push(k < errs.length ? clamp(1 - errs[k] / 5, 0, 1) : 0);
+    addRow(tb, [r.n + ' × ' + r.st.name + (r.mit ? ', 45° ends' : ''), mm(r.L) + ' mm', got.length ? got.map(x => mm(x[1].L)).join(' / ') + (got.length < r.n ? ' · ' + (r.n - got.length) + ' missing' : '') : 'not made yet'], got.length < r.n ? 'off' : grade(Math.max(...errs), 0.5, 2)); });
+  const score = Math.round(100 * all.reduce((s, v) => s + v, 0) / all.length), big = SB.pieces.length ? Math.max(...SB.pieces.map(p => groupOf(p).length)) : 0;
+  $('rsub').textContent = plan.name + ' · ' + score + ' of 100 for the cut list'; $('rgrade').textContent = score >= 93 ? "Master's work" : score >= 78 ? "Journeyman's work" : score >= 58 ? "Apprentice's work" : 'Not there yet';
+  $('rnote').textContent = 'This measures your parts against the cut list, to the half millimetre. ' + (big > 1 ? 'Your largest glued piece has ' + big + ' of the ' + plan.parts.length + ' parts in it. ' : '') + 'How it goes together is up to you.';
+  $('again').textContent = 'Back to the bench'; $('look').hidden = $('retry').hidden = true; $('report').hidden = false;
+}
+function toggleGhost() { SB.ghostOn = !SB.ghostOn; if (SB.ghost) SB.ghost.visible = SB.ghostOn; $('bGhost').classList.toggle('on', SB.ghostOn); }
+function thumbs() {
+  const out = {}; let r; try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); } catch (e) { return out; }
+  r.setSize(320, 240, false); r.outputEncoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(28, 4 / 3, 1, 3000);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8f7d66, 0.9)); const d = new THREE.DirectionalLight(0xffffff, 0.75); d.position.set(-1, 2, 1.5); sc.add(d);
+  const mat = new THREE.MeshStandardMaterial({ color: C(0xd9a968), roughness: 0.85 });
+  for (const pl of PLANS) { const g = planGroup(pl, mat); sc.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3(0, 0, 0)), rad = b.getSize(V3(0, 0, 0)).length() / 2;
+    cm.position.copy(c).add(V3(0.8, 0.62, 1).normalize().multiplyScalar(rad * 4.3)); cm.lookAt(c); r.render(sc, cm); out[pl.id] = r.domElement.toDataURL('image/png'); sc.remove(g); }
+  r.dispose(); try { r.forceContextLoss(); } catch (e) {} return out;
+}
+
+/* ---------- workshop interface */
+function renderOpts() {
+  const o = $('opts'), t = SB.tool; o.textContent = '';
+  if (t === 'saw' || t === 'drill') { const a = mk('button', 'mini', '−'), b = mk('button', 'mini', '+'); a.type = b.type = 'button'; a.setAttribute('aria-label', 'Less'); b.setAttribute('aria-label', 'More'); a.onclick = () => { a.blur(); stepOpt(-1); }; b.onclick = () => { b.blur(); stepOpt(1); };
+    o.append(a, mk('span', 'val', t === 'saw' ? 'Angle ' + SAW_ANGLES[SB.ang] + '°' : 'Bit Ø' + BITS[SB.bit] * 10 + ' mm'), b); }
+  else if (t === 'brush') for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); }
+  o.hidden = !o.childElementCount;
+}
+function stepOpt(d) { if (SB.tool === 'saw' && !SB.cut) SB.ang = clamp(SB.ang + d, 0, SAW_ANGLES.length - 1); else if (SB.tool === 'drill') SB.bit = clamp(SB.bit + d, 0, BITS.length - 1); renderOpts(); }
+function setTool(t) {
+  if (SB.cut) return; SB.tool = t; SB.drag = null; for (const b of $('tools').children) b.classList.toggle('on', b.dataset.t === t);
+  step(TOOLS.find(x => x[0] === t)[1], TOOLSAY[t], 'Scroll: zoom · Right-drag or Q/E: look · W A S D: move the view · ' + (t === 'pencil' || t === 'saw' ? '← →: move the line 0.5 mm' : t === 'hand' ? 'Arrows: nudge 1 mm, Shift 10 · PgUp/PgDn: raise, lower' : '1 to 7: tools')); renderOpts(); meter(null);
+}
+let shopBuilt = false, galleryBuilt = false, clearT = 0;
+function buildShop() {
+  shopBuilt = true;
+  TOOLS.forEach(([id, label], i) => { const b = mk('button', '', label); b.type = 'button'; b.dataset.t = id; b.appendChild(mk('kbd', '', String(i + 1))); b.addEventListener('click', () => { b.blur(); setTool(id); }); $('tools').appendChild(b); });
+  for (const key in SPECIES) { const b = mk('button', key === SB.sp ? 'on' : '', SPECIES[key].name); b.type = 'button'; b.addEventListener('click', () => { SB.sp = key; for (const c of $('spchips').children) c.classList.toggle('on', c === b); b.blur(); }); $('spchips').appendChild(b); }
+  for (const st of STOCK) { const b = mk('button', '', st.name); b.type = 'button'; b.addEventListener('click', () => { b.blur(); spawn(st, STOCK_LEN); setTool('hand'); thunk(); }); $('rack').appendChild(b); }
+  $('bGallery').addEventListener('click', () => { $('bGallery').blur(); showGallery(); });
+  $('bGhost').addEventListener('click', () => { $('bGhost').blur(); toggleGhost(); });
+  $('bCheck').addEventListener('click', () => { $('bCheck').blur(); sbCheck(); });
+  $('bClear').addEventListener('click', () => { const b = $('bClear'); b.blur(); if (performance.now() - clearT < 3000) { while (SB.pieces.length) removePiece(SB.pieces[0]); b.textContent = 'Clear the bench'; clearT = 0; sbRefresh(); } else { clearT = performance.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear the bench'; }, 3000); } });
+}
+function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }); p.mesh.position.set(clamp(cam.t.x + cam.pan.x + SB.shift - 32, -55, 55), 60, clamp(cam.pan.z + 22, -25, 27)); touch(p); settle([p], 999); SB.sel = p; sbRefresh(); return p; }
+function openWorkshop(id) {
+  if (!shopBuilt) buildShop();
+  if (!SB.on) {
+    SB.on = true; S.mode = 'shop'; pMat.color = C(SPECIES.pine.dust); try { initAudio(); } catch (e) {} document.body.classList.add('sb'); mat.visible = stop.visible = rule.visible = false;
+    tools.saw.userData.home = [-78, 1.2, -36, 0, Math.PI / 2, Math.PI / 2]; tools.drill.userData.home = [-28, 3, -35, Math.PI / 2, 0.3, 0]; tools.block.userData.home = [2, 0, -36, 0, 0.2, 0]; tools.pencil.userData.home = [24, 0.45, -37, 0, 0, Math.PI / 2 + 0.6];
+    $('tutp').hidden = true; $('sbp').hidden = false; for (const k of ['plan', 'bar', 'foot', 'tools', 'topr']) $(k).hidden = false; SB.shift = 147 / window.innerWidth * 2 * 250 * Math.tan(Math.PI / 10) * Math.max(camera.aspect, 1.55); camTo(-SB.shift, 6, 2, 262, 0.93, 0.08);
+  }
+  $('start').hidden = true; $('gallery').hidden = true; canvas.focus();
+  SB.plan = PLANS.find(p => p.id === id) || null; $('sbname').textContent = SB.plan ? SB.plan.name : 'Free build';
+  $('sbnote').textContent = SB.plan ? SB.plan.note : 'An empty bench. Pull timber from the rack and make whatever you like.';
+  if (SB.ghost) { scene.remove(SB.ghost); SB.ghost = null; }
+  if (SB.plan) { SB.ghost = planGroup(SB.plan, ghostMat, true); SB.ghost.position.set(42, 0, -8); SB.ghost.visible = SB.ghostOn; scene.add(SB.ghost); SB.gh = new THREE.Box3().setFromObject(SB.ghost).max.y; }
+  $('bCheck').hidden = $('bGhost').hidden = !SB.plan; $('bGhost').classList.toggle('on', SB.ghostOn); setTool('hand'); sbRefresh();
+}
+function showGallery() {
+  $('start').hidden = true; $('gallery').hidden = false; $('gClose').hidden = !SB.on; $('toLesson').textContent = SB.on ? 'Leave for the stool lesson' : 'Back to the lesson'; if (galleryBuilt) return; galleryBuilt = true; const th = thumbs(), box = $('plans');
+  const card = (id, name, sub, img) => { const b = mk('button', 'planc'); b.type = 'button'; if (img) { const i = new Image(); i.src = img; i.alt = ''; b.appendChild(i); } else b.appendChild(mk('div', 'ph', id ? '' : 'Anything')); b.append(mk('b', '', name), mk('span', '', sub)); b.addEventListener('click', () => openWorkshop(id)); box.appendChild(b); };
+  card(null, 'Free build', 'An empty bench, every tool');
+  for (const p of PLANS) card(p.id, p.name, p.parts.length + (p.parts.length > 1 ? ' parts · ' : ' part · ') + ['', 'easy', 'moderate', 'hard'][p.level], th[p.id]);
+}
+function goShop() { try { window.location.hash = 'workshop'; window.location.reload(); } catch (e) {} }
+$('toShop').addEventListener('click', showGallery);
+$('toLesson').addEventListener('click', () => { if (!SB.on) { $('gallery').hidden = true; $('start').hidden = false; return; } try { window.location.hash = ''; window.location.reload(); } catch (e) {} });
+$('gClose').addEventListener('click', () => { $('gallery').hidden = true; canvas.focus(); });
+$('retry').addEventListener('click', () => { try { window.location.hash = ''; window.location.reload(); } catch (e) {} });
+window.addEventListener('keyup', e => { SB.held[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => { SB.held = {}; });
 
 /* ------------------------------------------------------------ start */
 for (const key in SPECIES) {
@@ -767,10 +1192,11 @@ function begin(key) {
   $('start').hidden = true; for (const id of ['plan', 'bar', 'foot']) $(id).hidden = false; canvas.focus();
   camTo(X0 + 18, 3, 5, 100, 0.8, 0); S.target = { name: 'seat', plan: PLAN.seat, lo: 18, hi: 42 }; bringStock('box', 90); toMark();
 }
+if (window.location.hash === '#workshop') showGallery();
 document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend().catch(() => {}); else A.ctx.resume().catch(() => {}); });
 
 // handle for testing from the console
-window.__shop = { S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
+window.__shop = { SB, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
 })();
 </script>
 </body>

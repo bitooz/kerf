@@ -1,6 +1,9 @@
 # Measure Twice
 
-A hand-tool woodworking bench for the desktop browser, in three.js. You build a four-legged stool from one board and one round bar: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
+A hand-tool woodworking bench for the desktop browser, in three.js. It has two parts:
+
+- **The lesson** (optional). You build a four-legged stool from one board and one round bar, step by step: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
+- **The workshop.** A timber rack, seven tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. The start screen has a button that skips the lesson.
 
 Everything is one file, `public/index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
 
@@ -20,7 +23,7 @@ npm install
 npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replacing that Worker
 ```
 
-## Controls
+## Controls in the lesson
 
 | Action | Input |
 | --- | --- |
@@ -34,6 +37,24 @@ npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replac
 | Next step | Space |
 | Put the saw down and mark again | Esc |
 
+## Controls in the workshop
+
+| Action | Input |
+| --- | --- |
+| Pick a tool: hand, pencil, saw, drill, sand, glue, finish | 1 to 7, or the toolbar |
+| Pull timber | Click a size on the rack (pine, oak or walnut, 1200 mm lengths) |
+| Slide a part | Hand: drag |
+| Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
+| Turn a part | R, T, F for a quarter turn about each axis, 15° with Shift |
+| Drop, glue, knock loose, scrap | X, G, U, Delete |
+| Nudge the selected part | Arrows 1 mm, 10 mm with Shift |
+| Saw angle (0, 15, 22.5, 30, 45°) or drill bit (Ø6, 10, 19, 38) | [ and ] |
+| Move the pencil line or the blade by 0.5 mm | Left and Right arrows |
+| Move the view | W A S D, scroll to zoom, right-drag or Q and E to look |
+| Show or hide the plan model | V |
+
+Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
+
 ## What is modelled
 
 - The saw removes a 2 mm kerf, so the blade has to sit on the waste side of the line.
@@ -45,4 +66,8 @@ npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replac
 
 ## Not done yet
 
-One project only. There is no free-build mode, no trimming of a part that was cut too long, and no saved progress. The sound mix and the pacing of the sawing and sanding have not been tuned on real hardware, and the game has not been played by anyone but its test script.
+- Cuts go across a part only. There are no rip cuts along the grain, no curves, no chisel or plane, and no joints other than butt joints, mitres and dowels in drilled holes.
+- Parts do not collide. A part can be slid through another one, and a lifted part stays in the air until it is dropped or glued.
+- The plan check covers the cut list only, not hole positions or the assembly.
+- Nothing is saved. Reloading the page clears the bench.
+- The sound mix and the pacing of sawing, drilling and sanding have not been tuned on real hardware, and the game has not been played by anyone but its test scripts.
