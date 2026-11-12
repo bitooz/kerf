@@ -39,7 +39,7 @@ npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replac
 
 ## The tool chest
 
-The toolbar has nine slots (keys 1 to 9). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest and pick from pictures.
+The toolbar has nine slots (keys 1 to 9). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest: pick a kind of tool on the left (or press 2 to 9), then the tool from its pictures.
 
 | Slot | Tools | What differs |
 | --- | --- | --- |
