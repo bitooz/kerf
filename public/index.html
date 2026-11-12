@@ -156,6 +156,25 @@ body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
 .toolc b i{font-style:normal;font-weight:400;font-size:14px;margin-left:8px;color:var(--graphite)}
 .toolc em{font-style:normal;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--red)}
 .toolc.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+/* popups: walnut panelling, brass and cream on top, pine behind the pictures */
+.card{background:repeating-linear-gradient(0deg,rgba(0,0,0,.42) 0 1px,rgba(255,220,170,.05) 1px 2px,transparent 2px 256px),linear-gradient(rgba(52,31,17,.34),rgba(22,13,7,.6)),var(--walnut,none) 0 0/1024px 256px,#3b2619;
+  color:var(--paper);border:1px solid rgba(201,160,74,.45);border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,225,180,.16),inset 0 0 70px rgba(0,0,0,.28),0 20px 60px rgba(0,0,0,.65)}
+.card h1,.card h3{text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.card .eyebrow,.card h4,.toolc em{color:var(--brass)}
+.card .fine{color:rgba(239,231,211,.66)}
+.card .btn{border-color:rgba(239,231,211,.55);color:var(--paper);background:rgba(21,14,8,.35)}
+.card .btn:hover{background:rgba(201,160,74,.22)}
+.card .btn.main{background:var(--brass);border-color:var(--brass);color:#22160c}
+.card .btn.main:hover{background:#dab662}
+.wood,.planc{border-color:rgba(239,231,211,.22);background:rgba(18,11,6,.34);color:var(--paper);box-shadow:inset 0 1px 0 rgba(255,225,180,.07)}
+.wood:hover,.planc:hover{border-color:var(--brass);background:rgba(201,160,74,.16)}
+.wood.on,.toolc.on{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass);background:rgba(201,160,74,.22)}
+.wood span,.planc span{color:rgba(239,231,211,.74)}
+.toolc b i{color:rgba(239,231,211,.62)}.cat kbd{color:rgba(239,231,211,.6)}
+.planc img,.planc .ph,.cat img,#tools img{background:radial-gradient(ellipse at 50% 40%,#86a084,#5d775f 85%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 2px 6px rgba(0,0,0,.3)}
+.planc .ph{color:var(--paper)}
+#report th{color:rgba(239,231,211,.66);border-bottom-color:rgba(239,231,211,.4)}#report td{border-bottom-color:rgba(239,231,211,.18)}
+.card .ok{color:#8ad39a}.card .near{color:#e8c05e}.card .off{color:#ff977c}
 #fade{position:fixed;inset:0;background:var(--shop);opacity:0;pointer-events:none;transition:opacity .5s;display:grid;place-items:center;
   font-family:var(--display);font-size:24px;color:var(--paper)}
 #fade.on{opacity:1}
@@ -1072,6 +1091,10 @@ function rubOff(p, pk, r) { const a = artAt(p, pk, false); if (!a) return; const
 
 /* ---------- parts */
 const spMats = key => MATS[key] || (MATS[key] = woodMat(SPECIES[key], 7));
+try {                                                        // the popups are panelled in the game's own walnut
+  const board = key => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; c.getContext('2d').drawImage(spMats(key).long.map.image, 0, 0, 1024, 256); return 'url(' + c.toDataURL('image/jpeg', 0.82) + ')'; };
+  document.documentElement.style.setProperty('--walnut', board('walnut'));
+} catch (e) {}
 function applyLook(p) {
   const f = FINS[p.fin], c = C(f[1]); if (!f[3]) c.multiplyScalar(1 - p.rough * 0.16);
   p.long.color.copy(c); p.end.color.copy(c).multiplyScalar(0.86); p.long.roughness = p.end.roughness = f[2];
