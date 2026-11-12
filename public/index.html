@@ -122,11 +122,19 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #topr button.on{border-color:var(--brass)}
 body.sb #bar{right:196px} body.sb #foot{bottom:142px}
 #gallery,#chest,#timber{place-items:start center}
-#tstock{display:flex;flex-direction:column;gap:8px}
+.rack{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
+#tspecies{grid-template-columns:1fr;gap:8px}
+#tspecies .wood{padding:8px}#tspecies .wood i{height:28px}#tspecies .wood b{font-size:16px}#tspecies .wood span{font-size:12px}
+#tstock{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start}
+.grp{display:flex;flex-direction:column;gap:8px}.grp h4{margin:0}
+.tight{display:flex;flex-wrap:wrap;gap:8px}.tight .planc{width:124px;padding:6px}.tight .planc img{aspect-ratio:16/10}.tight .planc b{font-size:14px}
+@media (max-width:900px){.rack{grid-template-columns:1fr}#tspecies{grid-template-columns:repeat(3,1fr)}}
 .wood.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);background:rgba(194,69,45,.07)}
-.card.wide{width:min(1000px,100%)}
+.card.wide{width:min(1560px,100%);padding:24px 28px}
+#gallery,#chest,#timber{padding:14px}
 .card h4{margin:8px 0 0;font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--graphite)}
-#chestb{display:flex;flex-direction:column;gap:8px}
+#chestb{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start}
+#chestb .tight .planc{width:136px}
 .plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .planc{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px;border:1px solid rgba(43,38,34,.4);border-radius:3px;background:transparent;color:var(--ink)}
 .planc img,.planc .ph{width:100%;aspect-ratio:4/3;object-fit:contain;border-radius:2px;background:rgba(43,38,34,.07)}
@@ -230,8 +238,7 @@ body.sb #bar{right:196px} body.sb #foot{bottom:142px}
     <p class="eyebrow">Timber rack</p>
     <h3>Pull a length</h3>
     <p>Every piece comes 1200 mm long and lands on the bench when you click it. Hold Shift while you click to pull several without closing the rack.</p>
-    <div class="woods" id="tspecies"></div>
-    <div id="tstock"></div>
+    <div class="rack"><div class="woods" id="tspecies"></div><div id="tstock"></div></div>
     <div class="row"><button class="btn main" id="timberx" type="button">Back to the bench</button></div>
   </div>
 </section>
@@ -1546,14 +1553,14 @@ function woodThumbs(sp) {                                    // a short length o
   s.done(); return out;
 }
 const WOODGROUPS = [['Boards and panels', s => s.kind === 'box' && s.w !== s.t], ['Square stock', s => s.kind === 'box' && s.w === s.t], ['Dowels', s => s.kind === 'round']];
-const stockSize = st => st.kind === 'round' ? dim(st.r * 2) + ' mm across' : st.w === st.t ? dim(st.w) + ' mm square' : dim(st.t) + ' mm thick, ' + dim(st.w) + ' mm wide';
+const stockSize = st => st.kind === 'round' ? dim(st.r * 2) + ' mm across' : st.w === st.t ? dim(st.w) + ' mm square' : dim(st.t) + ' thick, ' + dim(st.w) + ' wide';
 function fillTimber() {                                      // the timber rack, shown in the species that is selected
   const sp = SB.sp, im = SB.wimg[sp] || (SB.wimg[sp] = woodThumbs(sp)), box = $('tstock'); box.textContent = '';
   for (const b of $('tspecies').children) b.classList.toggle('on', b.dataset.sp === sp);
-  for (const [label, test] of WOODGROUPS) { box.appendChild(mk('h4', '', label)); const grid = mk('div', 'plans');
-    for (const st of STOCK) if (test(st)) { const b = mk('button', 'planc'); b.type = 'button'; if (im[st.id]) { const i = new Image(); i.src = im[st.id]; i.alt = ''; b.appendChild(i); } b.append(mk('b', '', st.name), mk('span', '', SPECIES[sp].name + ' · ' + stockSize(st)));
+  for (const [label, test] of WOODGROUPS) { const grp = mk('div', 'grp'); grp.appendChild(mk('h4', '', label)); const grid = mk('div', 'tight');
+    for (const st of STOCK) if (test(st)) { const b = mk('button', 'planc'); b.type = 'button'; if (im[st.id]) { const i = new Image(); i.src = im[st.id]; i.alt = ''; b.appendChild(i); } b.append(mk('b', '', st.name), mk('span', '', stockSize(st)));
       b.addEventListener('click', e => { spawn(st, STOCK_LEN); thunk(); if (e.shiftKey) { toast(st.name + ' is on the bench.'); return; } $('timber').hidden = true; setTool('hand'); canvas.focus(); }); grid.appendChild(b); }
-    box.appendChild(grid); }
+    grp.appendChild(grid); box.appendChild(grp); }
   const wi = $('bTimber').querySelector('img'); if (im.b15) wi.src = im.b15;
 }
 function openTimber() { if (!SB.cut) $('timber').hidden = false; }
@@ -1564,11 +1571,11 @@ function buildShop() {
     b.append(mk('span', '', label), mk('kbd', '', String(i + 1))); b.addEventListener('click', () => { b.blur(); selectSlot(slot); }); bar.appendChild(b); });
   const cb = mk('button', 'chestb', 'Tool chest'); cb.type = 'button'; cb.appendChild(mk('kbd', '', 'Tab')); cb.addEventListener('click', () => { cb.blur(); openChest(); }); bar.appendChild(cb);
   const box = $('chestb');
-  for (const [slot, label] of SLOTS.slice(1)) { box.appendChild(mk('h4', '', label)); const grid = mk('div', 'plans');
+  for (const [slot, label] of SLOTS.slice(1)) { const grp = mk('div', 'grp'); grp.appendChild(mk('h4', '', label)); const grid = mk('div', 'tight');
     for (const t of TOOLS) if (t.slot === slot) { const b = mk('button', 'planc toolc'); b.type = 'button'; b.dataset.t = t.id; if (SB.timg[t.id]) { const im = new Image(); im.src = SB.timg[t.id]; im.alt = ''; b.appendChild(im); }
       const nm = mk('b', '', t.name); if (t.native) nm.appendChild(mk('i', '', t.native)); b.appendChild(nm); if (t.from) b.appendChild(mk('em', '', t.from)); b.appendChild(mk('span', '', t.card));
       b.addEventListener('click', () => { $('chest').hidden = true; setTool(t.id); canvas.focus(); }); grid.appendChild(b); }
-    box.appendChild(grid); }
+    grp.appendChild(grid); box.appendChild(grp); }
   $('chestx').addEventListener('click', () => { $('chest').hidden = true; canvas.focus(); });
   const wb = mk('button', 'chestb'); wb.type = 'button'; wb.id = 'bTimber'; wb.title = 'Pull a length of timber onto the bench'; const wi = new Image(); wi.alt = ''; wb.append(wi, mk('span', '', 'Timber'), mk('kbd', '', '0')); wb.addEventListener('click', () => { wb.blur(); openTimber(); }); bar.appendChild(wb);
   for (const key in SPECIES) { const sp = SPECIES[key], b = mk('button', 'wood'); b.type = 'button'; b.dataset.sp = key; const sw = mk('i'); sw.style.background = 'repeating-linear-gradient(92deg, rgba(' + sp.dark + ',.0) 0 7px, rgba(' + sp.dark + ',.28) 7px 8px), ' + sp.base;
