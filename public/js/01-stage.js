@@ -42,6 +42,7 @@ sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normal
 { const s = sun.shadow.camera; s.left = -180; s.right = 190; s.top = 130; s.bottom = -150; s.near = 60; s.far = 620; }
 scene.add(sun);
 const lamp = new THREE.PointLight(0xffc98a, 0.5, 460, 2); lamp.position.set(30, 120, 40); scene.add(lamp);
+{ const fill = new THREE.DirectionalLight(0xe8ecff, 0.45); fill.position.set(140, 130, -220); scene.add(fill); }     // a soft light from behind the bench, so that the back of a piece can be seen when the view goes round it
 
 /* ------------------------------------------------------------ textures drawn on canvas */
 function canvasTex(w, h, draw, repeat) {
@@ -118,6 +119,7 @@ const std = (hex, rough, metal) => new THREE.MeshStandardMaterial({ color: C(hex
 const add = (geo, mat, x, y, z, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; } scene.add(m); return m; };
 const steel = std(0xb6bcc2, 0.38, 0.55), darkSteel = std(0x3a3d41, 0.5, 0.5), toolRed = std(0xb8412b, 0.55), cork = std(0xb58c5c, 0.95);
 let mat, rule, stop;
+const backWall = [];                                        // the pegboard, what hangs on it and the skirting: put out of sight when the view goes round behind them
 (() => {
   const floorT = canvasTex(1024, 1024, (g, W, H) => {
     const r = mulberry32(5); g.fillStyle = '#4a3a2b'; g.fillRect(0, 0, W, H);
@@ -127,11 +129,11 @@ let mat, rule, stop;
   }, true); floorT.repeat.set(4, 4);
   const floor = add(new THREE.PlaneGeometry(1400, 1100), new THREE.MeshStandardMaterial({ map: floorT, roughness: 0.92 }), 0, -90, 120, false); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   add(new THREE.PlaneGeometry(1400, 420), std(0x56645b, 0.95), 0, 110, -62, false).receiveShadow = true;
-  add(new THREE.BoxGeometry(1400, 14, 3), std(0x3b2c1f, 0.8), 0, -83, -60);                                  // skirting
+  backWall.push(add(new THREE.BoxGeometry(1400, 14, 3), std(0x3b2c1f, 0.8), 0, -83, -60));                   // skirting
   const peg = canvasTex(512, 256, (g, W, H) => { g.fillStyle = '#b89668'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(50,32,14,.75)'; for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) { g.beginPath(); g.arc(x, y, 1.7, 0, 6.283); g.fill(); } });
-  add(new THREE.BoxGeometry(250, 96, 1.5), new THREE.MeshStandardMaterial({ map: peg, roughness: 0.9 }), 0, 78, -60.5);
+  backWall.push(add(new THREE.BoxGeometry(250, 96, 1.5), new THREE.MeshStandardMaterial({ map: peg, roughness: 0.9 }), 0, 78, -60.5));
   // tools hanging on the board
-  const hang = (geo, mat, x, y, rz) => { const m = add(geo, mat, x, y, -58.6); m.rotation.z = rz || 0; return m; };
+  const hang = (geo, mat, x, y, rz) => { const m = add(geo, mat, x, y, -58.6); m.rotation.z = rz || 0; backWall.push(m); return m; };
   hang(new THREE.BoxGeometry(46, 9, 0.3), steel, -70, 92, -0.12); hang(new THREE.BoxGeometry(9, 12, 1.8), bm.long, -43, 96, -0.12);        // panel saw
   hang(new THREE.BoxGeometry(30, 3, 0.4), steel, -20, 100); hang(new THREE.BoxGeometry(3, 20, 1.2), bm.long, -33.5, 91.5);               // try square
   for (let i = 0; i < 5; i++) { hang(new THREE.BoxGeometry(1.2 + i * 0.35, 13, 0.5), steel, 6 + i * 7, 90); hang(new THREE.CylinderGeometry(1.3, 1.5, 9, 10), toolRed, 6 + i * 7, 101); }   // chisels
@@ -261,6 +263,7 @@ function updateCam(dt) {
   cam.cpol = lerp(cam.cpol, clamp(cam.pol + cam.upol, SB.on ? 0.03 : 0.1, SB.on ? 1.56 : 1.42), k); cam.caz = lerp(cam.caz, cam.az + cam.uaz, k);
   const s = Math.sin(cam.cpol);
   camera.position.set(cam.ct.x + cam.cd * s * Math.sin(cam.caz), cam.ct.y + cam.cd * Math.cos(cam.cpol), cam.ct.z + cam.cd * s * Math.cos(cam.caz)); camera.lookAt(cam.ct);
+  const behind = camera.position.z < -56; if (behind !== cam.behind) { cam.behind = behind; for (const m of backWall) m.visible = !behind; }      // seen from the back, the wall would stand between you and the bench
 }
 
 /* ------------------------------------------------------------ small tween engine */
