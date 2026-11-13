@@ -3,31 +3,53 @@
 A hand-tool woodworking bench for the desktop browser, in three.js. It has two parts:
 
 - **The lesson** (optional). You build a four-legged stool from one board and one round bar, step by step: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
-- **The workshop.** A timber rack, a chest of 37 tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. The start screen has a button that skips the lesson.
+- **The workshop.** A timber rack, a chest of 50 tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. Two finished examples are in the gallery too, to look at and take apart: four joints ready to go together, and a small timber-framed house with a dragon on each bargeboard. The start screen has a button that skips the lesson.
 
-Everything is one file, `public/index.html`. The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
+The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
 
 ## Run it
 
 Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build.
 
+## The files
+
+The page is `public/index.html`, its looks are `public/style.css`, and the game is thirteen scripts in `public/js/`, loaded in order. They are plain scripts that share their names, not modules, so the page opens straight from the folder.
+
+| File | What is in it |
+|---|---|
+| `01-stage.js` | The room, the light, the wood grain, the tools of the lesson, sound, the camera |
+| `02-lesson.js` | The stool lesson |
+| `03-shop-tools.js` | The timber on the rack, every tool in the chest and what it does, the models of the tools |
+| `04-solid.js` | Solid wood: a cut part as a set of convex cells, the cuts, the mesh they make, collisions between real shapes |
+| `05-parts.js` | Paint and carving, making and moving parts, snapping, pointing at them |
+| `06-work.js` | What the mouse and the keys do in the workshop: hand, marks, saws, drills, planes |
+| `07-joinery.js` | Chisels, fret saws, rasps, nails, joints that are driven home |
+| `08-bench.js` | What happens every frame, the plans |
+| `09-examples.js` | The two examples in the gallery |
+| `10-interface.js` | Toolbar, tool chest, timber rack, gallery |
+| `11-keep.js` | Saving: on the device, online, in a file, behind a link |
+| `12-export.js` | GLB, OBJ and FBX |
+| `13-start.js` | The start screen, the first frame, and `window.__shop`, a handle for testing from the console |
+
+`npm run build` (`node build.mjs`, no dependencies) writes all of it into one page, `dist/index.html`, with the scripts inside a function of their own. That page is what goes online.
+
 ## Online
 
 https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev).
 
-One Worker, `src/worker.js`. It returns `public/index.html`, which is built into it as text, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
+One Worker, `src/worker.js`. It returns `dist/index.html`, which is built into it as text, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
 
 ```sh
 cd measure-twice
 npm install
-npm run deploy     # the same Worker, from this folder, at measure-twice.filo.im
+npm run deploy     # builds dist/index.html, then the same Worker, from this folder, at measure-twice.filo.im
 ```
 
-It has so far been put online through the Cloudflare API, with a minified copy of the page, because the sessions that built it had no wrangler login.
+It has so far been put online through the Cloudflare API, with a minified copy of the page, because the sessions that built it had no wrangler login. Put online that way, the page to send is now `dist/index.html`. The version with the split files, the joinery tools and the examples has not been put online yet.
 
 ## Keeping, sharing, exporting
 
-**Keep, share, export**, at the top right of the workshop, takes the whole bench: parts, cuts, holes, rounded corners, finishes, glue, paint and carving.
+**Keep, share, export**, at the top right of the workshop, takes the whole bench: parts, cuts, joints, holes, nails, rounded corners, finishes, glue, paint and carving.
 
 | | |
 |---|---|
@@ -35,11 +57,11 @@ It has so far been put online through the Cloudflare API, with a minified copy o
 | Online, by itself | While a bench is being worked on, the page also sends it to `PUT /api/bench`, at most once every 45 seconds and only when something changed (every 10 seconds if the device is refusing to store it). The line under the buttons then reads `Autosaved 16:45 · online 16:45`. If the browser has lost its own copy when the page is opened again, or could not write the last one, the online copy is opened instead. Clearing the bench, or deleting “The bench as you left it”, deletes the online copy too. There is no account: the browser makes a random key once, keeps it in local storage and sends it with each request; the Worker files the backup under the key's hash. A browser whose site data is wiped completely loses the key, and with it the way back to that backup |
 | A link | `POST /api/share` stores the bench and returns an eight-letter id; the link is `measure-twice.filo.im/#s=<id>`. Whoever opens it gets their own copy. The stored bench never changes |
 | A project file | `<name>.bench`, the same data as a link, gzipped JSON. No size limit, works offline |
-| GLB | One file, metres. Each part is a node with its own position and rotation. Passes the Khronos glTF validator with no errors or warnings |
+| GLB | One file, metres. Each part is a node with its own position and rotation. Mortises, tenons, pierced openings and drilled holes are real shapes in the mesh, and nails go out with the part they were driven into. A bench of plain boards passed the Khronos glTF validator with no errors or warnings; a bench with joints has not been put through it |
 | OBJ | A zip of `bench.obj`, `bench.mtl` and the pictures, metres, parts already in place |
 | FBX | Binary FBX 7.4, centimetres, pictures inside the file. Each part sits at its own centre with its rotation already applied to its points |
 
-All three formats were imported into Blender 5.3 and gave the same parts, triangles and bounding box. FBX has not been opened in an Autodesk program, Unity or Unreal.
+All three formats were imported into Blender 5.3 and gave the same parts, triangles and bounding box, before the joinery tools were added. A bench with joints exports in all three without error but has not been opened in Blender. FBX has not been opened in an Autodesk program, Unity or Unreal.
 
 Limits on backups, set at the top of `src/worker.js` and in `wrangler.jsonc`: 6 MB a bench, 6 uploads a minute from one address (Workers rate limiting), 20,000 uploads a day for everybody together, one object per browser written over each time. The bucket, `measure-twice-saves`, should carry a lifecycle rule that deletes objects 180 days after they were last written. R2's free allowance is 10 GB and a million writes a month across the whole account; the daily count costs one KV write for every twenty uploads.
 
@@ -61,30 +83,37 @@ Limits on links, set at the top of `src/worker.js`: 2 MB a bench, 100 new links 
 
 ## The tool chest
 
-The toolbar has nine slots (keys 1 to 9). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest: pick a kind of tool on the left (or press 2 to 9), then the tool from its pictures.
+The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each slot holds one tool at a time; press its key again for the next tool in that slot, or press Tab to open the chest: pick a kind of tool on the left (or press its key), then the tool from its pictures.
 
 | Slot | Tools | What differs |
 | --- | --- | --- |
 | Measure | Tape measure, sashigane 指矩, Lu Ban ruler 鲁班尺, steel rule, calipers, sliding bevel | The tape reads millimetres and inches, the sashigane adds shaku, sun and bu, and the Lu Ban ruler names which of its eight sections the length ends in. The rule is laid on a part and read by eye. Calipers give a part's size, end angles and hole sizes. The bevel gives lean and the angle between two parts |
 | Mark | Carpenter's pencil, shirabiki 白引, ink line 墨斗, kebiki 罫引 | Pencil and knife mark across a part; the ink line and the marking gauge mark along it |
 | Saw | Hand saw, ryoba 両刃鋸, dozuki 胴付鋸, frame saw 框锯 | Push or pull stroke, kerf of 2, 1, 0.5 or 1.5 mm, speed, and whether it can rip along the grain (ryoba and frame saw) |
+| Saw, round a shape | Coping saw, mawashibiki 廻し引き, wire saw 钢丝锯 | Mark an outline on a face, then saw round it, right through: a rectangle, a circle, a round or pointed arch, a diamond, or a line drawn by hand that closes on itself or runs from edge to edge. What falls out is a part of its own. They differ in speed and in how much the blade takes: 1, 1.5 and 0.5 mm |
 | Drill | Cordless drill, brace and bit, kiri 錐, pump drill 舞钻 | The cordless drill runs while the button is held; the others only cut while the mouse moves. Each has its own bit sizes, from 3 to 38 mm |
 | Shape | Sanding block, bench plane, kanna 鉋, Chinese plane 刨子, spokeshave, nankin kanna 南京鉋 | Planes take 0.5 or 1 mm off a face or an edge per pass, and leave different surfaces. Spokeshaves round over a long corner, 1 or 0.5 mm of radius per pass, up to a full quarter round |
 | Carve | V-gouge, maru-tō 丸刀, kèdāo 刻刀, wood burner, inscription | Draw on any face to cut a V line, a wide scooped channel or a hairline, or to burn a brown line. Inscription cuts a typed line of words into a face |
-| Join | Wood glue, mallet | Glue joins a part to what it touches; the mallet knocks it loose |
+| Carve, in the round | Rasp, kiridashi 切出し, wood file 木锉, drawknife | Rub a corner of the wood to take a flat off it. The two corners that leaves can be taken off in turn, and so on until a square block is round. The rasp works 30 mm of an edge at a time, the knife 12 mm, the file 80 mm, and the drawknife the whole length of the edge |
+| Join | Wood glue, mallet 木槌, claw hammer and wire nails, gennō 玄能 and wakugi 和釘, bamboo nails 竹钉 | Glue joins a part to what it touches. The mallet drives home a part that sits in a mortise, a notch or a hole of another, so the two hold with no glue, and knocks a joined part loose again. A nail goes through one part into whatever lies behind it: round steel heads, square forged heads, or bamboo pegs driven flush |
+| Chisel (the minus key) | Bench chisel, nomi 鑿, záo 凿 | Drag out a rectangle on a face and chop it down to a depth stop, one mallet blow at a time: 2, 4 or 3 mm a blow. Square, leaning at the saw's angles, or flared 1 in 6 as a dovetail. Run it out over an edge for a notch, a lap or the cheek of a tenon |
 | Finish | Finishing brush, flat brush, round brush, liner, máobǐ 毛笔, hake 刷毛 | The finishing brush does a whole part or one face. The others paint freehand in any colour: broad, pointed, hair-thin, an ink brush whose line swells as you slow down, and a wide wash brush that builds up in layers |
 
 ## Controls in the workshop
 
 | Action | Input |
 | --- | --- |
-| Pull timber | Press 0 or click Timber on the toolbar to open the rack: pick pine, oak or walnut, then click a size (1200 mm lengths). Shift-click pulls several without closing it |
+| Pull timber | Press 0 or click Timber on the toolbar to open the rack: pick pine, oak or walnut, then click a size (1200 mm lengths), from a 6 × 20 lath to a 100 × 100 carving block. Shift-click pulls several without closing it |
 | Slide a part | Hand: drag. Parts are solid and stop against each other, and climb onto anything up to 40 mm high |
 | Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
 | Turn a part | R, T, F for a quarter turn about each axis, 15° with Shift |
-| Drop, glue, knock loose, scrap | X, G, U, Delete |
+| Drop, glue, drive a joint home, knock loose, scrap | X, G, J, U, Delete |
+| Make another of the selected part, or of the whole joined piece | N |
 | Nudge the selected part | Arrows 1 mm, 10 mm with Shift |
-| Saw angle, drill bit or gauge distance | [ and ] |
+| Saw angle, drill bit, gauge distance, nail length | [ and ] |
+| Depth stop of the chisel | [ and ], 1 mm at a time, 5 mm with Shift. The buttons ⅓, ½ and Through set it from the thickness of the selected part |
+| Square recess or dovetail; next ready shape of the fret saw | C |
+| Leave a recess at the depth it has reached, give up an outline, pull a nail that is only started | Esc |
 | Cut across the grain or rip along it | C, with the ryoba or the frame saw |
 | Finish a whole part or one face | C, with the finishing brush |
 | Brush, gouge or letter size | [ and ] |
@@ -97,24 +126,48 @@ The toolbar has nine slots (keys 1 to 9). Each slot holds one tool at a time; pr
 
 Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is lifted out. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
 
+## Joints
+
+A part that has been chiselled, pierced, drilled or rasped is real wood with real hollows, and parts collide by their true shapes. A tenon goes into a mortise that is big enough for it and stops against one that is half a millimetre too small.
+
+| To make | Do this |
+|---|---|
+| A mortise | Chisel: drag a rectangle on a face, set the depth stop, strike until it is reached |
+| A tenon | Chisel: at the end of the part, drag from the end to the shoulder line and out over both edges, stop at the depth of the cheek. Turn the part over and do the other cheek |
+| A half lap, a cross lap, a housing | Chisel: a recess that runs out over the edges, half the thickness deep. Lean it for timbers that cross at an angle |
+| A dovetail lap | Chisel with C pressed: the recess is narrow where it meets the edge and wider inside. On the tail, cut the two waste pieces the same way, starting at the end of the beam |
+| A window, a door, a lattice, a profile | Fret saw: a ready shape, or a line drawn by hand |
+| A pinned joint | Drill through the assembled joint (the bit goes on from one part into the next), push a dowel through, then drive it home with the mallet |
+| A figure in the round | Saw its outline from the side and again from above with a fret saw, then take the corners off with rasp and knife |
+
+To put a joint together, hold the part over its place: its cheeks snap to the walls of the mortise when they come within 7 mm, and when it is let go it drops in as far as its shoulders. Then J, or a click with the mallet, drives it home.
+
 ## What is modelled
 
 - The saw removes a 2 mm kerf, so the blade has to sit on the waste side of the line.
 - Sawing too fast makes the blade bind and wander, and the cut ends up out of square. Oak and walnut cut more slowly than pine.
 - The grain runs continuously through a board and its offcut.
+- A cut part is kept as its timber and the list of cuts made in it. From these the game works out a set of convex cells, which give both the mesh and the collisions. Drilled holes in boards are real holes; a bit that comes out of one part goes on into the part behind it.
+- A part cut right through becomes two parts, and a part that has lost wood all round is measured again at its real size.
 - Each leg sits as deep as its socket, so the stool's leg lengths are the cut lengths minus the socket depths. The seat is 32 mm thick, and a bit held too long breaks through its face.
 - A pencil scribble shows where the seat has been sanded. Pencil left on the seat stays under the finish.
 - The stool rests on three feet. The fourth foot's gap is the wobble, and the test rocks the stool across the diagonal of its two longest legs.
 
 ## Not done yet
 
-- Cuts are straight: across a part at up to 45°, or along it. There are no curved cuts, no chisels and no joints other than butt joints, mitres and dowels in drilled holes.
-- A carved line is shaded to look cut (a shadowed wall, a lit wall, a crease) in the colour of the timber, but the surface stays flat: there is no real depth in the geometry. Carving is kept apart from paint, so sanding takes paint and scorch marks off quickly and wears a groove down only slowly. Paint laid over a groove hides it until it is sanded back.
-- Paint and carving sit on the flat of each face. A rounded corner cannot be painted, and a face rounded away entirely loses what was on it. Mitred ends cannot be painted.
-- In an exported model a drilled hole is a dark disc on the surface and paint and carving are a picture laid just above the face, as they are in the game. There is no real hole or groove in the mesh. Pencil lines are left out.
-- Shaping is limited to rounding the four long corners of a board. There is no free sculpting.
-- Collisions treat a dowel as a square bar, and parts never tip over: a part hanging off an edge stays level.
+- The straight saws cut across a part at up to 45°, or along it. A bevel through the thickness of a board cannot be sawn.
+- The fret saws cut straight through, square to the face. There is no curved cut that stops part-way, and a recess is always a four-sided shape with a flat floor.
+- The chisel cuts square, leaning or dovetailed recesses. A sloping floor, such as the seat of a rafter, cannot be cut. Dowels cannot be chiselled, sawn to a shape or rasped.
+- A rasp takes a flat off a corner, so a carved shape is made of small flats. There is no gouge that hollows a surface, and no smoothing of the flats into one curve.
+- A carved line from the gouges is still shaded to look cut, in the colour of the timber, on a surface that stays flat. It is kept apart from paint, so sanding takes paint and scorch marks off quickly and wears a groove down only slowly. Under an oil or a stain it stays the colour of bare wood.
+- Paint and carving sit on the flat outside faces of the timber. The floor of a recess, the wall of an opening, a rounded corner and a rasped flat cannot be painted. Mitred ends cannot be painted.
+- Pencil lines run across the whole part, over any recess in it. They are left out of an exported model.
+- Holes in dowels are still dark discs on the surface, in the game and in an exported model.
+- Collisions treat a dowel as a square bar and take no account of rounded corners, and parts never tip over: a part hanging off an edge stays level.
+- Faces of joints snap to each other only when they lie square to the bench. A rafter at 60° has to be placed by eye and by the arrow keys.
+- Knocking one part out of a joined piece leaves the rest joined, even when that part was all that held two of them together.
+- A nail holds whatever its shank passes through, with no regard for how close it is to an edge. Wood never splits.
 - Stroke direction is the only difference between pushing and pulling a plane; the planes differ in how much they take per pass.
-- The plan check covers the cut list only, not hole positions or the assembly.
-- Nothing is saved. Reloading the page clears the bench.
-- The sound mix and the pacing of sawing, drilling and sanding have not been tuned on real hardware, and the game has not been played by anyone but its test scripts.
+- The plan check covers the cut list only, not hole positions, joints or the assembly. No plan in the gallery asks for a joint.
+- The two examples are made by a script, from the same cuts the tools make. Nobody has built the house by hand with the mouse.
+- The sound mix and the pacing of sawing, drilling, chopping and sanding have not been tuned on real hardware, and the game has not been played by anyone but its test scripts.
