@@ -87,7 +87,7 @@ Parts snap face to face when they come within 7 mm, and a dowel dragged over a h
 ## Not done yet
 
 - Cuts are straight: across a part at up to 45°, or along it. There are no curved cuts, no chisels and no joints other than butt joints, mitres and dowels in drilled holes.
-- Carving and burning are drawn into a layer on the surface. They have no real depth, and sanding removes them like paint.
+- A carved line is shaded to look cut (a shadowed wall, a lit wall, a crease) in the colour of the timber, but the surface stays flat: there is no real depth in the geometry. Carving is kept apart from paint, so sanding takes paint and scorch marks off quickly and wears a groove down only slowly. Paint laid over a groove hides it until it is sanded back.
 - Paint and carving sit on the flat of each face. A rounded corner cannot be painted, and a face rounded away entirely loses what was on it. Mitred ends cannot be painted.
 - Shaping is limited to rounding the four long corners of a board. There is no free sculpting.
 - Collisions treat a dowel as a square bar, and parts never tip over: a part hanging off an edge stays level.
