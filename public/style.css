@@ -111,6 +111,8 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #topr button{padding:6px 10px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-size:12.5px;color:var(--paper);text-align:left}
 #topr button:hover,#tools button:hover,.mini:hover{background:rgba(201,160,74,.2)}
 #topr button.on{border-color:var(--brass)}
+#ball{width:96px;height:96px;align-self:flex-end;cursor:grab;touch-action:none}#ball:active{cursor:grabbing}
+#topr #bScroll{font-size:11px;line-height:1.25;color:rgba(239,231,211,.85)}
 body.sb #bar{right:196px} body.sb #foot{bottom:142px}
 body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
 #gallery,#chest,#timber{display:flex}

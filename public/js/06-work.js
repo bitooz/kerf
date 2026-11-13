@@ -150,9 +150,55 @@ function sbKey(k, e) {
   return true;
 }
 
-/* ---------- the camera in the workshop: turn all the way round, come right up close, slide the view */
+/* ---------- the camera in the workshop. The view turns about what is under the pointer, or the selected piece, or everything on the bench, so that what you are looking at stays where it is.
+   Turn: drag empty space, right-drag, middle-drag, Alt-drag anywhere, two fingers on a trackpad, or the view ball. Slide: the same with Shift. Zoom: wheel, pinch, or Ctrl-middle-drag. */
+const VW = { piv: V3(0, 0, 0), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), pend: null, padT: 0, wheelT: 0, scroll: null, sig: '', drag: null,
+  ends: [['F', 0, 0, 1, '#2c5d8a'], ['R', 1, 0, 0, '#c2452d'], ['T', 0, 1, 0, '#3f7d4e'], ['B', 0, 0, -1, '#2c5d8a'], ['L', -1, 0, 0, '#c2452d']], at: [] };
+try { VW.scroll = localStorage.getItem('mt-scroll'); } catch (e) {}
+function viewPivot(pick) {
+  const pk = pick ? sbPick() : null; if (pk) return VW.piv.copy(pk.point);
+  const ps = SB.sel && !SB.sel.gone ? groupOf(SB.sel) : SB.pieces; if (ps.length) return gbox(ps).getCenter(VW.piv);
+  return VW.piv.copy(cam.t).add(cam.pan);
+}
+function orbitBy(daz, dpol, glide) {                         // the camera and the point it looks at go round the pivot together
+  const pol0 = clamp(cam.pol + cam.upol, 0.03, 1.56), pol1 = clamp(pol0 + dpol, 0.03, 1.56), az0 = cam.az + cam.uaz, az1 = az0 + daz;
+  VW.q0.setFromEuler(VW.e.set(pol0, az0, 0)).invert(); VW.q1.setFromEuler(VW.e.set(pol1, az1, 0)).multiply(VW.q0);
+  cam.pan.copy(VA.copy(cam.t).add(cam.pan).sub(VW.piv).applyQuaternion(VW.q1).add(VW.piv)).sub(cam.t); cam.uaz = az1 - cam.az; cam.upol = pol1 - cam.pol; cam.fast = glide ? 0 : 0.4;
+}
+function viewTo(az, pol) {                                   // look from one side, going the short way round
+  viewPivot(false); const az0 = cam.az + cam.uaz; let d = (az == null ? 0 : az - az0) % 6.283185307; if (d > Math.PI) d -= 6.283185307; if (d < -Math.PI) d += 6.283185307; orbitBy(d, pol - clamp(cam.pol + cam.upol, 0.03, 1.56), true);
+}
+function viewGrab(e) {                                       // is this press of the left button for the view? Yes with Alt held, and yes on empty space when no tool is in the middle of something
+  if (e.altKey) { orbit = e.shiftKey ? 'pan' : true; viewPivot(true); return true; }
+  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.nailing || SB.chop || SB.fret || sbPick()) return false;
+  VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true;
+}
+function viewWheel(e) {                                      // a wheel zooms. Two fingers on a trackpad turn the view, with Shift they slide it, and a pinch zooms
+  const now = performance.now(), wd = e.wheelDeltaY, wheel = e.deltaMode !== 0 || (e.deltaX === 0 && !!wd && Math.abs(wd) % 120 === 0); if (!wheel) VW.padT = now;
+  if (e.ctrlKey || e.metaKey) return sbWheel(e.deltaY * (wheel ? 1 : 7));
+  if (VW.scroll === 'zoom' || (VW.scroll !== 'turn' && wheel && now - VW.padT > 400)) return sbWheel(e.deltaY);
+  if (now - VW.wheelT > 250) viewPivot(true); VW.wheelT = now; if (e.shiftKey) { camPan(-e.deltaX, -e.deltaY); cam.fast = 0.4; } else orbitBy(e.deltaX * 0.004, e.deltaY * 0.0035);
+}
 function camPan(dx, dy) { const s = cam.cd * 2 * Math.tan(Math.PI / 10) / window.innerHeight, e = camera.matrixWorld.elements; cam.pan.x -= (e[0] * dx - e[4] * dy) * s; cam.pan.y -= (e[1] * dx - e[5] * dy) * s; cam.pan.z -= (e[2] * dx - e[6] * dy) * s; }
-function sbWheel(d) { const old = cam.zoom; cam.zoom = clamp(old * Math.exp(d * 0.0012), 0.03, 2.6); const k = 1 - cam.zoom / old, h = S.hover; if (h) { cam.pan.x += (h.x - cam.t.x - cam.pan.x) * k; cam.pan.y += (h.y - cam.t.y - cam.pan.y) * k; cam.pan.z += (h.z - cam.t.z - cam.pan.z) * k; } }
+function sbWheel(d) { const old = cam.zoom; cam.zoom = clamp(old * Math.exp(d * 0.0012), 0.03, 2.6); cam.fast = 0.4; const k = 1 - cam.zoom / old, h = S.hover; if (h) { cam.pan.x += (h.x - cam.t.x - cam.pan.x) * k; cam.pan.y += (h.y - cam.t.y - cam.pan.y) * k; cam.pan.z += (h.z - cam.t.z - cam.pan.z) * k; } }
+function drawBall() {                                        // the view ball: which way the bench is facing. Drag it to turn the view, click a letter to look from the front, the right, the top, the back or the left
+  const cv = $('ball'), e = camera.matrixWorldInverse.elements, sig = [e[0], e[1], e[2], e[4], e[5], e[6]].map(v => v.toFixed(3)).join(); if (sig === VW.sig) return; VW.sig = sig;
+  const g = cv.getContext('2d'), W = cv.width, c = W / 2, R = W * 0.34; g.clearRect(0, 0, W, W); g.fillStyle = 'rgba(21,18,15,.55)'; g.beginPath(); g.arc(c, c, c - 2, 0, 6.2832); g.fill();
+  VW.at = VW.ends.map(a => ({ a, x: c + (e[0] * a[1] + e[4] * a[2] + e[8] * a[3]) * R, y: c - (e[1] * a[1] + e[5] * a[2] + e[9] * a[3]) * R, z: e[2] * a[1] + e[6] * a[2] + e[10] * a[3] })).sort((p, q) => p.z - q.z);
+  g.lineWidth = W / 42; g.font = '600 ' + W / 8.4 + 'px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const p of VW.at) { const main = 'FRT'.indexOf(p.a[0]) >= 0; g.globalAlpha = 0.55 + 0.45 * clamp(p.z + 0.6, 0, 1); if (main) { g.strokeStyle = p.a[4]; g.beginPath(); g.moveTo(c, c); g.lineTo(p.x, p.y); g.stroke(); }
+    g.fillStyle = main ? p.a[4] : 'rgba(21,18,15,.9)'; g.strokeStyle = p.a[4]; g.beginPath(); g.arc(p.x, p.y, W / 10.5, 0, 6.2832); g.fill(); g.stroke(); g.fillStyle = '#efe7d3'; g.fillText(p.a[0], p.x, p.y + W / 120); }
+  g.globalAlpha = 1;
+}
+function ballSetup() {
+  const cv = $('ball'), b = $('bScroll'), names = { auto: 'Scroll: wheel zooms, trackpad turns', turn: 'Scroll: turns the view', zoom: 'Scroll: zooms' }, show = () => { b.textContent = names[VW.scroll] || names.auto; }; show();
+  b.addEventListener('click', () => { b.blur(); VW.scroll = VW.scroll === 'turn' ? 'zoom' : VW.scroll === 'zoom' ? null : 'turn'; try { if (VW.scroll) localStorage.setItem('mt-scroll', VW.scroll); else localStorage.removeItem('mt-scroll'); } catch (e) {} show(); });
+  cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} VW.drag = { x: e.clientX, y: e.clientY, far: 0 }; viewPivot(false); e.preventDefault(); });
+  cv.addEventListener('pointermove', e => { const d = VW.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(dx) + Math.abs(dy); if (d.far > 4) orbitBy(-dx * 0.014, -dy * 0.012); });
+  const up = e => { const d = VW.drag; VW.drag = null; if (!d || d.far > 4) return; const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; let best = null, bd = cv.width / 7;
+    for (const p of VW.at) { const q = Math.hypot(p.x - x, p.y - y) - p.z * 2; if (q < bd) { bd = q; best = p.a[0]; } } if (best === 'T') viewTo(null, 0.03); else if (best) viewTo({ F: 0, R: Math.PI / 2, B: Math.PI, L: -Math.PI / 2 }[best], 1.5); canvas.focus(); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { VW.drag = null; });
+}
 function lookAt(b, pad, centre) {                            // bring a box into view. Unless centre is set, it is placed clear of the panel on the left
   const c = b.getCenter(V3(0, 0, 0)), r = b.getSize(V3(0, 0, 0)).length() / 2; cam.zoom = clamp(r * (pad || 3.4) / cam.d / Math.max(1, 1.55 / camera.aspect), 0.03, 2.6); cam.pan.set(c.x - cam.t.x, c.y - cam.t.y, c.z - cam.t.z);
   if (!centre && SB.plan) { const sh = 147 / window.innerWidth * 2 * cam.d * cam.zoom * Math.tan(Math.PI / 10) * Math.max(camera.aspect, 1.55), az = cam.az + cam.uaz; cam.pan.x -= Math.cos(az) * sh; cam.pan.z += Math.sin(az) * sh; }

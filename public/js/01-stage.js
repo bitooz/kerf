@@ -252,11 +252,11 @@ const grade = (errMm, a, b) => errMm <= a ? 'ok' : errMm <= b ? 'near' : 'off';
 function fadeThrough(text, fn) { el.fade.textContent = text; el.fade.classList.add('on'); setTimeout(() => { fn(); setTimeout(() => el.fade.classList.remove('on'), 500); }, 650); }
 
 /* ------------------------------------------------------------ camera */
-const cam = { t: V3(0, 14, 0), d: 250, pol: 1.13, az: 0.45, zoom: 1, pan: V3(0, 0, 0), uaz: 0, upol: 0, ct: V3(0, 14, 0), cd: 250, cpol: 1.13, caz: 0.45 };
+const cam = { t: V3(0, 14, 0), d: 250, pol: 1.13, az: 0.45, zoom: 1, pan: V3(0, 0, 0), uaz: 0, upol: 0, ct: V3(0, 14, 0), cd: 250, cpol: 1.13, caz: 0.45, fast: 0 };
 function camTo(x, y, z, d, pol, az) { cam.t.set(x, y, z); cam.d = d; cam.pol = pol; cam.az = az; cam.zoom = 1; cam.pan.set(0, 0, 0); cam.uaz = 0; cam.upol = 0; }
 const vT = V3(0, 0, 0);
 function updateCam(dt) {
-  const k = 1 - Math.exp(-5 * dt), wide = Math.max(1, 1.55 / camera.aspect);
+  const k = 1 - Math.exp(-(cam.fast > 0 ? 30 : 5) * dt), wide = Math.max(1, 1.55 / camera.aspect); cam.fast -= dt;       // it follows the hand at once, and glides when the game moves it
   cam.ct.lerp(vT.copy(cam.t).add(cam.pan), k); cam.cd = lerp(cam.cd, cam.d * cam.zoom * wide, k);
   cam.cpol = lerp(cam.cpol, clamp(cam.pol + cam.upol, SB.on ? 0.03 : 0.1, SB.on ? 1.56 : 1.42), k); cam.caz = lerp(cam.caz, cam.az + cam.uaz, k);
   const s = Math.sin(cam.cpol);

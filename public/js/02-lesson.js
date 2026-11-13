@@ -34,22 +34,25 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   canvas.focus(); setMouse(e); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = performance.now();
-  if (e.button === 2 || e.button === 1) { orbit = SB.on && (e.button === 1 || e.shiftKey) ? 'pan' : true; return; }
-  if (e.button === 0) { S.down = true; onDown(); }
+  if (e.button === 2 || e.button === 1) { orbit = SB.on && e.shiftKey ? 'pan' : SB.on && e.button === 1 && e.ctrlKey ? 'zoom' : true; if (SB.on) viewPivot(true); return; }
+  if (e.button === 0) { if (SB.on && viewGrab(e)) return; S.down = true; onDown(); }
 });
 canvas.addEventListener('pointermove', e => {
   setMouse(e); const dx = e.clientX - mouse.lx, dy = e.clientY - mouse.ly, now = performance.now(), dtm = Math.max(4, now - mouse.lt);
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = now;
-  if (orbit === 'pan') { camPan(dx, dy); return; }
-  if (orbit && SB.on) { cam.uaz -= dx * 0.006; cam.upol = clamp(cam.upol - dy * 0.005, 0.03 - cam.pol, 1.56 - cam.pol); return; }
+  if (VW.pend) { if (Math.hypot(e.clientX - VW.pend.x, e.clientY - VW.pend.y) < 5) return; orbit = VW.pend.shift ? 'pan' : true; VW.pend = null; viewPivot(false); }      // a drag that began on empty space turns the view
+  if (orbit === 'pan') { camPan(dx, dy); cam.fast = 0.4; return; }
+  if (orbit === 'zoom') { sbWheel(dy * 4); return; }
+  if (orbit && SB.on) { orbitBy(-dx * 0.006, -dy * 0.005); return; }
   if (orbit) { cam.uaz = clamp(cam.uaz - dx * 0.006, -1.3, 1.3); cam.upol = clamp(cam.upol - dy * 0.005, -0.8, 0.8); return; }
   if (Math.abs(dx) + Math.abs(dy) > 2) S.fine = SB.fine = null;
   onMove(dx, dy, dtm);
 });
-const release = () => { orbit = null; if (S.down) { S.down = false; onUp(); } };
+const release = () => { orbit = null; if (VW.pend) { VW.pend = null; S.down = true; onDown(); }      /* a click on empty space, not a drag: the tool gets it after all */
+  if (S.down) { S.down = false; onUp(); } };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('wheel', e => {
-  e.preventDefault(); if (SB.on) return sbWheel(e.deltaY); const old = cam.zoom; cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.22, 1.5);
+  e.preventDefault(); if (SB.on) return viewWheel(e); const old = cam.zoom; cam.zoom = clamp(cam.zoom * Math.exp(e.deltaY * 0.0012), 0.22, 1.5);
   if (cam.zoom < old && S.hover) { cam.pan.x = lerp(cam.pan.x, S.hover.x - cam.t.x, 0.35); cam.pan.z = lerp(cam.pan.z, S.hover.z - cam.t.z, 0.35); }
   if (cam.zoom >= 1) cam.pan.multiplyScalar(0.6);
 }, { passive: false });
@@ -58,7 +61,7 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
   if (SB.on) { if (!$('chest').hidden || !$('timber').hidden) { if (k === 'tab' || k === 'escape' || k === '0') { $('chest').hidden = $('timber').hidden = true; e.preventDefault(); } else if (!$('chest').hidden) chestKey(k); return; } if (!$('save').hidden) { if (k === 'escape') { $('save').hidden = true; e.preventDefault(); } return; } if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
-  const lim = SB.on ? 1e9 : 1.3; if (k === 'q') cam.uaz = clamp(cam.uaz + 0.2, -lim, lim); if (k === 'e') cam.uaz = clamp(cam.uaz - 0.2, -lim, lim);
+  if (SB.on && (k === 'q' || k === 'e')) { viewPivot(false); orbitBy(k === 'q' ? 0.2 : -0.2, 0); } else { if (k === 'q') cam.uaz = clamp(cam.uaz + 0.2, -1.3, 1.3); if (k === 'e') cam.uaz = clamp(cam.uaz - 0.2, -1.3, 1.3); }
   if ((k === ' ' || k === 'enter') && !e.repeat && nextFn && !el.next.hidden && document.activeElement !== el.next) nextFn();
   if ((k === 'arrowleft' || k === 'arrowright') && (S.mode === 'mark' || S.mode === 'place') && S.hx != null) S.fine = clamp((S.fine == null ? S.hx : S.fine) + (k === 'arrowleft' ? -0.05 : 0.05), X0 + S.target.lo, X0 + S.target.hi);
   if (k === 'escape' && S.mode === 'place') toMark();

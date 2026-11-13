@@ -69,7 +69,7 @@ function sbUpdate(dt) {
   measLine.visible = !!(a && b); tag.hidden = !label;
   if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera); tag.textContent = label; tag.style.left = (v.x + 1) / 2 * window.innerWidth + 'px'; tag.style.top = (1 - v.y) / 2 * window.innerHeight + 'px'; if (v.z > 1) tag.hidden = true; } }
-  const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(gbox(groupOf(sel)));
+  drawBall(); const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(gbox(groupOf(sel)));
   return text;
 }
 

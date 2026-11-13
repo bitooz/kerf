@@ -30,7 +30,7 @@ function stepOpt(d, big) {
 function setTool(id) {
   if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
   for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === t.slot); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && im.dataset.t !== cur.id) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }
-  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Scroll: zoom · Right-drag: turn the view · Middle-drag or W A S D: slide it · Z: look closely at a part'); renderOpts(); meter(null);
+  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely at a part'); renderOpts(); meter(null);
 }
 function selectSlot(s) { if (s === 'hand') return setTool('hand'); const t = tool(); if (t.slot !== s) return setTool(SB.slot[s]); const list = TOOLS.filter(x => x.slot === s); setTool(list[(list.indexOf(t) + 1) % list.length].id); }
 function fillChest(slot) {                                   // the tool chest shows one kind of tool at a time, chosen on the left
@@ -76,7 +76,7 @@ function buildShop() {
   $('bGallery').addEventListener('click', () => { $('bGallery').blur(); showGallery(); });
   $('bGhost').addEventListener('click', () => { $('bGhost').blur(); toggleGhost(); });
   $('bCheck').addEventListener('click', () => { $('bCheck').blur(); sbCheck(); });
-  $('bFit').addEventListener('click', () => { $('bFit').blur(); fitAll(); });
+  $('bFit').addEventListener('click', () => { $('bFit').blur(); fitAll(); }); ballSetup();
   $('bClear').addEventListener('click', () => { const b = $('bClear'); b.blur(); if (performance.now() - clearT < 3000) { while (SB.pieces.length) removePiece(SB.pieces[0]); SB.meas = null; b.textContent = 'Clear the bench'; clearT = 0; sbRefresh(); setTool(SB.tool); } else { clearT = performance.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear the bench'; }, 3000); } });
 }
 function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }); p.mesh.position.set(clamp(cam.t.x + cam.pan.x - 10, -55, 55), 170, clamp(cam.t.z + cam.pan.z + 16, -25, 27)); touch(p); fall([p]); SB.sel = p; sbRefresh(); if (SB.pieces.length === 1 && shopBuilt) setTool(SB.tool); return p; }
