@@ -152,9 +152,9 @@ function sbKey(k, e) {
 
 /* ---------- the camera in the workshop. The view turns about what is under the pointer, or the selected piece, or everything on the bench, so that what you are looking at stays where it is.
    Turn: drag empty space, right-drag, middle-drag, Alt-drag anywhere, two fingers on a trackpad, or the view ball. Slide: the same with Shift. Zoom: wheel, pinch, or Ctrl-middle-drag. */
-const VW = { piv: V3(0, 0, 0), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), pend: null, padT: 0, wheelT: 0, scroll: null, sig: '', drag: null,
+const VW = { piv: V3(0, 0, 0), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), pend: null, wheelT: 0, scroll: null, sig: '', drag: null,
   ends: [['F', 0, 0, 1, '#2c5d8a'], ['R', 1, 0, 0, '#c2452d'], ['T', 0, 1, 0, '#3f7d4e'], ['B', 0, 0, -1, '#2c5d8a'], ['L', -1, 0, 0, '#c2452d']], at: [] };
-try { VW.scroll = localStorage.getItem('mt-scroll'); } catch (e) {}
+try { VW.scroll = localStorage.getItem('mt-scroll2'); } catch (e) {}
 function viewPivot(pick) {
   const pk = pick ? sbPick() : null; if (pk) return VW.piv.copy(pk.point);
   const ps = SB.sel && !SB.sel.gone ? groupOf(SB.sel) : SB.pieces; if (ps.length) return gbox(ps).getCenter(VW.piv);
@@ -173,10 +173,10 @@ function viewGrab(e) {                                       // is this press of
   if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.nailing || SB.chop || SB.fret || sbPick()) return false;
   VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true;
 }
-function viewWheel(e) {                                      // a wheel zooms. Two fingers on a trackpad turn the view, with Shift they slide it, and a pinch zooms
-  const now = performance.now(), wd = e.wheelDeltaY, wheel = e.deltaMode !== 0 || (e.deltaX === 0 && !!wd && Math.abs(wd) % 120 === 0); if (!wheel) VW.padT = now;
+function viewWheel(e) {                                      // scrolling zooms toward the pointer, and so does a pinch. Only if it is asked for do two fingers on a trackpad turn the view instead, and slide it with Shift
+  const now = performance.now(), wd = e.wheelDeltaY, wheel = e.deltaMode !== 0 || (e.deltaX === 0 && !!wd && Math.abs(wd) % 120 === 0);
   if (e.ctrlKey || e.metaKey) return sbWheel(e.deltaY * (wheel ? 1 : 7));
-  if (VW.scroll === 'zoom' || (VW.scroll !== 'turn' && wheel && now - VW.padT > 400)) return sbWheel(e.deltaY);
+  if (VW.scroll !== 'turn') return sbWheel(e.deltaY);
   if (now - VW.wheelT > 250) viewPivot(true); VW.wheelT = now; if (e.shiftKey) { camPan(-e.deltaX, -e.deltaY); cam.fast = 0.4; } else orbitBy(e.deltaX * 0.004, e.deltaY * 0.0035);
 }
 function camPan(dx, dy) { const s = cam.cd * 2 * Math.tan(Math.PI / 10) / window.innerHeight, e = camera.matrixWorld.elements; cam.pan.x -= (e[0] * dx - e[4] * dy) * s; cam.pan.y -= (e[1] * dx - e[5] * dy) * s; cam.pan.z -= (e[2] * dx - e[6] * dy) * s; }
@@ -191,8 +191,8 @@ function drawBall() {                                        // the view ball: w
   g.globalAlpha = 1;
 }
 function ballSetup() {
-  const cv = $('ball'), b = $('bScroll'), names = { auto: 'Scroll: wheel zooms, trackpad turns', turn: 'Scroll: turns the view', zoom: 'Scroll: zooms' }, show = () => { b.textContent = names[VW.scroll] || names.auto; }; show();
-  b.addEventListener('click', () => { b.blur(); VW.scroll = VW.scroll === 'turn' ? 'zoom' : VW.scroll === 'zoom' ? null : 'turn'; try { if (VW.scroll) localStorage.setItem('mt-scroll', VW.scroll); else localStorage.removeItem('mt-scroll'); } catch (e) {} show(); });
+  const cv = $('ball'), b = $('bScroll'), show = () => { b.textContent = VW.scroll === 'turn' ? 'Scroll: turns the view' : 'Scroll: zooms'; }; show();
+  b.addEventListener('click', () => { b.blur(); VW.scroll = VW.scroll === 'turn' ? null : 'turn'; try { if (VW.scroll) localStorage.setItem('mt-scroll2', VW.scroll); else localStorage.removeItem('mt-scroll2'); } catch (e) {} show(); });
   cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} VW.drag = { x: e.clientX, y: e.clientY, far: 0 }; viewPivot(false); e.preventDefault(); });
   cv.addEventListener('pointermove', e => { const d = VW.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(dx) + Math.abs(dy); if (d.far > 4) orbitBy(-dx * 0.014, -dy * 0.012); });
   const up = e => { const d = VW.drag; VW.drag = null; if (!d || d.far > 4) return; const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; let best = null, bd = cv.width / 7;
