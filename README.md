@@ -105,6 +105,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | --- | --- |
 | Pull timber | Press 0 or click Timber on the toolbar to open the rack: pick pine, oak or walnut, then click a size (1200 mm lengths), from a 6 × 20 lath to a 100 × 100 carving block. Shift-click pulls several without closing it |
 | Slide a part | Hand: drag. Parts are solid and stop against each other, and climb onto anything up to 40 mm high |
+| Pick up a joined piece | Hand: double-click it, then drag. The second press of the double-click can carry it off at once. One click on a joined piece selects only the part under the pointer, and a drag from it turns the view about that spot. A piece stays picked up until something else is clicked |
 | Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
 | Turn a part | R, T, F for a quarter turn about each axis, 15° with Shift |
 | Drop, glue, drive a joint home, knock loose, scrap | X, G, J, U, Delete |

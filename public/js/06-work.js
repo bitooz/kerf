@@ -3,7 +3,7 @@
 /* ---------- input */
 function sbDown() {
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
-  if (k === 'hand') { SB.sel = p; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: false }; } return; }
+  if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: false }; } return; }
   if (k === 'dist') { const pt = snapPt(pk); if (!pt) return; if (!SB.meas || SB.meas.ang || SB.meas.b) SB.meas = { a: pt, b: null, unit: t.unit }; else SB.meas.b = pt; clack(); return; }
   if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
   if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
@@ -139,6 +139,7 @@ function sbKey(k, e) {
   if ((k === 'arrowleft' || k === 'arrowright') && (t.kind === 'mark' || t.kind === 'saw') && !SB.cut) { if (SB.hx != null) SB.fine = (SB.fine == null ? SB.hx : SB.fine) + (k === 'arrowleft' ? -0.05 : 0.05); return true; }
   const p = SB.sel; if (!p || SB.cut || SB.drill || SB.chop || SB.fret) return false; const ps = groupOf(p), big = e.shiftKey ? 1 : 0.1, small = e.shiftKey ? Math.PI / 12 : Math.PI / 2;
   const nudge = (x, z) => { sweep(ps, x, 0, z); if (!p.float) fall(ps); };
+  if (ps.length > 1 && SB.hold !== p.grp && ['r', 't', 'f', 'x', 'n', 'delete', 'backspace', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'pageup', 'pagedown'].includes(k)) { toast('Only one part of a joined piece is selected. Double-click the piece with the Hand to pick up the whole of it.'); return true; }
   if (k === 'r') turn(ps, AXV[1], small); else if (k === 't') turn(ps, AXV[0], small); else if (k === 'f') turn(ps, AXV[2], small);
   else if (k === 'g') sbGlue(p); else if (k === 'u') knock(p); else if (k === 'j') sbFit(p); else if (k === 'n') copyParts(p);
   else if (k === 'x') { for (const q of ps) q.float = false; settleAll(); thunk(); }
@@ -170,8 +171,12 @@ function viewTo(az, pol) {                                   // look from one si
 }
 function viewGrab(e) {                                       // is this press of the left button for the view? Yes with Alt held, and yes on empty space when no tool is in the middle of something
   if (e.altKey) { orbit = e.shiftKey ? 'pan' : true; viewPivot(true); return true; }
-  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.nailing || SB.chop || SB.fret || sbPick()) return false;
-  VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true;
+  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
+  if (!pk) { VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true; }
+  const p = pk.object.userData.p; if (SB.tool !== 'hand' || loose(p) || SB.hold === p.grp) return false;
+  // a joined piece is picked up with a double-click. One press on it only selects the part under the pointer, and a drag from it turns the view about that spot
+  const now = performance.now(), twice = SB.clickG === p.grp && now - SB.clickT < 450; SB.clickG = p.grp; SB.clickT = now; if (twice) { SB.hold = p.grp; return false; }
+  VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey, part: p, at: pk.point.clone() }; return true;
 }
 function viewWheel(e) {                                      // scrolling zooms toward the pointer, and so does a pinch. Only if it is asked for do two fingers on a trackpad turn the view instead, and slide it with Shift
   const now = performance.now(), wd = e.wheelDeltaY, wheel = e.deltaMode !== 0 || (e.deltaX === 0 && !!wd && Math.abs(wd) % 120 === 0);

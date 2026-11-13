@@ -205,5 +205,5 @@ function copyParts(p) {                                      // another of the s
   const ps = groupOf(p), b = gbox(ps).clone(), dz = b.max.z - b.min.z + 3, toZ = b.max.z + dz < 44 ? dz : b.min.z - dz > -44 ? -dz : 0, toX = toZ ? 0 : b.max.x - b.min.x + 3, made = [];
   for (const q of ps) { const r = partFrom(partState(q), []); if (r) made.push(r); } if (!made.length) return;
   const g = made[0].id; for (const r of made) { r.grp = g; r.float = false; } moveGroup(made, toX, toZ || toX ? 0 : b.max.y - b.min.y + 2, toZ); if (hits(made)) { let up = 0; while (hits(made) && up < 200) { moveGroup(made, 0, 2, 0); up += 2; } } fall(made);
-  SB.sel = made[0]; thunk(); toast(made.length > 1 ? 'Made again: ' + made.length + ' parts.' : 'Made again.'); sbRefresh();
+  SB.sel = made[0]; SB.hold = made[0].grp; thunk(); toast(made.length > 1 ? 'Made again: ' + made.length + ' parts.' : 'Made again.'); sbRefresh();
 }

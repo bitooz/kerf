@@ -9,7 +9,7 @@ function sbUpdate(dt) {
   if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
   for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible);
   let posed = false;
-  if (k === 'hand') { if (p) text = describe(p); else if (SB.drag) text = describe(SB.drag.p); }
+  if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
   else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolTo(m, pt.x, pt.y + 0.3, pt.z, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
   else if (k === 'caliper') { if (p) text = calText(p, pk); }
@@ -69,7 +69,7 @@ function sbUpdate(dt) {
   measLine.visible = !!(a && b); tag.hidden = !label;
   if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera); tag.textContent = label; tag.style.left = (v.x + 1) / 2 * window.innerWidth + 'px'; tag.style.top = (1 - v.y) / 2 * window.innerHeight + 'px'; if (v.z > 1) tag.hidden = true; } }
-  drawBall(); const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(gbox(groupOf(sel)));
+  drawBall(); const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(SB.hold === sel.grp || loose(sel) ? gbox(groupOf(sel)) : sel.box);
   return text;
 }
 

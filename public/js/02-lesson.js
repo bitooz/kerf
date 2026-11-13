@@ -40,7 +40,7 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => {
   setMouse(e); const dx = e.clientX - mouse.lx, dy = e.clientY - mouse.ly, now = performance.now(), dtm = Math.max(4, now - mouse.lt);
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = now;
-  if (VW.pend) { if (Math.hypot(e.clientX - VW.pend.x, e.clientY - VW.pend.y) < 5) return; orbit = VW.pend.shift ? 'pan' : true; VW.pend = null; viewPivot(false); }      // a drag that began on empty space turns the view
+  if (VW.pend) { if (Math.hypot(e.clientX - VW.pend.x, e.clientY - VW.pend.y) < 5) return; orbit = VW.pend.shift ? 'pan' : true; if (VW.pend.at) VW.piv.copy(VW.pend.at); else viewPivot(false); VW.pend = null; }      // a drag that began on empty space turns the view
   if (orbit === 'pan') { camPan(dx, dy); cam.fast = 0.4; return; }
   if (orbit === 'zoom') { sbWheel(dy * 4); return; }
   if (orbit && SB.on) { orbitBy(-dx * 0.006, -dy * 0.005); return; }
@@ -48,7 +48,7 @@ canvas.addEventListener('pointermove', e => {
   if (Math.abs(dx) + Math.abs(dy) > 2) S.fine = SB.fine = null;
   onMove(dx, dy, dtm);
 });
-const release = () => { orbit = null; if (VW.pend) { VW.pend = null; S.down = true; onDown(); }      /* a click on empty space, not a drag: the tool gets it after all */
+const release = () => { orbit = null; if (VW.pend) { const pd = VW.pend; VW.pend = null; if (!pd.part) { S.down = true; onDown(); } else if (!pd.part.gone) { SB.sel = pd.part; SB.hold = 0; } }      /* a click, not a drag: on empty space the tool gets it after all, on a joined piece it selects the one part */
   if (S.down) { S.down = false; onUp(); } };
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('wheel', e => {
