@@ -174,6 +174,7 @@ body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
 .planc img,.planc .ph,.cat img,#tools img{background:none}
 .planc .ph{color:var(--paper)}
 #report th{color:rgba(239,231,211,.66);border-bottom-color:rgba(239,231,211,.4)}#report td{border-bottom-color:rgba(239,231,211,.18)}
+#svstat{min-height:14px;padding:0 2px;font-family:var(--mono);font-size:10.5px;line-height:1.3;color:rgba(239,231,211,.78);text-shadow:0 1px 4px #000}
 #save{display:flex;padding:14px}
 #save .rack{grid-template-columns:minmax(300px,400px) 1fr}
 #savel{display:flex;flex-direction:column;gap:8px}
@@ -232,6 +233,7 @@ body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
   <button id="bFit" type="button">Whole bench (H)</button>
   <button id="bSave" type="button">Keep, share, export</button>
   <button id="bClear" type="button">Clear the bench</button>
+  <span id="svstat" role="status"></span>
 </div>
 
 <div id="bar" hidden><div id="step"></div><div id="say"></div><div id="toast"></div></div>
@@ -295,7 +297,7 @@ body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
 <section class="sheet" id="save" hidden>
   <div class="card wide pop">
     <h3>Keep, share, export</h3>
-    <p>The bench keeps itself on this device as you work, and is here when you come back. Everything below takes the whole bench: parts, cuts, holes, finishes, glue, paint and carving.</p>
+    <p>The bench saves itself on this device a moment after every change, and opens again when you come back. Everything below takes the whole bench: parts, cuts, holes, finishes, glue, paint and carving.</p>
     <div class="rack">
       <div id="savel">
         <h4>On this device</h4>
@@ -1716,9 +1718,9 @@ function showGallery() {
 }
 function goShop() { try { window.location.hash = 'workshop'; window.location.reload(); } catch (e) {} }
 $('toShop').addEventListener('click', showGallery);
-$('toLesson').addEventListener('click', () => { if (!SB.on) { $('gallery').hidden = true; $('start').hidden = false; return; } try { window.location.hash = ''; window.location.reload(); } catch (e) {} });
+$('toLesson').addEventListener('click', () => { if (!SB.on) { $('gallery').hidden = true; $('start').hidden = false; return; } try { window.location.hash = 'lesson'; window.location.reload(); } catch (e) {} });
 $('gClose').addEventListener('click', () => { $('gallery').hidden = true; canvas.focus(); });
-$('retry').addEventListener('click', () => { try { window.location.hash = ''; window.location.reload(); } catch (e) {} });
+$('retry').addEventListener('click', () => { try { window.location.hash = 'lesson'; window.location.reload(); } catch (e) {} });
 window.addEventListener('keyup', e => { SB.held[e.key.toLowerCase()] = false; });
 window.addEventListener('blur', () => { SB.held = {}; });
 
@@ -1777,16 +1779,18 @@ function idb() { return IO.dbp || (IO.dbp = new Promise((res, rej) => { try { co
 const dbx = (mode, f) => idb().then(db => new Promise((res, rej) => { const t = db.transaction('benches', mode), q = f(t.objectStore('benches')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
 const dbPut = rec => dbx('readwrite', s => s.put(rec)), dbGet = id => dbx('readonly', s => s.get(id)), dbDel = id => dbx('readwrite', s => s.delete(id)), dbAll = () => dbx('readonly', s => s.getAll());
 const keep = (id, name, extra) => dbPut(Object.assign({ id, name, time: Date.now(), n: SB.pieces.length, thumb: benchThumb(), state: benchState() }, extra));
+async function aside(name) { const old = await dbGet('auto'); if (!old || !old.n) return; await dbDel('auto'); old.id = 'k' + old.time; old.name = name; old.kept = 1; await dbPut(old); const ks = (await dbAll()).filter(r => r.kept).sort((a, b) => b.time - a.time); for (const r of ks.slice(5)) await dbDel(r.id); }
 async function autoSave() {                                  // runs by itself. The bench someone left last time is set aside, not written over, the first time a new one changes
   if (!SB.on || IO.busy || SB.cut || SB.drag || SB.stroke || SB.drill || S.down) return; const sig = benchSig(); if (sig === IO.sig) return;
   IO.busy = true; try {
-    if (IO.prev) { const old = await dbGet('auto'); if (old && old.n) { old.id = 'k' + old.time; old.name = 'Earlier bench'; old.kept = 1; await dbPut(old); const ks = (await dbAll()).filter(r => r.kept).sort((a, b) => b.time - a.time); for (const r of ks.slice(5)) await dbDel(r.id); } IO.prev = null; }
-    if (SB.pieces.length) await keep('auto', 'Last bench'); else await dbDel('auto'); IO.sig = sig;
-  } catch (e) {} IO.busy = false;
+    if (IO.prev) { await aside('Earlier bench'); IO.prev = null; }
+    if (SB.pieces.length) { await keep('auto', 'Last bench'); stat('Autosaved ' + clock(Date.now())); } else { await aside('Cleared bench'); stat(''); } IO.sig = sig;   // a cleared bench is set aside too, in case the clearing was a mistake
+  } catch (e) { stat('Not saved: this browser will not store it'); } IO.busy = false;
 }
 setInterval(autoSave, 2500); window.addEventListener('pagehide', () => { autoSave(); });
+const clock = t => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }), stat = t => { $('svstat').textContent = t; };
 const when = t => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), nParts = n => n + (n === 1 ? ' part' : ' parts');
-async function openRecord(id) { try { const r = await dbGet(id); if (!r) return; if (id === 'auto') IO.prev = null; await loadBench(r.state); $('save').hidden = true; $('gallery').hidden = true; canvas.focus(); } catch (e) { say('That bench could not be opened.'); } }
+async function openRecord(id) { try { const r = await dbGet(id); if (!r) return; if (id === 'auto') { IO.prev = null; stat('Autosaved ' + when(r.time)); } await loadBench(r.state); $('save').hidden = true; $('gallery').hidden = true; canvas.focus(); } catch (e) { say('That bench could not be opened.'); } }
 function say(t) { $('svsay').textContent = t; }
 async function fillSaves() {
   const box = $('savelist'); let all = []; try { all = (await dbAll()).filter(r => r.n).sort((a, b) => (b.id === 'auto') - (a.id === 'auto') || b.time - a.time); } catch (e) { box.textContent = ''; box.appendChild(mk('p', 'fine', 'This browser will not keep benches on the device. A project file still works.')); return; }
@@ -1826,8 +1830,10 @@ $('exglb').addEventListener('click', () => need() && job('Building the GLB…', 
 $('exobj').addEventListener('click', () => need() && job('Building the OBJ…', async () => { const b = await makeObj(); download(fileStem() + '-obj.zip', b, 'application/zip'); say('Saved ' + fileStem() + '-obj.zip (' + mb(b.length) + '): the OBJ, its MTL and the pictures, in metres. Unzip it and keep the files together.'); }));
 $('exfbx').addEventListener('click', () => need() && job('Building the FBX…', async () => { const b = await makeFbx(); download(fileStem() + '.fbx', b, 'application/octet-stream'); say('Saved ' + fileStem() + '.fbx (' + mb(b.length) + '). One file with its pictures inside, in centimetres.'); }));
 (async () => {                                               // a link that carries a bench, or the bench left here last time
-  try { const r = await dbGet('auto'); IO.prev = r && r.n ? { n: r.n, time: r.time } : null; } catch (e) {}
-  const m = /^#s=([a-z0-9]{6,16})$/.exec(window.location.hash); if (!m) return; toast('Opening the bench from the link…');
+  let last = null; try { last = await dbGet('auto'); IO.prev = last && last.n ? { n: last.n, time: last.time } : null; } catch (e) {}
+  const m = /^#s=([a-z0-9]{6,16})$/.exec(window.location.hash);
+  if (!m) { if (IO.prev && window.location.hash !== '#lesson') try { await loadBench(last.state); IO.prev = null; stat('Autosaved ' + when(last.time)); toast('Your bench, as you left it.'); } catch (e) {} return; }   // coming back: straight to the bench
+  toast('Opening the bench from the link…');
   try { const r = await fetch(IO.api + '/' + m[1]); if (!r.ok) throw 0; await loadBench(await unpack(await r.arrayBuffer())); toast('This is your own copy. Change what you like.'); } catch (e) { toast('That link has no bench behind it any more.'); showGallery(); }
 })();
 

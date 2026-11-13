@@ -31,7 +31,7 @@ It has so far been put online through the Cloudflare API, with a minified copy o
 
 | | |
 |---|---|
-| On this device | The bench saves itself in the browser (IndexedDB) a few seconds after each change, and the plans screen offers to carry on with it. Named copies can be kept beside it. A bench left from an earlier visit is set aside, not written over, when a new one is started; the five most recent of those are kept |
+| On this device | The bench saves itself in the browser (IndexedDB) a few seconds after each change; a line under the buttons says when. Coming back to the page opens that bench straight away (`#lesson` in the address goes to the stool lesson instead). Named copies can be kept beside it. A bench that is cleared, or left from an earlier visit when a new one is started, is set aside rather than lost; the five most recent of those are kept |
 | A link | `POST /api/share` stores the bench and returns an eight-letter id; the link is `measure-twice.filo.im/#s=<id>`. Whoever opens it gets their own copy. The stored bench never changes |
 | A project file | `<name>.bench`, the same data as a link, gzipped JSON. No size limit, works offline |
 | GLB | One file, metres. Each part is a node with its own position and rotation. Passes the Khronos glTF validator with no errors or warnings |
