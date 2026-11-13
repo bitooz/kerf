@@ -1,4 +1,4 @@
-// Measure Twice · Saving a bench: on the device, online, in a file, behind a link.
+// Kerf · Saving a bench: on the device, online, in a file, behind a link.
 'use strict';
 /* ---------- keeping a bench: on this device, in a file, behind a link. And taking it out as a 3D model */
 const IO = { sig: '', prev: null, busy: false, dbp: null, max: 2 * 1024 * 1024, api: '/api/share', ls: 0, lt: 0,
@@ -75,7 +75,7 @@ function benchThumb() {
 }
 
 /* ---- on this device: the browser's own database, one record per bench. 'auto' is the bench as it was last left */
-function idb() { return IO.dbp || (IO.dbp = new Promise((res, rej) => { try { const q = indexedDB.open('measure-twice', 1); q.onupgradeneeded = () => q.result.createObjectStore('benches', { keyPath: 'id' }); q.onsuccess = () => { const db = q.result; db.onclose = db.onversionchange = () => { try { db.close(); } catch (e) {} IO.dbp = null; }; res(db); }; q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); }   // a browser may throw its database away under us: the next save opens a new one
+function idb() { return IO.dbp || (IO.dbp = new Promise((res, rej) => { try { const q = indexedDB.open('measure-twice', 1);   /* the game's first name. It stays, or every bench kept under it would be lost */ q.onupgradeneeded = () => q.result.createObjectStore('benches', { keyPath: 'id' }); q.onsuccess = () => { const db = q.result; db.onclose = db.onversionchange = () => { try { db.close(); } catch (e) {} IO.dbp = null; }; res(db); }; q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); }   // a browser may throw its database away under us: the next save opens a new one
 const dbx = (mode, f) => idb().then(db => new Promise((res, rej) => { const t = db.transaction('benches', mode), q = f(t.objectStore('benches')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
 const dbPut = rec => dbx('readwrite', s => s.put(rec)), dbGet = id => dbx('readonly', s => s.get(id)), dbDel = id => dbx('readwrite', s => s.delete(id)), dbAll = () => dbx('readonly', s => s.getAll());
 const keep = (id, name, extra) => dbPut(Object.assign({ id, name, time: Date.now(), n: SB.pieces.length, thumb: benchThumb(), state: benchState() }, extra));

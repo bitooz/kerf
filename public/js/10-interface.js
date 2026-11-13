@@ -1,4 +1,4 @@
-// Measure Twice · Toolbar, tool chest, timber rack, gallery.
+// Kerf · Toolbar, tool chest, timber rack, gallery.
 'use strict';
 /* ---------- workshop interface */
 function renderOpts() {

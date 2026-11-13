@@ -1,4 +1,4 @@
-// Measure Twice · The room, the light, the timber, the tools of the lesson, sound, the camera.
+// Kerf · The room, the light, the timber, the tools of the lesson, sound, the camera.
 'use strict';
 const $ = id => document.getElementById(id);
 if (!window.THREE) { $('err').hidden = false; $('start').hidden = true; throw new Error('three.js did not load'); }

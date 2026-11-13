@@ -1,4 +1,4 @@
-// Measure Twice · The stool lesson, step by step.
+// Kerf · The stool lesson, step by step.
 'use strict';
 /* ------------------------------------------------------------ game state */
 const S = { mode: 'start', sp: null, work: null, target: null, mark: null, fine: null, legs: [], seat: null, marks: [null, null, null, null], holes: [null, null, null, null],

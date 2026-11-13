@@ -1,4 +1,4 @@
-// Measure Twice · Finished examples.
+// Kerf · Finished examples.
 'use strict';
 /* ---------- examples: finished work to look at, take apart and learn from. Every shape in them is a cut one of the tools makes: a chisel's recess, a fret saw's outline, a drilled hole */
 const rc = (ax, a0, a1, u0, v0, u1, v1) => ({ ax, a0, a1, pts: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] });

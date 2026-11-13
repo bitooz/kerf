@@ -1,4 +1,4 @@
-// Measure Twice · The workshop: its timber, its tools and what each one does.
+// Kerf · The workshop: its timber, its tools and what each one does.
 'use strict';
 /* ============================================================ the workshop: timber, a tool chest, plans */
 const STOCK = [
