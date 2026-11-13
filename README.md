@@ -45,7 +45,7 @@ npm install
 npm run deploy     # builds dist/index.html, then the same Worker, from this folder, at measure-twice.filo.im
 ```
 
-It has so far been put online through the Cloudflare API, with a minified copy of the page, because the sessions that built it had no wrangler login. Put online that way, the page to send is now `dist/index.html`. The version with the split files, the joinery tools and the examples has not been put online yet.
+Earlier versions were put online through the Cloudflare API, with a minified copy of the page, because the sessions that built them had no wrangler login. Since 13 November 2026 it goes online with `npx wrangler deploy` from this folder, which sends `dist/index.html` as it is built, not minified.
 
 ## Keeping, sharing, exporting
 

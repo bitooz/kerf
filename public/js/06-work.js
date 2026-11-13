@@ -165,8 +165,8 @@ function orbitBy(daz, dpol, glide) {                         // the camera and t
   VW.q0.setFromEuler(VW.e.set(pol0, az0, 0)).invert(); VW.q1.setFromEuler(VW.e.set(pol1, az1, 0)).multiply(VW.q0);
   cam.pan.copy(VA.copy(cam.t).add(cam.pan).sub(VW.piv).applyQuaternion(VW.q1).add(VW.piv)).sub(cam.t); cam.uaz = az1 - cam.az; cam.upol = pol1 - cam.pol; cam.fast = glide ? 0 : 0.4;
 }
-function viewTo(az, pol) {                                   // look from one side, going the short way round
-  viewPivot(false); const az0 = cam.az + cam.uaz; let d = (az == null ? 0 : az - az0) % 6.283185307; if (d > Math.PI) d -= 6.283185307; if (d < -Math.PI) d += 6.283185307; orbitBy(d, pol - clamp(cam.pol + cam.upol, 0.03, 1.56), true);
+function viewTo(az, pol) {                                   // look from one side, going the short way round, with the piece in the middle of the view
+  viewPivot(false); cam.pan.copy(VW.piv).sub(cam.t); const az0 = cam.az + cam.uaz; let d = (az == null ? 0 : az - az0) % 6.283185307; if (d > Math.PI) d -= 6.283185307; if (d < -Math.PI) d += 6.283185307; orbitBy(d, pol - clamp(cam.pol + cam.upol, 0.03, 1.56), true);
 }
 function viewGrab(e) {                                       // is this press of the left button for the view? Yes with Alt held, and yes on empty space when no tool is in the middle of something
   if (e.altKey) { orbit = e.shiftKey ? 'pan' : true; viewPivot(true); return true; }
