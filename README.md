@@ -37,7 +37,7 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 
 https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev).
 
-One Worker, `src/worker.js`. It returns `dist/index.html`, which is built into it as text, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
+One Worker, `src/worker.js`. It returns `dist/index.html`, which is built into it as text, with a card written into its head for wherever the link is posted, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
 
 ```sh
 cd measure-twice
@@ -55,7 +55,8 @@ Earlier versions were put online through the Cloudflare API, with a minified cop
 |---|---|
 | On this device | The bench saves itself in the browser (IndexedDB) a few seconds after each change; a line under the buttons says when. Coming back to the page opens that bench straight away (`#lesson` in the address goes to the stool lesson instead). Named copies can be kept beside it. A bench that is cleared, or left from an earlier visit when a new one is started, is set aside rather than lost; the five most recent of those are kept |
 | Online, by itself | While a bench is being worked on, the page also sends it to `PUT /api/bench`, at most once every 45 seconds and only when something changed (every 10 seconds if the device is refusing to store it). The line under the buttons then reads `Autosaved 16:45 · online 16:45`. If the browser has lost its own copy when the page is opened again, or could not write the last one, the online copy is opened instead. Clearing the bench, or deleting “The bench as you left it”, deletes the online copy too. There is no account: the browser makes a random key once, keeps it in local storage and sends it with each request; the Worker files the backup under the key's hash. A browser whose site data is wiped completely loses the key, and with it the way back to that backup |
-| A link | `POST /api/share` stores the bench and returns an eight-letter id; the link is `measure-twice.filo.im/#s=<id>`. Whoever opens it gets their own copy. The stored bench never changes |
+| A link | `POST /api/share` stores the bench and returns an eight-letter id; the link is `measure-twice.filo.im/s/<id>`. Whoever opens it gets their own copy. The stored bench never changes. Links of the older form, `/#s=<id>`, still open |
+| The card a link shows where it is posted | With the bench the game sends a picture of it, 1200 by 630, taken from the view at the moment the link is made, with the name typed in the box above it and the number of parts. The Worker writes these into the head of the page at `/s/<id>` as Open Graph and Twitter card tags, and serves the picture at `/api/share/<id>/image.jpg`. A link to the game itself carries `public/preview.jpg`. The tags were read back from a local copy of the Worker as a crawler reads them; how a card looks on any one site has not been seen |
 | A project file | `<name>.bench`, the same data as a link, gzipped JSON. No size limit, works offline |
 | GLB | One file, metres. Each part is a node with its own position and rotation. Mortises, tenons, pierced openings and drilled holes are real shapes in the mesh, and nails go out with the part they were driven into. A bench of plain boards passed the Khronos glTF validator with no errors or warnings; a bench with joints has not been put through it |
 | OBJ | A zip of `bench.obj`, `bench.mtl` and the pictures, metres, parts already in place |
@@ -65,7 +66,7 @@ All three formats were imported into Blender 5.3 and gave the same parts, triang
 
 Limits on backups, set at the top of `src/worker.js` and in `wrangler.jsonc`: 6 MB a bench, 6 uploads a minute from one address (Workers rate limiting), 20,000 uploads a day for everybody together, one object per browser written over each time. The bucket, `measure-twice-saves`, should carry a lifecycle rule that deletes objects 180 days after they were last written. R2's free allowance is 10 GB and a million writes a month across the whole account; the daily count costs one KV write for every twenty uploads.
 
-Limits on links, set at the top of `src/worker.js`: 2 MB a bench, 100 new links a day and 40 MB a day for everybody together, and a link works for a year. On Cloudflare's free plan KV allows 1,000 writes a day and 1 GB across the whole account; each new link is two writes.
+Limits on links, set at the top of `src/worker.js`: 2 MB a bench and 400 KB its picture, 100 new links a day and 40 MB a day for everybody together, and a link works for a year. On Cloudflare's free plan KV allows 1,000 writes a day and 1 GB across the whole account; each new link is three writes.
 
 ## Controls in the lesson
 

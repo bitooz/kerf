@@ -12,7 +12,7 @@
   "preview_urls": false,
   // At a domain of our own, like the other games (filo.im has Cloudflare's encrypted ClientHello off).
   "routes": [{ "pattern": "measure-twice.filo.im", "custom_domain": true }],
-  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }, { "type": "Data", "globs": ["**/*.jpg"], "fallthrough": true }],
   // Shared benches: one value per link, at most 2 MB each. The limits are at the top of src/worker.js.
   "kv_namespaces": [{ "binding": "BENCHES", "id": "f708fb5a068d4658a9bc67b9b6dac858" }],
   // Backups: one object per browser, written over each time, at most 2 MB. The bucket has a rule that drops a backup nobody has touched for 180 days.

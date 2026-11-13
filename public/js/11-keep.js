@@ -62,6 +62,13 @@ function partFrom(o, jobs) {                                 // one part, from w
 }
 async function pack(obj) { const raw = new TextEncoder().encode(JSON.stringify(obj)); if (!window.CompressionStream) return raw; return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); }
 async function unpack(buf) { let b = new Uint8Array(buf); if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return JSON.parse(new TextDecoder().decode(b)); }
+function sharePicture() {                                    // the bench as it is being looked at, 1200 by 630, for the card that shows where a link is posted. Nothing but the room and the work is in it
+  return new Promise(res => { try {
+    const hide = [selBox, measLine, outLine, doneLine, ghostLine, kerfPrev, ringPrev].concat(Object.values(tools)).filter(o => o.visible); for (const o of hide) o.visible = false; renderer.render(scene, camera); for (const o of hide) o.visible = true;
+    const src = renderer.domElement, c = document.createElement('canvas'); c.width = 1200; c.height = 630; const k = Math.max(1200 / src.width, 630 / src.height), w = 1200 / k, h = 630 / k;
+    c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 1200, 630); c.toBlob(b => res(b && b.size <= 400 * 1024 ? b : null), 'image/jpeg', 0.84);
+  } catch (e) { res(null); } });
+}
 function benchThumb() {
   try { renderer.render(scene, camera); const src = renderer.domElement, c = document.createElement('canvas'); c.width = 320; c.height = 200; const k = Math.max(320 / src.width, 200 / src.height), w = 320 / k, h = 200 / k;
     c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 320, 200); return c.toDataURL('image/jpeg', 0.78); } catch (e) { return ''; }
@@ -135,9 +142,10 @@ $('svopen').addEventListener('click', () => $('svpick').click());
 $('svpick').addEventListener('change', () => { const f = $('svpick').files[0]; $('svpick').value = ''; if (f) job('Opening…', async () => { if (f.size > 30 * 1048576) throw new Error('the file is too large'); let st; try { st = await unpack(await f.arrayBuffer()); } catch (e) { throw new Error('this is not a bench file'); } await loadBench(st); $('save').hidden = true; $('gallery').hidden = true; canvas.focus(); }); });
 $('svlink').addEventListener('click', () => need() && job('Making the link…', async () => {
   const b = await pack(benchState()); if (b.length > IO.max) throw new Error('this bench is ' + mb(b.length) + ', and a link carries up to ' + mb(IO.max) + '. It is the paint that weighs. A project file has no limit');
-  let r; try { r = await fetch(IO.api, { method: 'POST', body: b, headers: { 'content-type': 'application/octet-stream' } }); } catch (e) { r = null; }
+  const form = new FormData(), pic = await sharePicture(); form.append('bench', new Blob([b]), 'bench'); if (pic) form.append('image', pic, 'bench.jpg'); form.append('name', $('svname').value.trim()); form.append('n', String(SB.pieces.length));
+  let r; try { r = await fetch(IO.api, { method: 'POST', body: form }); } catch (e) { r = null; }
   if (!r || !r.ok) { let why = ''; try { why = (await r.json()).error || ''; } catch (e) {} throw new Error(why || 'links are made on the game’s own site, and this copy cannot reach it. A project file works anywhere'); }
-  const id = (await r.json()).id, u = $('svurl'); u.value = window.location.origin + window.location.pathname + '#s=' + id; u.hidden = $('svcopy').hidden = false; u.focus(); u.select(); say('Anyone with this link gets their own copy of the bench as it is now. Your bench is not changed by what they do.');
+  const id = (await r.json()).id, u = $('svurl'); u.value = window.location.origin + '/s/' + id; u.hidden = $('svcopy').hidden = false; u.focus(); u.select(); say('Anyone with this link gets their own copy of the bench as it is now. Your bench is not changed by what they do. Where the link is posted it shows a picture: the bench as you were looking at it just now' + ($('svname').value.trim() ? ', under the name in the box above.' : '. Type a name in the box above first, and the link carries it.'));
 }));
 $('svcopy').addEventListener('click', async () => { const u = $('svurl'); try { await navigator.clipboard.writeText(u.value); say('Copied.'); } catch (e) { u.focus(); u.select(); try { document.execCommand('copy'); say('Copied.'); } catch (e2) { say('Select the link and copy it.'); } } });
 $('exglb').addEventListener('click', () => need() && job('Building the GLB…', async () => { const b = await makeGlb(); download(fileStem() + '.glb', b, 'model/gltf-binary'); say('Saved ' + fileStem() + '.glb (' + mb(b.length) + '). One file, in metres. Opens in Blender, Windows 3D Viewer, Unity, Godot and on the web.'); }));
@@ -145,7 +153,7 @@ $('exobj').addEventListener('click', () => need() && job('Building the OBJ…', 
 $('exfbx').addEventListener('click', () => need() && job('Building the FBX…', async () => { const b = await makeFbx(); download(fileStem() + '.fbx', b, 'application/octet-stream'); say('Saved ' + fileStem() + '.fbx (' + mb(b.length) + '). One file with its pictures inside, in centimetres.'); }));
 (async () => {                                               // a link that carries a bench, or the bench left here last time
   let last = null; try { last = await dbGet('auto'); IO.prev = last && last.n ? { n: last.n, time: last.time } : null; } catch (e) {} flag(!!IO.prev);
-  const m = /^#s=([a-z0-9]{6,16})$/.exec(window.location.hash), ct = Number(read('mt-ct')) || 0, k = ckey(false);
+  const m = /^#s=([a-z0-9]{6,16})$/.exec(window.location.hash) || (!window.location.hash && /^\/s\/([a-z0-9]{6,16})$/.exec(window.location.pathname)), ct = Number(read('mt-ct')) || 0, k = ckey(false);
   if (!m) { if (window.location.hash !== '#lesson') { let got = false;   // coming back: straight to the bench
       if (k && ct && (!IO.prev || read('mt-ahead') === '1')) try {   // the device has lost its copy, or would not take the last one: the copy in the shop is the newer
         const r = await fetch(IO.cloud, { headers: { 'x-bench-key': k } }); if (r.status === 404) mark('mt-ct', 0);
