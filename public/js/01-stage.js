@@ -42,7 +42,7 @@ sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normal
 { const s = sun.shadow.camera; s.left = -180; s.right = 190; s.top = 130; s.bottom = -150; s.near = 60; s.far = 620; }
 scene.add(sun);
 const lamp = new THREE.PointLight(0xffc98a, 0.5, 460, 2); lamp.position.set(30, 120, 40); scene.add(lamp);
-{ const fill = new THREE.DirectionalLight(0xe8ecff, 0.45); fill.position.set(140, 130, -220); scene.add(fill); }     // a soft light from behind the bench, so that the back of a piece can be seen when the view goes round it
+{ const fill = new THREE.HemisphereLight(0xe8ecff, 0x000000, 0.34); fill.position.set(140, 130, -220); scene.add(fill); }     // a soft light from behind the bench, so that the back of a piece can be seen when the view goes round it. It is a sky light, which gives no shine: a lamp there put a glare on oiled wood
 
 /* ------------------------------------------------------------ textures drawn on canvas */
 function canvasTex(w, h, draw, repeat) {
