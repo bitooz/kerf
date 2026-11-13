@@ -35,7 +35,7 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 
 ## Online
 
-https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev).
+https://carpenter.bekr.uz and https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev). They are the same Worker and the same shared links. A browser keeps a player's own bench under the address it was made at, so a bench autosaved at one address does not appear at the other; that is why the older address stays.
 
 One Worker, `src/worker.js`. It returns `dist/index.html`, which is built into it as text, with a card written into its head for wherever the link is posted, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
 
