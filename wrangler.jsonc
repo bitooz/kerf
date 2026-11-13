@@ -1,10 +1,12 @@
 // Measure Twice on Cloudflare (free plan). `npm run deploy` puts it online.
-// The Worker serves public/index.html, which is built into it as text, keeps shared benches in KV behind /api/share,
+// The Worker serves dist/index.html, which build.mjs makes from the files in public/ and which is built into it as text, keeps shared benches in KV behind /api/share,
 // and backs up each browser's own bench in R2 behind /api/bench.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "measure-twice",
   "main": "src/worker.js",
+  // Puts the page together before every deploy.
+  "build": { "command": "node build.mjs", "watch_dir": "public" },
   "compatibility_date": "2026-10-15",
   "workers_dev": true,
   "preview_urls": false,

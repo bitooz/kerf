@@ -1,6 +1,6 @@
 // Measure Twice: the page itself, a small shelf where shared benches are kept so that a link can be short,
 // and a second shelf where each browser's own bench is backed up as it is worked on.
-import html from "../public/index.html";
+import html from "../dist/index.html";   // made by build.mjs from the files in public/
 
 const MAX = 2 * 1024 * 1024;           // bytes in one shared bench
 const LINKS_A_DAY = 100;               // new links a day, everybody together

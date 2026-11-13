@@ -1,0 +1,108 @@
+// Measure Twice · Toolbar, tool chest, timber rack, gallery.
+'use strict';
+/* ---------- workshop interface */
+function renderOpts() {
+  const o = $('opts'), t = tool(); o.textContent = '';
+  const stepper = text => { const a = mk('button', 'mini', '−'), b = mk('button', 'mini', '+'); a.type = b.type = 'button'; a.setAttribute('aria-label', 'Less'); b.setAttribute('aria-label', 'More'); a.onclick = () => { a.blur(); stepOpt(-1); }; b.onclick = () => { b.blur(); stepOpt(1); }; o.append(a, mk('span', 'val', text), b); };
+  if (t.kind === 'saw') { if (t.rip) { const b = mk('button', 'mini wide', SB.rip ? 'Along the grain (C)' : 'Across the grain (C)'); b.type = 'button'; b.onclick = () => { b.blur(); toggleRip(); }; o.appendChild(b); } if (!(SB.rip && t.rip)) stepper('Angle ' + SAW_ANGLES[SB.ang] + '°'); }
+  else if (t.kind === 'drill') stepper('Bit Ø' + dim(t.bits[bitI(t)]) + ' mm');
+  else if (t.kind === 'chisel') { const btn = (label, on, f) => { const b = mk('button', 'mini wide', label); b.type = 'button'; if (on) b.style.borderColor = 'var(--brass)'; b.onclick = () => { b.blur(); f(); renderOpts(); }; o.appendChild(b); };
+    btn(SB.dove ? 'Dovetail (C)' : 'Square (C)', SB.dove, () => { SB.dove = !SB.dove; }); if (!SB.dove) { btn('◁', false, () => { SB.lean = clamp(SB.lean - 1, 0, SAW_ANGLES.length - 1); }); o.appendChild(mk('span', 'val', 'Lean ' + SAW_ANGLES[SB.lean] + '°')); btn('▷', false, () => { SB.lean = clamp(SB.lean + 1, 0, SAW_ANGLES.length - 1); }); } stepper(SB.thru ? 'Right through' : 'Stop at ' + dim(SB.stop) + ' mm');
+    const th = SB.sel && !SB.sel.gone ? SB.sel.hy * 2 : 1.8; btn('⅓', false, () => { SB.thru = false; SB.stop = Math.max(0.1, Math.round(th / 3 * 20) / 20); }); btn('½', false, () => { SB.thru = false; SB.stop = Math.max(0.1, Math.round(th / 2 * 20) / 20); }); btn('Through', SB.thru, () => { SB.thru = !SB.thru; }); }
+  else if (t.kind === 'fret') { FSHAPES.forEach((s, i) => { const b = mk('button', 'mini wide', s[1]); b.type = 'button'; if (i === SB.fshape) b.style.borderColor = 'var(--brass)'; b.onclick = () => { b.blur(); if (!SB.fret) SB.fshape = i; renderOpts(); }; o.appendChild(b); });
+    const b = mk('button', 'mini wide', SB.offcut ? 'Keep what falls out' : 'Scrap what falls out'); b.type = 'button'; b.onclick = () => { b.blur(); SB.offcut = !SB.offcut; renderOpts(); }; o.appendChild(b); }
+  else if (t.kind === 'nail') stepper('Length ' + dim(t.lens[lenI(t)]) + ' mm');
+  else if (t.gauge) stepper('Gauge ' + dim(SB.gauge) + ' mm');
+  else if (t.sizes) {
+    if (t.kind === 'letters') { const inp = mk('input', 'words'); inp.type = 'text'; inp.maxLength = 60; inp.value = SB.text; inp.setAttribute('aria-label', 'Words to cut in'); inp.oninput = () => { SB.text = inp.value; }; o.appendChild(inp); }
+    stepper((t.kind === 'letters' ? 'Height ' : t.kind === 'rasp' ? 'Takes ' : 'Width ') + dim(t.sizes[sizeI(t)]) + ' mm');
+    if (t.kind === 'paint') { for (const c of ARTCOLS) { const b = mk('button', 'sw' + (c === SB.col ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-label', 'Colour ' + c); b.style.background = c; b.onclick = () => { SB.col = c; renderOpts(); }; o.appendChild(b); }
+      const pick = mk('input', 'mix'); pick.type = 'color'; pick.value = SB.col; pick.title = 'Mix your own colour'; pick.setAttribute('aria-label', 'Mix your own colour'); pick.oninput = () => { SB.col = pick.value; for (const b of o.querySelectorAll('.sw')) b.classList.remove('on'); }; o.appendChild(pick); }
+  }
+  else if (t.kind === 'brush') { const fb = mk('button', 'mini wide', SB.face ? 'One face (C)' : 'Whole part (C)'); fb.type = 'button'; fb.onclick = () => { SB.face = !SB.face; renderOpts(); }; o.appendChild(fb); for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); } }
+  o.hidden = !o.childElementCount;
+}
+function toggleRip() { const t = tool(); if (t.rip && !SB.cut) { SB.rip = !SB.rip; SB.fine = null; renderOpts(); } }
+function stepOpt(d, big) {
+  const t = tool(); if (t.kind === 'chisel') { SB.thru = false; SB.stop = clamp(Math.round((SB.stop + d * (big ? 0.5 : 0.1)) * 20) / 20, 0.1, 30); } else if (t.kind === 'nail') SB.nlen[t.id] = clamp(lenI(t) + d, 0, t.lens.length - 1); else if (t.kind === 'saw' && !SB.cut) SB.ang = clamp(SB.ang + d, 0, SAW_ANGLES.length - 1); else if (t.kind === 'drill') SB.bit[t.id] = clamp(bitI(t) + d, 0, t.bits.length - 1); else if (t.gauge) SB.gauge = clamp(SB.gauge + d * 0.5, 0.5, 15); else if (t.sizes) SB.size[t.id] = clamp(sizeI(t) + d, 0, t.sizes.length - 1);
+  renderOpts();
+}
+function setTool(id) {
+  if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
+  for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === t.slot); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && im.dataset.t !== cur.id) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }
+  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely at a part'); renderOpts(); meter(null);
+}
+function selectSlot(s) { if (s === 'hand') return setTool('hand'); const t = tool(); if (t.slot !== s) return setTool(SB.slot[s]); const list = TOOLS.filter(x => x.slot === s); setTool(list[(list.indexOf(t) + 1) % list.length].id); }
+function fillChest(slot) {                                   // the tool chest shows one kind of tool at a time, chosen on the left
+  SB.cat = slot; const box = $('chestb'), list = TOOLS.filter(t => t.slot === slot); box.textContent = '';
+  for (const b of $('chestcats').children) { const cur = TB[SB.slot[b.dataset.s]]; b.classList.toggle('on', b.dataset.s === slot); if (SB.timg[cur.id]) b.querySelector('img').src = SB.timg[cur.id]; }
+  const grid = mk('div', 'tight');
+  for (const t of list) { const b = mk('button', 'planc toolc' + (SB.slot[slot] === t.id ? ' on' : '')); b.type = 'button'; b.dataset.t = t.id; if (SB.timg[t.id]) { const im = new Image(); im.src = SB.timg[t.id]; im.alt = ''; b.appendChild(im); }
+    const nm = mk('b', '', t.name); if (t.native) nm.appendChild(mk('i', '', t.native)); b.appendChild(nm); if (t.from) b.appendChild(mk('em', '', t.from)); b.appendChild(mk('span', '', t.card));
+    b.addEventListener('click', () => { $('chest').hidden = true; setTool(t.id); canvas.focus(); }); grid.appendChild(b); }
+  box.appendChild(grid);
+}
+function chestKey(k) { const i = SLOTKEYS.indexOf(k); if (k.length === 1 && i >= 1) fillChest(SLOTS[i][0]); }
+function openChest() { if (SB.cut) return; const t = tool(); fillChest(t.slot !== 'hand' ? t.slot : SB.cat || 'measure'); $('chest').hidden = false; }
+function woodThumbs(sp) {                                    // a short length of every size, in one species
+  const out = {}, s = snapper(); if (!s) return out; const m = spMats(sp);
+  for (const st of STOCK) { const box = st.kind === 'box', g = timberGeo(st, clamp(4 * (box ? st.w : st.r * 2), 6, 50), 0, 0, 0, [0, 0, 0, 0]); out[st.id] = s.shoot(new THREE.Mesh(g, box ? [m.end, m.end, m.long, m.long, m.long, m.long] : [m.long, m.end, m.end]), V3(0.85, 0.6, 1)); g.dispose(); }
+  s.done(); return out;
+}
+const WOODGROUPS = [['Boards and panels', s => s.kind === 'box' && s.w !== s.t], ['Square stock', s => s.kind === 'box' && s.w === s.t], ['Dowels', s => s.kind === 'round']];
+function fillTimber() {                                      // the timber rack, shown in the species that is selected
+  const sp = SB.sp, im = SB.wimg[sp] || (SB.wimg[sp] = woodThumbs(sp)), box = $('tstock'); box.textContent = '';
+  for (const b of $('tspecies').children) b.classList.toggle('on', b.dataset.sp === sp);
+  for (const [label, test] of WOODGROUPS) { const grp = mk('div', 'grp'); grp.appendChild(mk('h4', '', label)); const grid = mk('div', 'tight');
+    for (const st of STOCK) if (test(st)) { const b = mk('button', 'planc'); b.type = 'button'; if (im[st.id]) { const i = new Image(); i.src = im[st.id]; i.alt = ''; b.appendChild(i); } b.appendChild(mk('b', '', st.name));
+      b.addEventListener('click', e => { spawn(st, STOCK_LEN); thunk(); if (e.shiftKey) { toast(st.name + ' is on the bench.'); return; } $('timber').hidden = true; setTool('hand'); canvas.focus(); }); grid.appendChild(b); }
+    grp.appendChild(grid); box.appendChild(grp); }
+  const wi = $('bTimber').querySelector('img'); if (im.b15) wi.src = im.b15;
+}
+function openTimber() { if (!SB.cut) $('timber').hidden = false; }
+let shopBuilt = false, galleryBuilt = false, clearT = 0;
+function buildShop() {
+  shopBuilt = true; SB.timg = toolThumbs(); const bar = $('tools');
+  SLOTS.forEach(([slot, label], i) => { const b = mk('button'); b.type = 'button'; b.dataset.s = slot; b.title = label + ' (press ' + SLOTKEYS[i] + ' again for the next one)'; if (slot !== 'hand') { const im = new Image(); im.alt = ''; b.appendChild(im); } else b.appendChild(mk('i', 'palm', '☞'));
+    b.append(mk('span', '', label), mk('kbd', '', SLOTKEYS[i])); b.addEventListener('click', () => { b.blur(); selectSlot(slot); }); bar.appendChild(b); });
+  const cb = mk('button', 'chestb', 'Tool chest'); cb.type = 'button'; cb.appendChild(mk('kbd', '', 'Tab')); cb.addEventListener('click', () => { cb.blur(); openChest(); }); bar.appendChild(cb);
+  SLOTS.slice(1).forEach(([slot, label], i) => { const b = mk('button', 'wood cat'); b.type = 'button'; b.dataset.s = slot; const im = new Image(); im.alt = ''; b.append(im, mk('b', '', label), mk('kbd', '', SLOTKEYS[i + 1]));
+    b.addEventListener('click', () => fillChest(slot)); $('chestcats').appendChild(b); });
+  $('chestx').addEventListener('click', () => { $('chest').hidden = true; canvas.focus(); });
+  const wb = mk('button', 'chestb'); wb.type = 'button'; wb.id = 'bTimber'; wb.title = 'Pull a length of timber onto the bench'; const wi = new Image(); wi.alt = ''; wb.append(wi, mk('span', '', 'Timber'), mk('kbd', '', '0')); wb.addEventListener('click', () => { wb.blur(); openTimber(); }); bar.appendChild(wb);
+  for (const key in SPECIES) { const sp = SPECIES[key], b = mk('button', 'wood'); b.type = 'button'; b.dataset.sp = key; const sw = mk('i'); sw.style.background = 'repeating-linear-gradient(92deg, rgba(' + sp.dark + ',.0) 0 7px, rgba(' + sp.dark + ',.28) 7px 8px), ' + sp.base;
+    b.append(sw, mk('b', '', sp.name), mk('span', '', sp.note)); b.addEventListener('click', () => { SB.sp = key; fillTimber(); }); $('tspecies').appendChild(b); }
+  $('timberx').addEventListener('click', () => { $('timber').hidden = true; canvas.focus(); }); fillTimber();
+  $('bGallery').addEventListener('click', () => { $('bGallery').blur(); showGallery(); });
+  $('bGhost').addEventListener('click', () => { $('bGhost').blur(); toggleGhost(); });
+  $('bCheck').addEventListener('click', () => { $('bCheck').blur(); sbCheck(); });
+  $('bFit').addEventListener('click', () => { $('bFit').blur(); fitAll(); }); ballSetup();
+  $('bClear').addEventListener('click', () => { const b = $('bClear'); b.blur(); if (performance.now() - clearT < 3000) { while (SB.pieces.length) removePiece(SB.pieces[0]); SB.meas = null; b.textContent = 'Clear the bench'; clearT = 0; sbRefresh(); setTool(SB.tool); } else { clearT = performance.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear the bench'; }, 3000); } });
+}
+function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }); p.mesh.position.set(clamp(cam.t.x + cam.pan.x - 10, -55, 55), 170, clamp(cam.t.z + cam.pan.z + 16, -25, 27)); touch(p); fall([p]); SB.sel = p; sbRefresh(); if (SB.pieces.length === 1 && shopBuilt) setTool(SB.tool); return p; }
+function openWorkshop(id) {
+  if (!shopBuilt) buildShop();
+  if (!SB.on) {
+    SB.on = true; S.mode = 'shop'; pMat.color = C(SPECIES.pine.dust); try { initAudio(); } catch (e) {} document.body.classList.add('sb'); mat.visible = stop.visible = rule.visible = false;
+    camera.near = 0.5; camera.updateProjectionMatrix(); $('tutp').hidden = true; $('sbp').hidden = false; for (const k of ['plan', 'bar', 'foot', 'tools', 'topr']) $(k).hidden = false; camTo(0, 6, 2, 262, 0.93, 0.08);
+  }
+  $('start').hidden = true; $('gallery').hidden = true; canvas.focus();
+  SB.plan = PLANS.find(p => p.id === id) || null; $('plan').hidden = !SB.plan; document.body.classList.toggle('nop', !SB.plan); if (SB.plan) { $('sbname').textContent = SB.plan.name; $('sbnote').textContent = SB.plan.note; }
+  if (SB.ghost) { scene.remove(SB.ghost); SB.ghost = null; }
+  if (SB.plan) { SB.ghost = planGroup(SB.plan, ghostMat, true); SB.ghost.position.set(42, 0, -8); SB.ghost.visible = SB.ghostOn; scene.add(SB.ghost); SB.ghost.updateMatrixWorld(true); }
+  $('bCheck').hidden = $('bGhost').hidden = !SB.plan; $('bGhost').classList.toggle('on', SB.ghostOn); setTool('hand'); sbRefresh(); fitAll();
+}
+function showGallery() {
+  $('start').hidden = true; $('gallery').hidden = false; fillResume(); $('gClose').hidden = !SB.on; $('toLesson').textContent = SB.on ? 'Leave for the stool lesson' : 'Back to the lesson'; if (galleryBuilt) return; galleryBuilt = true; const th = thumbs(), box = $('plans');
+  const card = (id, name, sub, img) => { const b = mk('button', 'planc'); b.type = 'button'; if (img) { const i = new Image(); i.src = img; i.alt = ''; b.appendChild(i); } else b.appendChild(mk('div', 'ph', id ? '' : 'Anything')); b.append(mk('b', '', name), mk('span', '', sub)); b.addEventListener('click', () => openWorkshop(id)); box.appendChild(b); };
+  card(null, 'Free build', 'An empty bench, every tool');
+  for (const p of PLANS) card(p.id, p.name, p.parts.length + (p.parts.length > 1 ? ' parts · ' : ' part · ') + ['', 'easy', 'moderate', 'hard'][p.level], th[p.id]);
+  for (const x of EXAMPLES) { const b = mk('button', 'planc'); b.type = 'button'; b.append(mk('div', 'ph', 'Example'), mk('b', '', x.name), mk('span', '', x.sub.replace('Example · ', ''))); b.addEventListener('click', () => openExample(x.id)); box.appendChild(b); }
+}
+function goShop() { try { window.location.hash = 'workshop'; window.location.reload(); } catch (e) {} }
+$('toShop').addEventListener('click', showGallery);
+$('toLesson').addEventListener('click', () => { if (!SB.on) { $('gallery').hidden = true; $('start').hidden = false; return; } try { window.location.hash = 'lesson'; window.location.reload(); } catch (e) {} });
+$('gClose').addEventListener('click', () => { $('gallery').hidden = true; canvas.focus(); });
+$('retry').addEventListener('click', () => { try { window.location.hash = 'lesson'; window.location.reload(); } catch (e) {} });
+window.addEventListener('keyup', e => { SB.held[e.key.toLowerCase()] = false; });
+window.addEventListener('blur', () => { SB.held = {}; });

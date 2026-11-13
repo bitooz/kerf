@@ -4,6 +4,7 @@
   "description": "Measure Twice. A hand-tool woodworking bench for the desktop browser.",
   "private": true,
   "scripts": {
+    "build": "node build.mjs",
     "deploy": "wrangler deploy"
   },
   "engines": {

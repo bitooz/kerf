@@ -1,0 +1,142 @@
+// Measure Twice · What happens every frame, and the plans.
+'use strict';
+/* ---------- every frame */
+function sbUpdate(dt) {
+  let text = null, sawOn = false, drOn = false, rub = false; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = outLine.visible = doneLine.visible = false; SB.swing = Math.max(0, SB.swing - dt);
+  const kx = (SB.held.d ? 1 : 0) - (SB.held.a ? 1 : 0), kz = (SB.held.s ? 1 : 0) - (SB.held.w ? 1 : 0);
+  if (kx || kz) { const az = cam.caz, v = 150 * dt * cam.zoom; cam.pan.x += (kx * Math.cos(az) + kz * Math.sin(az)) * v; cam.pan.z += (kz * Math.cos(az) - kx * Math.sin(az)) * v; }
+  const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
+  if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
+  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible);
+  let posed = false;
+  if (k === 'hand') { if (p) text = describe(p); else if (SB.drag) text = describe(SB.drag.p); }
+  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolTo(m, pt.x, pt.y + 0.3, pt.z, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
+  else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
+  else if (k === 'caliper') { if (p) text = calText(p, pk); }
+  else if (k === 'rule') { if (p) text = 'Lay the rule here'; }
+  else if (k === 'mark') {
+    if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
+      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolTo(m, pk.point.x, pk.point.y + 0.02, pk.point.z, 0, 0.4, 0, 22); posed = true; text = mm2(z + p.hz) + ' mm | ' + mm2(p.hz - z) + ' mm from the edges'; } else text = 'Too narrow for that.'; }
+    else if (p) { const x = aimX(p, pk.point, 0); if (x != null) { showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolTo(m, pk.point.x, pk.point.y + 0.02, pk.point.z, 0, 0.4, 0, 22); posed = true; text = mm2(x + p.hx) + ' mm | ' + mm2(p.hx - x) + ' mm'; } }
+  } else if (k === 'saw') {
+    const c = SB.cut, rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180;
+    if (c) {
+      const q = c.p; sawPose(m, q, c.lx, c.a, c.rip, c.s, q.hy - c.depth, (c.rip ? c.at : 0) + c.z * 0.6, 60); posed = sawOn = true;
+      clipPlane.normal.copy(AXV[1]).multiplyScalar(c.s).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld(VA.set(c.rip ? 0 : c.lx, c.s * (q.hy - c.depth), c.rip ? c.lx : 0)));
+      meter('Stroke speed', S.spd > FAST ? (t.bind ? 'too fast' : 'fast') : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, t.bind ? 1 / 1.5 : 1, t.bind && S.spd > FAST);
+      aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
+    } else if (p) {
+      if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (rip && p.st.kind !== 'box') text = 'A dowel cannot be ripped.';
+      else { const x = rip ? aimZ(p, pk.point) : aimX(p, pk.point, a);
+        if (x == null) text = 'Too small to cut that way.'; else if (blocked(p, x, a, rip)) text = 'Something is lying in the way of the saw.';
+        else if (rip) { showPrev(kerfPrev, p, 0, 0, x, p.ext * 2 + 0.05, p.hy * 2 + 0.05, t.kerf); sawPose(m, p, x, 0, true, faceSign(p), p.hy + 1.2, clamp(SB.hl, -p.hx + 6, p.hx - 6), 22); posed = true; text = mm2(x + p.hz - t.kerf / 2) + ' mm | ' + mm2(p.hz - x - t.kerf / 2) + ' mm wide'; }
+        else { showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(m, p, x, a, false, faceSign(p), p.hy + 1.2, 0, 22); posed = true; text = mm2(x + p.hx - t.kerf / 2) + ' mm | ' + mm2(p.hx - x - t.kerf / 2) + ' mm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : ''); } }
+    }
+  } else if (k === 'drill') {
+    const d = SB.drill, u = tools[m].userData, r = t.bits[bitI(t)] / 2; u.bit.scale.set(r / u.r0, 1, r / u.r0);
+    if (d) {
+      const h = d.h, q = d.p; if (t.power) { drillBy(dt * 1.15 / SPECIES[q.sp].hard * clamp(1.9 / (h.d / 2), 1, 2.4)); drOn = true; aSet('drO', 'frequency', 88 + Math.random() * 6); aSet('drG', 'gain', 0.16); aSet('drNG', 'gain', 0.14); u.bit.rotation.y += dt * 45; }
+      else { rub = S.down; u.bit.rotation.y += S.sandSpd * dt * 0.02; }
+      drillPose(m, q, h.ax, h.sg, h.p, h.depth, 40); posed = true; meter('Depth', mm2(h.depth).replace(/\.\d+$/, '') + ' of ' + dim(d.thick) + ' mm', h.depth / d.thick, 0, 0, false);
+    } else {
+      meter(null); const g = pk ? drillTarget(pk, t) : null;
+      if (g && !g.bad) {
+        if (ringPrev.parent !== g.p.mesh) g.p.mesh.add(ringPrev); ringPrev.visible = true; ringPrev.scale.setScalar(g.r); const n = VB.copy(AXV[g.ax]).multiplyScalar(g.sg);
+        ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(m, g.p, g.ax, g.sg, g.l, -1.2, 24); posed = true;
+        const hh = [g.p.hx, g.p.hy, g.p.hz], nm = ['end', 'face', 'edge'];
+        text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => mm2(hh[i] - Math.abs(g.l[i])) + ' mm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2);
+      } else if (g) text = 'Drill into the end of a dowel, not its side.';
+    }
+  } else if (k === 'chisel' || k === 'fret' || k === 'rasp' || k === 'nail') { const r = (k === 'chisel' ? chiselFrame : k === 'fret' ? fretFrame : k === 'rasp' ? raspFrame : nailFrame)(dt, t, pk, p, m); text = r[0]; posed = r[1]; rub = !!r[2]; sawOn = !!r[3]; }
+  else if (k === 'sand') { if (p) { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; rub = S.down; } }
+  else if (k === 'plane') {
+    if (p) { const f = faceOf(pk);
+      if (!loose(p)) text = 'Knock it loose before planing it.'; else if (p.st.kind !== 'box') text = 'A dowel cannot be planed.'; else if (f.ax === 0) text = 'Plane along the grain, not across the end.';
+      else { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down; text = (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
+  } else if (k === 'shave') {
+    if (p) { const f = faceOf(pk); if (p.st.kind !== 'box') text = 'A dowel is round already.'; else if (f.ax === 0) text = 'Work along a corner, not across the end.';
+      else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
+  } else if (k === 'paint' || k === 'carve' || k === 'letters') {
+    if (p) { toolTo(m, pk.point.x, pk.point.y + 0.05, pk.point.z, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
+  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; toolTo(m, pk.point.x, pk.point.y + (k === 'mallet' ? 3 : 0.1), pk.point.z, 0, 0.4, 0, 24); posed = true; }
+  if (!posed && k !== 'hand') idle(m, k);
+  if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
+  aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
+  // the measurement that is being taken, or was taken last
+  const ms = SB.meas, tag = $('mtag'); let a = null, b = null, label = null;
+  if (ms && ms.ang) { if (!SB.pieces.includes(ms.a) || ms.b && !SB.pieces.includes(ms.b)) SB.meas = null; else if (ms.b) { a = ms.a.mesh.position; b = ms.b.mesh.position; label = deg(Math.acos(Math.min(1, Math.abs(axisOf(ms.a).dot(axisOf(ms.b)))))) + ' between them'; } }
+  else if (ms) { a = ms.a; b = ms.b || ms.live; if (ms.b) label = reading(ms.a.distanceTo(ms.b), ms.unit); }
+  measLine.visible = !!(a && b); tag.hidden = !label;
+  if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
+    if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera); tag.textContent = label; tag.style.left = (v.x + 1) / 2 * window.innerWidth + 'px'; tag.style.top = (1 - v.y) / 2 * window.innerHeight + 'px'; if (v.z > 1) tag.hidden = true; } }
+  drawBall(); const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(gbox(groupOf(sel)));
+  return text;
+}
+
+/* ---------- plans */
+const PL = (s, L, x, y, z, o, mit) => ({ s, L, pos: [x, y, z], o: o || 'xyz', mit });
+const four = f => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => f(a, b));
+const PLANS = [
+  { id: 'board', name: 'Cutting board', level: 1, note: 'One cut. Then sand it right down and oil it.', parts: [PL('slab', 40, 0, 1.6, 0)] },
+  { id: 'stool', name: 'Stool', level: 1, note: 'Four Ø38 sockets in the seat, 20 mm deep and 60 mm in from the edges.', parts: [PL('slab', 30, 0, 43.6, 0), ...four((a, b) => PL('d38', 44, a * 9, 22, b * 9, 'yxz'))] },
+  { id: 'crate', name: 'Crate', level: 1, note: 'The short ends fit between the long sides.', parts: [PL('b30', 40, 0, 0.9, 0), PL('b15', 40, 0, 9.3, 14.1, 'xzy'), PL('b15', 40, 0, 9.3, -14.1, 'xzy'), PL('b15', 26.4, 19.1, 9.3, 0, 'zxy'), PL('b15', 26.4, -19.1, 9.3, 0, 'zxy')] },
+  { id: 'frame', name: 'Picture frame', level: 2, note: 'Set the saw to 45°, and turn it the other way for the second end. Lengths are along the centre of the board.', parts: [PL('b6', 34, 0, 0.9, 17, 'xyz', [-45, 45]), PL('b6', 34, 0, 0.9, -17, 'xyz', [45, -45]), PL('b6', 34, 17, 0.9, 0, 'zyx', [-45, 45]), PL('b6', 34, -17, 0.9, 0, 'zyx', [45, -45])] },
+  { id: 'rack', name: 'Coat rack', level: 2, note: 'Five Ø19 sockets, 10 mm deep, 150 mm apart.', parts: [PL('b15', 80, 0, 7.5, 0, 'xzy'), ...[-30, -15, 0, 15, 30].map(x => PL('d19', 10, x, 7.5, 4.9, 'zyx'))] },
+  { id: 'car', name: 'Toy car', level: 2, note: 'Two Ø10 holes through the body for the axles. Each wheel is a 15 mm slice of Ø38 dowel with a Ø10 hole in its centre.', parts: [PL('sq4', 16, 0, 2.6, 0), PL('sq4', 6, -2, 6.6, 0), PL('d10', 8, 5, 1.9, 0, 'zyx'), PL('d10', 8, -5, 1.9, 0, 'zyx'), ...four((a, b) => PL('d38', 1.5, a * 5, 1.9, b * 3, 'zyx'))] },
+  { id: 'bench', name: 'Bench', level: 2, note: 'The rail runs between the two legs, on edge.', parts: [PL('b30', 100, 0, 42.9, 0), PL('b30', 42, 40, 21, 0, 'yxz'), PL('b30', 42, -40, 21, 0, 'yxz'), PL('b10', 78.2, 0, 28, 0, 'xzy')] },
+  { id: 'shelf', name: 'Bookshelf', level: 2, note: 'Four shelves between two sides.', parts: [PL('b20', 90, 30.9, 45, 0, 'yxz'), PL('b20', 90, -30.9, 45, 0, 'yxz'), ...[6, 33, 60, 87].map(y => PL('b20', 60, 0, y, 0))] },
+  { id: 'ladder', name: 'Ladder', level: 2, note: 'Ten Ø38 sockets, 20 mm deep, on the inside faces of the rails.', parts: [PL('sq4', 110, 0, 2, 20), PL('sq4', 110, 0, 2, -20), ...[-44, -22, 0, 22, 44].map(x => PL('d38', 40, x, 2, 0, 'zyx'))] },
+  { id: 'shoes', name: 'Shoe rack', level: 2, note: 'Twelve Ø19 sockets, 15 mm deep, in the two sides.', parts: [PL('b30', 50, 35.9, 25, 0, 'yxz'), PL('b30', 50, -35.9, 25, 0, 'yxz'), ...[12, 34].flatMap(y => [-9, 0, 9].map(z => PL('d19', 73, 0, y, z)))] },
+  { id: 'bird', name: 'Birdhouse', level: 3, note: 'A Ø38 doorway through the front, and a Ø10 socket below it for the perch.', parts: [PL('b15', 15, 0, 0.9, 0), PL('b15', 22, 0, 11, 8.4, 'yzx'), PL('b15', 22, 0, 11, -8.4, 'yzx'), PL('b15', 15, 6.6, 9.3, 0, 'yxz'), PL('b15', 15, -6.6, 9.3, 0, 'yxz'), PL('b20', 22, 0, 22.9, 0), PL('d10', 6, 0, 6, 11.3, 'zyx')] },
+  { id: 'chair', name: 'Chair', level: 3, note: 'The back legs run past the seat and carry the two back rails.', parts: [PL('b30', 38, 0, 44.1, 0), PL('sq4', 43.2, 17, 21.6, 13, 'yxz'), PL('sq4', 43.2, -17, 21.6, 13, 'yxz'), PL('sq4', 88, 17, 44, -17, 'yxz'), PL('sq4', 88, -17, 44, -17, 'yxz'), PL('b10', 30, 0, 78, -17, 'xzy'), PL('b10', 30, 0, 62, -17, 'xzy')] },
+  { id: 'table', name: 'Table', level: 3, note: 'Two boards make the top. Four rails on edge tie the legs together under it.', parts: [PL('b30', 100, 0, 70.9, 15), PL('b30', 100, 0, 70.9, -15), ...four((a, b) => PL('sq4', 70, a * 44, 35, b * 24, 'yxz')), PL('b10', 84, 0, 65, 24, 'xzy'), PL('b10', 84, 0, 65, -24, 'xzy'), PL('b10', 44, 44, 65, 0, 'zxy'), PL('b10', 44, -44, 65, 0, 'zxy')] }];
+const UNIT = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
+function orient(code) { const a = V3(...UNIT[code[0]]), b = V3(...UNIT[code[1]]), c = V3(...UNIT[code[2]]), m = new THREE.Matrix4().makeBasis(a, b, c); if (m.determinant() < 0) m.makeBasis(a, b.negate(), c); return new THREE.Quaternion().setFromRotationMatrix(m); }
+function planGroup(plan, mat, edges) {
+  const g = new THREE.Group();
+  for (const q of plan.parts) {
+    const st = STOCKBY[q.s]; let geo;
+    if (st.kind === 'box') { geo = new THREE.BoxGeometry(q.L, st.t, st.w); if (q.mit) { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) + Math.tan((a.getX(i) > 0 ? q.mit[1] : q.mit[0]) * Math.PI / 180) * a.getZ(i)); geo.computeVertexNormals(); } }
+    else { geo = new THREE.CylinderGeometry(st.r, st.r, q.L, 20); geo.rotateZ(-Math.PI / 2); }
+    const m = new THREE.Mesh(geo, mat); m.position.set(q.pos[0], q.pos[1], q.pos[2]); m.quaternion.copy(orient(q.o)); g.add(m);
+    if (edges) { const l = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edgeMat); l.position.copy(m.position); l.quaternion.copy(m.quaternion); g.add(l); }
+  }
+  return g;
+}
+function cutList(plan) { const rows = []; for (const q of plan.parts) { const key = q.s + '|' + q.L + '|' + (q.mit ? 'm' : ''); let r = rows.find(r => r.key === key); if (!r) rows.push(r = { key, st: STOCKBY[q.s], L: q.L, mit: !!q.mit, n: 0 }); r.n++; } return rows; }
+function matchParts(rows) { const used = new Set(); return rows.map(r => { const c = SB.pieces.filter(p => sameStock(p.st, r.st) && !used.has(p)).map(p => [Math.abs(p.L - r.L), p]).sort((a, b) => a[0] - b[0]).slice(0, r.n).filter(x => x[0] <= 5); c.forEach(x => used.add(x[1])); return c; }); }
+function sbRefresh() {
+  const pl = SB.plan, tb = $('sbrows'); tb.textContent = ''; $('sbcut').hidden = !pl; if (!pl) return; const rows = cutList(pl), m = matchParts(rows);
+  rows.forEach((r, i) => { const made = m[i].filter(x => x[0] <= 0.3).length; addRow(tb, [r.n + ' × ' + r.st.short + (r.mit ? ' ∠45°' : ''), mm(r.L), made + ' of ' + r.n], made >= r.n ? 'ok' : ''); });
+}
+function sbCheck() {
+  const plan = SB.plan; if (!plan) return; const rows = cutList(plan), m = matchParts(rows), all = [], tb = $('rrows'); tb.textContent = '';
+  rows.forEach((r, i) => { const got = m[i], errs = got.map(x => x[0] * 10); for (let k = 0; k < r.n; k++) all.push(k < errs.length ? clamp(1 - errs[k] / 5, 0, 1) : 0);
+    addRow(tb, [r.n + ' × ' + r.st.name + (r.mit ? ', 45° ends' : ''), mm(r.L) + ' mm', got.length ? got.map(x => mm2(x[1].L)).join(' / ') + (got.length < r.n ? ' · ' + (r.n - got.length) + ' missing' : '') : 'not made yet'], got.length < r.n ? 'off' : grade(Math.max(...errs), 0.5, 2)); });
+  const score = Math.round(100 * all.reduce((s, v) => s + v, 0) / all.length), big = SB.pieces.length ? Math.max(...SB.pieces.map(p => groupOf(p).length)) : 0;
+  $('rsub').textContent = plan.name + ' · ' + score + ' of 100 for the cut list'; $('rgrade').textContent = score >= 93 ? "Master's work" : score >= 78 ? "Journeyman's work" : score >= 58 ? "Apprentice's work" : 'Not there yet';
+  $('rnote').textContent = 'This measures your parts against the cut list. ' + (big > 1 ? 'Your largest glued piece has ' + big + ' of the ' + plan.parts.length + ' parts in it. ' : '') + 'How it goes together is up to you.';
+  $('again').textContent = 'Back to the bench'; $('look').hidden = $('retry').hidden = true; $('report').hidden = false;
+}
+function toggleGhost() { SB.ghostOn = !SB.ghostOn; if (SB.ghost) SB.ghost.visible = SB.ghostOn; $('bGhost').classList.toggle('on', SB.ghostOn); }
+function snapper() {                                         // a small second renderer for the pictures in the gallery, the timber rack and the tool chest
+  let r; try { r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true }); } catch (e) { return null; }
+  const W = 640, H = 480; r.setSize(W, H, false); r.outputEncoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(28, 4 / 3, 0.5, 3000);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xa39078, 1.15)); const d = new THREE.DirectionalLight(0xffffff, 1); d.position.set(-1, 2, 1.5); sc.add(d);
+  const flat = document.createElement('canvas'), out = document.createElement('canvas'); flat.width = W; flat.height = H; out.width = 320; out.height = 240; const f = flat.getContext('2d'), o = out.getContext('2d');
+  return { shoot(g, dir) {
+      sc.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3(0, 0, 0)), rad = Math.max(2, b.getSize(V3(0, 0, 0)).length() / 2); cm.position.copy(c).add(dir.normalize().multiplyScalar(rad * 4.3)); cm.lookAt(c); r.render(sc, cm); sc.remove(g);
+      // crop to the object so that small and thin things fill the picture, then give it a pale rim so that dark things show on a dark ground
+      f.clearRect(0, 0, W, H); f.drawImage(r.domElement, 0, 0); const px = f.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (px[(y * W + x) * 4 + 3] > 12) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      o.clearRect(0, 0, 320, 240); if (x1 < 0) return out.toDataURL('image/png'); x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); const bw = Math.min(W, x1 + 3) - x0, bh = Math.min(H, y1 + 3) - y0, k = Math.min(284 / bw, 204 / bh, 1.5), w = bw * k, h = bh * k, ox = (320 - w) / 2, oy = (240 - h) / 2;
+      o.shadowColor = 'rgba(255,246,222,.95)'; o.shadowBlur = 4; for (let i = 0; i < 4; i++) o.drawImage(flat, x0, y0, bw, bh, ox, oy, w, h); o.shadowColor = 'transparent'; o.shadowBlur = 0; o.drawImage(flat, x0, y0, bw, bh, ox, oy, w, h); return out.toDataURL('image/png'); },
+    done() { r.dispose(); try { r.forceContextLoss(); } catch (e) {} } };
+}
+function thumbs() { const out = {}, s = snapper(); if (!s) return out; const mat = new THREE.MeshStandardMaterial({ color: C(0xd9a968), roughness: 0.85 }); for (const pl of PLANS) out[pl.id] = s.shoot(planGroup(pl, mat), V3(0.8, 0.62, 1)); s.done(); return out; }
+function toolThumbs() {
+  const out = {}, s = snapper(); if (!s) return out;
+  for (const t of TOOLS) { const g = tools[t.m]; if (!g) continue; const pos = g.position.clone(), q = g.quaternion.clone(), vis = g.visible, bit = g.userData.bit; if (bit) bit.scale.set(1, 1, 1);
+    g.position.set(0, 0, 0); g.quaternion.identity(); g.visible = true; out[t.id] = s.shoot(g, t.kind === 'saw' ? V3(1, 0.3, 0.55) : V3(0.55, 0.6, 1)); scene.add(g); g.position.copy(pos); g.quaternion.copy(q); g.visible = vis; }
+  s.done(); return out;
+}

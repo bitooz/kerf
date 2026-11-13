@@ -1,0 +1,342 @@
+// Measure Twice · Parts on the bench: paint and carving, making and moving them, pointing at them.
+'use strict';
+/* ---------- paint and carving live in a thin layer on each face that has been worked */
+function artLayer(p, ax, sg, make) {
+  const round = p.st.kind === 'round', key = round && ax !== 0 ? 'w' : ax + (sg > 0 ? '+' : '-'); let L = p.art[key]; if (L || make === false) return L || null;
+  if (ax === 0 && (sg > 0 ? p.skR : p.skL)) return null;                                  // a mitred end is left alone
+  const du = key === 'w' ? 2 * Math.PI * p.st.r : ax === 0 ? p.hz * 2 : p.hx * 2, dv = key === 'w' ? p.L : ax === 1 ? p.hz * 2 : p.hy * 2;
+  const ppc = clamp(Math.min(2048 / Math.max(du, dv), Math.sqrt(1.5e6 / (du * dv))), 6, 40), cv = document.createElement('canvas'); cv.width = Math.max(8, Math.round(du * ppc)); cv.height = Math.max(8, Math.round(dv * ppc));
+  const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  if (key !== 'w') { if (ax === 1) mesh.rotation.x = -sg * Math.PI / 2; else if (ax === 2) mesh.rotation.y = sg > 0 ? 0 : Math.PI; else mesh.rotation.y = sg * Math.PI / 2; }
+  L = p.art[key] = { key, ax, sg, du, dv, ppc, cv, ctx: cv.getContext('2d'), tex, mesh }; p.mesh.add(mesh); fitLayer(p, L); return L;
+}
+function fitLayer(p, L) {                                    // size the layer to the flat of its face, pulled in where a corner has been rounded
+  const m = L.mesh, h = [p.hx, p.hy, p.hz]; m.geometry.dispose(); m.visible = true;
+  if (p.skin && L.key !== 'w') {                              // a part that has been cut into: the layer covers only what is left of the face
+    const pl = p.spl[L.ax * 2 + (L.sg > 0 ? 0 : 1)], ex = V3(1, 0, 0).applyEuler(m.rotation), ey = V3(0, 1, 0).applyEuler(m.rotation), pos = [], uv = [], put = v => { const x = v[0] * ex.x + v[1] * ex.y + v[2] * ex.z, y = v[0] * ey.x + v[1] * ey.y + v[2] * ey.z; pos.push(x, y, 0); uv.push(x / L.du + 0.5, y / L.dv + 0.5); };
+    for (const q of p.skin) if (q.pl === pl) for (let i = 1; i < q.v.length - 1; i++) { put(q.v[0]); put(q.v[i]); put(q.v[i + 1]); }
+    m.position.set(0, 0, 0); m.position.setComponent(L.ax, L.sg * (h[L.ax] + 0.008)); if (!pos.length) { m.geometry = new THREE.PlaneGeometry(0.01, 0.01); m.visible = false; return; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); m.geometry = g; return;
+  }
+  if (L.key === 'w') { const g = new THREE.CylinderGeometry(p.st.r + 0.008, p.st.r + 0.008, p.L, 40, 1, true); g.rotateZ(-Math.PI / 2); m.geometry = g; return; }
+  if (p.st.kind === 'round') { m.geometry = new THREE.CircleGeometry(p.st.r, 32); m.position.set(L.sg * (p.hx + 0.008), 0, 0); return; }
+  const ey = V3(0, 1, 0).applyEuler(m.rotation), er = p.er, rad = (sy, sz) => er[sy > 0 ? (sz > 0 ? 0 : 1) : (sz > 0 ? 3 : 2)]; let x0 = -L.du / 2, x1 = L.du / 2, y0 = -L.dv / 2, y1 = L.dv / 2;
+  if (L.ax === 1) { const s = ey.z > 0 ? 1 : -1; y1 -= rad(L.sg, s); y0 += rad(L.sg, -s); } else if (L.ax === 2) { const s = ey.y > 0 ? 1 : -1; y1 -= rad(s, L.sg); y0 += rad(-s, L.sg); } else { const mx = Math.max(er[0], er[1], er[2], er[3]); x0 += mx; x1 -= mx; y0 += mx; y1 -= mx; }
+  if (x1 - x0 < 0.05 || y1 - y0 < 0.05) { m.geometry = new THREE.PlaneGeometry(0.01, 0.01); m.visible = false; return; }
+  const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); const ps = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < ps.count; i++) uv.setXY(i, ps.getX(i) / L.du + 0.5, ps.getY(i) / L.dv + 0.5);
+  m.geometry = g; m.position.set(0, 0, 0); m.position.setComponent(L.ax, L.sg * (h[L.ax] + 0.008));
+}
+function carryArt(p, q, c, keep) {                           // copy what was painted and carved onto the part that replaces p
+  for (const key in p.art) { const A = p.art[key]; if (keep && !keep(A.ax, A.sg)) continue; const B = artLayer(q, A.ax, A.sg); if (!B) continue; const k = B.ppc / A.ppc;
+    const put = key === 'w' ? (ctx, img) => ctx.drawImage(img, 0, (q.hx + c[0] - p.hx) * B.ppc, B.cv.width, A.cv.height * k)
+      : (ex => (ctx, img) => ctx.drawImage(img, ex[0], ex[1], A.cv.width * k, A.cv.height * k))((() => { const ex = V3(1, 0, 0).applyEuler(B.mesh.rotation), ey = V3(0, 1, 0).applyEuler(B.mesh.rotation), cv = V3(c[0], c[1], c[2]); return [(B.du / 2 - A.du / 2 - cv.dot(ex)) * B.ppc, (B.dv / 2 - A.dv / 2 + cv.dot(ey)) * B.ppc]; })());
+    put(B.ctx, A.cv); if (A.cut) put(cutOf(B), A.cut); B.tex.needsUpdate = true; }
+}
+function artAt(p, pk, make) {                                // the layer under the pointer and the spot on its canvas
+  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg, make); if (!L || !L.mesh.visible) return null; const h = ray.intersectObject(L.mesh, false)[0]; if (!h || !h.uv) return null;
+  return { L, x: h.uv.x * L.cv.width, y: (1 - h.uv.y) * L.cv.height };
+}
+function drawSeg(L, t, x0, y0, x1, y1, spd) {
+  const c = L.ctx, w = Math.max(1, t.sizes[sizeI(t)] * L.ppc), line = (dx, dy) => { c.beginPath(); c.moveTo(x0 + (dx || 0), y0 + (dy || 0)); c.lineTo(x1 + (dx || 0) + 0.01, y1 + (dy || 0)); c.stroke(); };
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0; c.lineCap = c.lineJoin = 'round'; c.lineWidth = w; c.strokeStyle = SB.col;
+  if (t.id === 'hake') { c.globalAlpha = 0.2; c.lineCap = 'butt'; line(); }
+  else if (t.id === 'maobi') { const k = clamp(1.3 - spd / 900, 0.16, 1); L.bw = lerp(L.bw || w * k, w * k, 0.35); c.lineWidth = Math.max(1, L.bw); c.shadowColor = SB.col; c.shadowBlur = 1.5; line(); }
+  else if (t.kind === 'paint') line();
+  else { c.shadowColor = 'rgba(96,48,12,.9)'; c.shadowBlur = w * 1.3; c.strokeStyle = 'rgba(48,24,8,.92)'; line(); }
+  c.shadowBlur = 0; c.globalAlpha = 1; L.tex.needsUpdate = true;
+}
+/* A cut is not ink. It is drawn in the colours of the freshly cut wood: one wall in shadow, one catching the light, a crease between.
+   It is also kept on a canvas of its own (L.cut), so that sanding can take paint off the surface and leave the groove standing. */
+const CUTS = { vtool: 1, maruto: 1, kedao: 1 }, CUTCOL = {};
+function cutCols(sp) {
+  if (CUTCOL[sp]) return CUTCOL[sp]; const S = SPECIES[sp], b = [1, 3, 5].map(i => parseInt(S.base.slice(i, i + 2), 16)), d = S.dark.split(',').map(Number);
+  const mix = (a, c, k, m) => 'rgb(' + a.map((v, i) => Math.round(clamp((v + (c[i] - v) * k) * m, 0, 255))).join(',') + ')';
+  return CUTCOL[sp] = { mid: mix(b, d, 0.3, 0.9), shade: mix(b, d, 0.8, 0.66), lit: mix(b, [255, 255, 255], 0.4, 1), crease: mix(d, d, 0, 0.42) };
+}
+function cutOf(L) { if (!L.cut) { L.cut = document.createElement('canvas'); L.cut.width = L.cv.width; L.cut.height = L.cv.height; L.cutx = L.cut.getContext('2d'); } return L.cutx; }
+function groove(L, t, run, sp) {                             // the whole run is redrawn as one line each time, so there are no knots where the pieces of a stroke meet
+  const w = Math.max(1.5, t.sizes[sizeI(t)] * L.ppc), C = cutCols(sp), P = run.pts, n = P.length;
+  for (const c of [L.ctx, cutOf(L)]) {
+    const pass = (col, lw, o) => { if (n < 2) return; c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(P[0].x + o, P[0].y + o); for (let i = 1; i < n; i++) c.lineTo(P[i].x + o, P[i].y + o); c.stroke(); };
+    const ends = (col, r) => { c.fillStyle = col; for (const q of run.head ? [P[0], P[n - 1]] : [P[n - 1]]) { c.beginPath(); c.arc(q.x, q.y, r, 0, 6.2832); c.fill(); } };
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0; c.lineCap = 'butt'; c.lineJoin = 'round';
+    if (t.id === 'kedao') { const fine = w < 3; ends(fine ? C.crease : C.shade, w / 2); pass(fine ? C.crease : C.shade, w, 0); if (!fine) pass(C.crease, Math.max(1, w * 0.45), -w * 0.14); }
+    else if (t.id === 'maruto') { ends(C.mid, w / 2); pass(C.mid, w, 0); pass(C.shade, w * 0.36, -w * 0.3); pass(C.lit, w * 0.3, w * 0.31); }
+    else { ends(C.mid, w / 2); pass(C.mid, w, 0); pass(C.shade, w * 0.47, -w * 0.24); pass(C.lit, w * 0.47, w * 0.24); pass(C.crease, Math.max(1, w * 0.13), 0); }
+  }
+  L.tex.needsUpdate = true;
+}
+function strokeAt(pk, spd) {
+  const st = SB.stroke, a = pk && pk.object.userData.p === st.p ? artAt(st.p, pk) : null; if (!a) { st.last = null; return; }
+  const l = st.last, far = l && (l.L !== a.L || (a.L.key === 'w' && Math.abs(a.x - l.x) > a.L.cv.width / 2)); if (!l || far) a.L.bw = 0;
+  if (CUTS[st.t.id]) {
+    if (!l || far) st.run = { pts: [], head: true };
+    const R = st.run, q = R.pts[R.pts.length - 1]; if (q && Math.hypot(a.x - q.x, a.y - q.y) < 1.2) return;
+    R.pts.push({ x: a.x, y: a.y }); groove(a.L, st.t, R, st.p.sp); if (R.pts.length > 360) st.run = { pts: R.pts.slice(-2), head: false };
+  } else drawSeg(a.L, st.t, l && !far ? l.x : a.x, l && !far ? l.y : a.y, a.x, a.y, spd);
+  st.last = a;
+}
+function inscribe(p, pk, t) {
+  const a = artAt(p, pk); if (!a || !SB.text.trim()) return; const c = a.L.ctx, h = t.sizes[sizeI(t)] * a.L.ppc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0;
+  c.font = '600 ' + h + 'px "Zilla Slab","Noto Serif CJK SC","Songti SC","Hiragino Mincho ProN","Yu Mincho",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const C = cutCols(p.sp), font = c.font; for (const k of [c, cutOf(a.L)]) { k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.shadowBlur = 0; k.font = font; k.textAlign = 'center'; k.textBaseline = 'middle';
+    k.fillStyle = C.lit; k.fillText(SB.text, a.x + h * 0.05, a.y + h * 0.05); k.fillStyle = C.crease; k.fillText(SB.text, a.x - h * 0.02, a.y - h * 0.02); k.fillStyle = C.shade; k.fillText(SB.text, a.x, a.y); }
+  a.L.tex.needsUpdate = true; scratch();
+}
+function faceFinish(p, pk) {                                  // one face only
+  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg); if (!L) return; const fin = FINS[SB.fin], c = L.ctx; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.clearRect(0, 0, L.cv.width, L.cv.height);
+  if (SB.fin !== 'bare') { c.globalAlpha = fin[3] ? 1 : 0.5; c.fillStyle = '#' + fin[1].toString(16).padStart(6, '0'); c.fillRect(0, 0, L.cv.width, L.cv.height); c.globalAlpha = 1; } if (L.cut) c.drawImage(L.cut, 0, 0); L.mesh.material.roughness = fin[2]; L.tex.needsUpdate = true; scratch();
+}
+function rubOff(p, pk, r) {                                  // paint and scorch sit on the surface and go quickly; a groove only wears down as the wood around it does
+  const a = artAt(p, pk, false); if (!a) return; const L = a.L, R = r * L.ppc;
+  const wipe = (c, al) => { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = al; c.beginPath(); c.arc(a.x, a.y, R, 0, 6.2832); c.fill(); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; };
+  wipe(L.ctx, 0.5);
+  if (L.cut) { if (Math.random() < 0.06) wipe(L.cutx, 0.06); const c = L.ctx, x = Math.max(0, Math.floor(a.x - R)), y = Math.max(0, Math.floor(a.y - R)), w = Math.min(L.cv.width, Math.ceil(a.x + R)) - x, h = Math.min(L.cv.height, Math.ceil(a.y + R)) - y;
+    if (w > 0 && h > 0) { c.save(); c.beginPath(); c.arc(a.x, a.y, R, 0, 6.2832); c.clip(); c.drawImage(L.cut, x, y, w, h, x, y, w, h); c.restore(); } }
+  L.tex.needsUpdate = true;
+}
+
+/* ---------- parts */
+const spMats = key => MATS[key] || (MATS[key] = woodMat(SPECIES[key], 7));
+try {                                                        // the popups are panelled in the game's own walnut
+  const board = key => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; c.getContext('2d').drawImage(spMats(key).long.map.image, 0, 0, 1024, 256); return 'url(' + c.toDataURL('image/jpeg', 0.82) + ')'; };
+  document.documentElement.style.setProperty('--walnut', board('walnut'));
+} catch (e) {}
+function applyLook(p) {
+  const f = FINS[p.fin], c = C(f[1]); if (!f[3]) c.multiplyScalar(1 - p.rough * 0.16);
+  p.long.color.copy(c); p.end.color.copy(c).multiplyScalar(0.86); p.long.roughness = p.end.roughness = f[2];
+  const m = spMats(p.sp), lm = f[3] ? null : m.long.map; if (p.long.map !== lm) { p.long.map = lm; p.end.map = f[3] ? null : m.end.map; p.long.needsUpdate = p.end.needsUpdate = true; }
+}
+function touch(p) {
+  const m = p.mesh; m.updateMatrixWorld(); const e = m.matrixWorld.elements, x = p.ext, y = p.hy, z = p.hz, c = m.position;
+  const ex = Math.abs(e[0]) * x + Math.abs(e[4]) * y + Math.abs(e[8]) * z, ey = Math.abs(e[1]) * x + Math.abs(e[5]) * y + Math.abs(e[9]) * z, ez = Math.abs(e[2]) * x + Math.abs(e[6]) * y + Math.abs(e[10]) * z;
+  p.box.min.set(c.x - ex, c.y - ey, c.z - ez); p.box.max.set(c.x + ex, c.y + ey, c.z + ez);
+}
+function newPiece(o) {
+  const st = o.st, box = st.kind === 'box', skL = o.skL || 0, skR = o.skR || 0;
+  const er = (o.er || [0, 0, 0, 0]).slice(); for (let i = 0; i < 4; i++) er[i] = box ? Math.max(0, Math.min(er[i], st.w - er[i ^ 1], st.t - er[3 - i])) : 0;   // two rounded corners cannot overlap on a face
+  const base = spMats(o.sp), long = base.long.clone(), end = base.end.clone(), id = ++SB.n, hz = box ? st.w / 2 : st.r;
+  const p = { id, st, sp: o.sp, L: o.L, off: o.off || 0, skL, skR, hx: o.L / 2, hy: box ? st.t / 2 : st.r, hz, ext: o.L / 2 + Math.max(Math.abs(Math.tan(skL)), Math.abs(Math.tan(skR))) * hz,
+    mesh: null, long, end, grp: id, er, art: {}, holes: [], marks: [], cuts: box && o.cuts ? o.cuts : [], nails: [], uo: o.uo ? o.uo.slice() : [0, 0], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
+  const mesh = p.mesh = new THREE.Mesh(build(p), box ? [end, end, long, long, long, long] : [long, end, end]);
+  mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); mesh.userData.p = p; shaded(p); SB.pieces.push(p); SB.meshes.push(mesh); applyLook(p); touch(p); return p;
+}
+function removePiece(p) { if (rule.parent === p.mesh) { scene.add(rule); rule.visible = false; } for (const k in p.art) { const L = p.art[k]; L.tex.dispose(); L.mesh.material.dispose(); L.mesh.geometry.dispose(); } scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); p.gone = true; SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
+const groupOf = p => SB.pieces.filter(q => q.grp === p.grp);
+const loose = p => !SB.pieces.some(q => q !== p && q.grp === p.grp);
+function gbox(ps) { B1.makeEmpty(); for (const p of ps) B1.union(p.box); return B1; }
+function moveGroup(ps, dx, dy, dz) { for (const p of ps) { p.mesh.position.x += dx; p.mesh.position.y += dy; p.mesh.position.z += dz; touch(p); } }
+function rotateGroup(ps, axis, ang) { const c = gbox(ps).getCenter(V3(0, 0, 0)), q = new THREE.Quaternion().setFromAxisAngle(axis, ang); for (const p of ps) { p.mesh.position.sub(c).applyQuaternion(q).add(c); p.mesh.quaternion.premultiply(q); touch(p); } }
+
+/* ---------- solid parts: they stop against each other, and fall until something holds them */
+const OA = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)], OB = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)], OD = V3(0, 0, 0), OL = V3(0, 0, 0);
+function obbHit(a, b, eps) {                                 // do two parts overlap by more than eps? A negative eps asks whether they come within that distance
+  const ma = a.mesh.matrixWorld, mb = b.mesh.matrixWorld, ea = [a.ext, a.hy, a.hz], eb = [b.ext, b.hy, b.hz];
+  for (let i = 0; i < 3; i++) { OA[i].setFromMatrixColumn(ma, i); OB[i].setFromMatrixColumn(mb, i); } OD.subVectors(b.mesh.position, a.mesh.position);
+  const apart = L => { const n = L.length(); if (n < 1e-4) return false; let r = 0; for (let i = 0; i < 3; i++) r += ea[i] * Math.abs(OA[i].dot(L)) + eb[i] * Math.abs(OB[i].dot(L)); return Math.abs(OD.dot(L)) > r - eps * n; };
+  for (let i = 0; i < 3; i++) if (apart(OA[i]) || apart(OB[i])) return false;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (apart(OL.crossVectors(OA[i], OB[j]))) return false;
+  return true;
+}
+function inHole(d, q) {                                      // is dowel d sitting in a hole of part q that fits it, and no deeper than the hole?
+  if (d.st.kind !== 'round' || !q.holes.length) return false; const a = VC.set(1, 0, 0).applyQuaternion(d.mesh.quaternion);
+  for (const h of q.holes) {
+    if (Math.abs(h.d - d.st.r * 2) > 0.11) continue; const dot = a.dot(VD.copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(VE.set(h.p[0], h.p[1], h.p[2])).sub(d.mesh.position), ax = rel.dot(a); if (rel.addScaledVector(a, -ax).length() > 0.12) continue;
+    if (h.through || d.hx + (dot > 0 ? ax : -ax) <= h.depth + 0.06) return true;
+  }
+  return false;
+}
+const HM = new THREE.Matrix4();
+function solidHit(a, b, eps) {                               // the same question asked of the real shapes: a tenon may be inside a mortise without touching it
+  if (!obbHit(a, b, eps)) return false; if (!a.cells && !b.cells && !a.skL && !a.skR && !b.skL && !b.skR) return true;
+  HM.copy(a.mesh.matrixWorld).invert().multiply(b.mesh.matrixWorld); return cellsHit(partCells(a), partCells(b), HM.elements, eps);
+}
+function hits(ps, cand) { const g = ps[0].grp; for (const q of cand || SB.pieces) { if (q.grp === g) continue; for (const p of ps) if (solidHit(p, q, EPS) && !inHole(p, q) && !inHole(q, p)) return true; } return false; }
+function sweep(ps, dx, dy, dz) {                             // move as far as the way is clear. Returns the share of the move that was made
+  const dist = Math.hypot(dx, dy, dz); if (dist < 1e-6) return 1;
+  const sw = B2.copy(gbox(ps)), g = ps[0].grp; sw.min.x += Math.min(0, dx) - 0.1; sw.min.y += Math.min(0, dy) - 0.1; sw.min.z += Math.min(0, dz) - 0.1; sw.max.x += Math.max(0, dx) + 0.1; sw.max.y += Math.max(0, dy) + 0.1; sw.max.z += Math.max(0, dz) + 0.1;
+  const cand = SB.pieces.filter(q => q.grp !== g && q.box.intersectsBox(sw));
+  if (!cand.length || hits(ps, cand)) { moveGroup(ps, dx, dy, dz); return 1; }           // nothing near, or already tangled: let it be pulled free
+  const n = Math.ceil(dist / 0.4); let at = 0; const go = f => { moveGroup(ps, dx * (f - at), dy * (f - at), dz * (f - at)); at = f; };
+  for (let i = 1; i <= n; i++) { const from = at; go(i / n); if (!hits(ps, cand)) continue;
+    let lo = from, hi = i / n; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; go(mid); if (hits(ps, cand)) hi = mid; else lo = mid; } go(lo); return lo; }
+  return 1;
+}
+function fall(ps) { const y = gbox(ps).min.y; if (y > 1e-6) sweep(ps, 0, -y, 0); else if (y < 0) moveGroup(ps, 0, -y, 0); }
+function settleAll() {                                       // everything that is not being held up drops, lowest first
+  const seen = new Set(), gs = []; for (const p of SB.pieces) if (!seen.has(p.grp)) { seen.add(p.grp); const ps = groupOf(p); gs.push([gbox(ps).min.y, ps]); }
+  gs.sort((a, b) => a[0] - b[0]); for (const g of gs) if (!g[1][0].float) fall(g[1]);
+}
+function stepUp(ps, mx, mz) {                                // hop onto a low obstacle, as a hand would
+  const b = gbox(ps), g = ps[0].grp, y0 = b.min.y; let up = 0;
+  for (const q of SB.pieces) { const c = q.box; if (q.grp !== g && c.max.y > y0 + 0.02 && c.max.y <= y0 + STEP && b.min.x + mx < c.max.x + 0.5 && b.max.x + mx > c.min.x - 0.5 && b.min.z + mz < c.max.z + 0.5 && b.max.z + mz > c.min.z - 0.5) up = Math.max(up, c.max.y - y0); }
+  if (!up) return; moveGroup(ps, mx, up + 0.002, mz); if (hits(ps)) moveGroup(ps, -mx, -up - 0.002, -mz);
+}
+function slide(ps, dx, dz) { for (const m of [[dx, 0], [0, dz]]) { if (!m[0] && !m[1]) continue; const f = sweep(ps, m[0], 0, m[1]); if (f < 1 && !ps[0].float) stepUp(ps, m[0] * (1 - f), m[1] * (1 - f)); } }
+function snapGroup(ps, axes) {                               // line faces up with neighbouring parts
+  const b = gbox(ps).clone(), g = ps[0].grp, best = [SNAP, SNAP, SNAP];
+  for (const q of SB.pieces) { if (q.grp === g) continue; const c = q.box, near = [b.min.x < c.max.x + 1 && b.max.x > c.min.x - 1, b.min.y < c.max.y + 1 && b.max.y > c.min.y - 1, b.min.z < c.max.z + 1 && b.max.z > c.min.z - 1];
+    for (let i = 0; i < 3; i++) { const k = 'xyz'[i]; if (axes.indexOf(k) < 0 || !near[(i + 1) % 3] || !near[(i + 2) % 3]) continue;
+      for (const d of [c.min[k] - b.max[k], c.max[k] - b.min[k], c.min[k] - b.min[k], c.max[k] - b.max[k]]) if (Math.abs(d) < Math.abs(best[i])) best[i] = d; } }
+  for (const p of ps) for (const q of SB.pieces) {              // the cheek of a tenon against the wall of a mortise: flat faces of cut parts that look at each other
+    if (q.grp === g || (!p.cells && !q.cells) || !obbHit(p, q, -1)) continue; const A = worldFaces(p), B = worldFaces(q);
+    for (const fa of A) { if (axes.indexOf('xyz'[fa.ax]) < 0) continue; const i = fa.ax, j = (i + 1) % 3, k = (i + 2) % 3;
+      for (const fb of B) { if (fb.ax !== i || fb.sg === fa.sg || fa.lo[j] > fb.hi[j] + 2 || fa.hi[j] < fb.lo[j] - 2 || fa.lo[k] > fb.hi[k] + 2 || fa.hi[k] < fb.lo[k] - 2) continue;   /* near enough to be meant for each other: a tenon held over its mortise, not yet in it */ const d = fb.c - fa.c; if (Math.abs(d) < Math.abs(best[i])) best[i] = d; } } }
+  for (let i = 0; i < 3; i++) if (Math.abs(best[i]) < SNAP && Math.abs(best[i]) > 1e-6) sweep(ps, i === 0 ? best[0] : 0, i === 1 ? best[1] : 0, i === 2 ? best[2] : 0);
+}
+function snapFaces(p) {                                      // the flat faces of a part, each with the box of everything that lies in it
+  if (p.sf) return p.sf; const by = new Map();
+  for (const q of partSkin(p)) { if (q.pl.sm) continue; let m = by.get(q.pl); if (!m) by.set(q.pl, m = {}); let f = m[q.s]; if (!f) f = m[q.s] = { n: q.n, at: q.v[0], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+    for (const v of q.v) for (let i = 0; i < 3; i++) { if (v[i] < f.lo[i]) f.lo[i] = v[i]; if (v[i] > f.hi[i]) f.hi[i] = v[i]; } }
+  const out = []; for (const m of by.values()) for (const s in m) out.push(m[s]); return p.sf = out;
+}
+function worldFaces(p) {                                     // those of them that face straight along the bench, across it, or up and down, as they stand now
+  const out = [], m = p.mesh.matrixWorld;
+  for (const f of snapFaces(p)) { const n = VA.set(f.n[0], f.n[1], f.n[2]).applyQuaternion(p.mesh.quaternion), ax = Math.abs(n.x) > 0.9995 ? 0 : Math.abs(n.y) > 0.9995 ? 1 : Math.abs(n.z) > 0.9995 ? 2 : -1; if (ax < 0) continue;
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let k = 0; k < 8; k++) { VB.set(k & 1 ? f.hi[0] : f.lo[0], k & 2 ? f.hi[1] : f.lo[1], k & 4 ? f.hi[2] : f.lo[2]).applyMatrix4(m); const w = [VB.x, VB.y, VB.z]; for (let i = 0; i < 3; i++) { if (w[i] < lo[i]) lo[i] = w[i]; if (w[i] > hi[i]) hi[i] = w[i]; } }
+    out.push({ ax, sg: n.getComponent(ax) > 0 ? 1 : -1, c: VB.set(f.at[0], f.at[1], f.at[2]).applyMatrix4(m).getComponent(ax), lo, hi }); }
+  return out;
+}
+function dowelSnap(p, ps) {                                  // seat a dowel in a hole of its own size
+  if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), c = p.mesh.position;
+  for (const q of SB.pieces) { if (q.grp === p.grp) continue; for (const h of q.holes) {
+    if (Math.abs(h.d - p.st.r * 2) > 0.11 || h.depth < 0.2) continue;
+    const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion), dot = a.dot(n); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(c), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax); if (lat.length() > 1.3) continue;
+    const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end; if (Math.abs(shift) > 6) continue;
+    moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
+  return false;
+}
+function turn(ps, axis, ang) {
+  const save = ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]); rotateGroup(ps, axis, ang); const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0);
+  if (!hits(ps)) { if (!ps[0].float) fall(ps); return; }
+  if (ps[0].float) { ps.forEach((q, i) => { q.mesh.position.copy(save[i][0]); q.mesh.quaternion.copy(save[i][1]); touch(q); }); toast('No room to turn it there.'); return; }
+  let up = 0; while (hits(ps) && up < 240) { moveGroup(ps, 0, 2, 0); up += 2; } fall(ps);
+}
+function addMark(p, m) {
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return;
+  const mesh = new THREE.Mesh(m.along ? bx(p.hx * 2, p.hy * 2 + 0.02, w) : round ? new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true) : bx(w, p.hy * 2 + 0.02, p.hz * 2 + 0.02), graphite);
+  if (round) mesh.rotation.z = Math.PI / 2; mesh.position.set(m.along ? 0 : m.x, 0, m.along ? m.z : 0); p.mesh.add(mesh); p.marks.push({ x: m.x || 0, z: m.z || 0, along: !!m.along, w, mesh });
+}
+function holeDisc(p, h, exit) {
+  const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(exit ? -h.sg : h.sg), m = new THREE.Mesh(new THREE.CircleGeometry(h.d / 2, 28), holeMat);
+  m.quaternion.setFromUnitVectors(AXV[2], n); m.position.set(h.p[0], h.p[1], h.p[2]); if (exit) m.position.addScaledVector(n, [p.hx, p.hy, p.hz][h.ax] * 2); m.position.addScaledVector(n, 0.012); p.mesh.add(m); return m;
+}
+function addHole(p, h) { h.mesh = holeDisc(p, h, false); h.mesh.visible = h.depth > 0.04; if (h.through) h.exit = holeDisc(p, h, true); p.holes.push(h); }
+function remake(p, o) {                                      // a new part standing where p stands, with p's holes and lines carried over. o.c is the new centre in p's own frame
+  const c = o.c || [0, 0, 0], st = o.st || p.st, L = o.L == null ? p.L : o.L, nh = [L / 2, st.kind === 'box' ? st.t / 2 : st.r, st.kind === 'box' ? st.w / 2 : st.r];
+  const q = newPiece({ st, sp: p.sp, L, off: o.off == null ? p.off + c[0] + p.hx - L / 2 : o.off, skL: o.skL == null ? p.skL : o.skL, skR: o.skR == null ? p.skR : o.skR, er: o.er || p.er, rough: p.rough, fin: p.fin,
+    cuts: (o.cuts || p.cuts).map(k => shiftCut(k, c)).filter(k => cutNear(k, [nh[0] + nh[2], nh[1], nh[2]])), uo: [p.uo[0] + c[1] + p.hy - nh[1], p.uo[1] + c[2]] });
+  q.mesh.quaternion.copy(p.mesh.quaternion); q.mesh.position.copy(p.mesh.localToWorld(V3(c[0], c[1], c[2]))); q.float = p.float; touch(q); const half = [q.hx, q.hy, q.hz];
+  for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue; if ([0, 1, 2].some(i => i !== h.ax && Math.abs(h.p[i] - c[i]) > nh[i] + h.d / 2)) continue;
+    const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
+    if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
+  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w });
+  for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
+  if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); return o.asIs || !q.cells ? q : tighten(q);
+}
+function tighten(p) {                                        // after a cut a part may be smaller than the timber it was cut from. It is then re-made at its real size, standing where it stood
+  if (!p.cells) return p; if (!p.cells.length) { removePiece(p); return null; }
+  if (p.cells.length > 1) { const big = sunder(p); if (big) return big; }
+  const b = cellsBox(p.cells), e = [p.ext, p.hy, p.hz]; if ([0, 1, 2].every(i => Math.abs(b.lo[i] + e[i]) < 0.004 && Math.abs(b.hi[i] - e[i]) < 0.004)) return p;
+  const size = [0, 1, 2].map(i => b.hi[i] - b.lo[i]), c = [0, 1, 2].map(i => (b.hi[i] + b.lo[i]) / 2), cuts = p.cuts.slice();
+  if (p.skL || p.skR) for (const pl of stockPlanes(p).slice(0, 2)) cuts.push({ K: [[-pl.n[0], -pl.n[1], -pl.n[2], -pl.d]] });   // a mitred end becomes a cut like any other
+  const sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]];           // and so does a rounded corner
+  for (let i = 0; i < 4; i++) { const r = p.er[i]; if (r <= 0.01) continue; const cy = sg[i][0] * (p.hy - r), cz = sg[i][1] * (p.hz - r), a1 = -i * Math.PI / 2, a0 = a1 + Math.PI / 2;
+    for (let k = 0; k < 6; k++) { const a = a0 + (a1 - a0) * (k + 0.5) / 6; cuts.push({ K: [[0, -Math.cos(a), -Math.sin(a), -(cy * Math.cos(a) + cz * Math.sin(a) + r), 0, cy, cz]] }); } }
+  const q = remake(p, { st: mkStock(size[2], size[1]), L: size[0], c, skL: 0, skR: 0, cuts, asIs: true, er: [0, 0, 0, 0] }); q.grp = p.grp; q.float = p.float; if (SB.sel === p) SB.sel = q; removePiece(p); return q;
+}
+function addCut(p, cut) { p.cuts.push(cut); regeo(p); return tighten(p); }
+function islands(cells) {                                    // which cells hang together. A cut can leave a part in two pieces, or more
+  const n = cells.length, up = cells.map((_, i) => i), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, by = new Map();
+  cells.forEach((c, i) => { for (const f of c.f) { let g = by.get(f.pl); if (!g) by.set(f.pl, g = [[], []]); g[f.s > 0 ? 0 : 1].push([i, f]); } });
+  for (const [pl, g] of by) for (const [i, f] of g[0]) for (const [j, o] of g[1]) { if (find(i) === find(j)) continue; let v = f.v; const m = o.v.length;
+    for (let k = 0; k < m && v; k++) { const a = o.v[k], b = o.v[(k + 1) % m], e = kcross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [-pl.n[0], -pl.n[1], -pl.n[2]]), l = Math.hypot(e[0], e[1], e[2]); if (l < 1e-9) continue; e[0] /= l; e[1] /= l; e[2] /= l; v = clipPoly(v, e, kdot(e, a))[0]; }
+    if (v && polyArea(v) > 1e-6) up[find(i)] = find(j); }
+  const out = new Map(); cells.forEach((c, i) => { const r = find(i); if (!out.has(r)) out.set(r, []); out.get(r).push(c); }); return [...out.values()];
+}
+const cellCut = c => { const K = c.f.map(f => [f.pl.n[0] * f.s, f.pl.n[1] * f.s, f.pl.n[2] * f.s, f.pl.d * f.s]); return { K, lo: c.lo.slice(), hi: c.hi.slice() }; };
+function sunder(p) {                                         // a part in several pieces becomes several parts. Returns the largest, or null if p was whole
+  const parts = islands(p.cells); if (parts.length < 2) return null; const vol = cs => { const b = cellsBox(cs); return (b.hi[0] - b.lo[0]) * (b.hi[1] - b.lo[1]) * (b.hi[2] - b.lo[2]); }, chip = cs => { const b = cellsBox(cs); return Math.min(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) < 0.06; }; parts.sort((a, b) => vol(b) - vol(a));
+  const made = parts.slice(0, 12).map((keep, i) => { if (i && chip(keep)) return null;                          /* a sliver is swept away with the shavings */ const cuts = p.cuts.slice(); parts.forEach((o, j) => { if (j !== i) for (const c of o) cuts.push(cellCut(c)); }); return remake(p, { cuts }); }).filter(Boolean);
+  if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
+}
+function sbGlue(p) {
+  const mine = groupOf(p), found = new Set();
+  for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => obbHit(a, q, -0.25))) found.add(q.grp);
+  if (!found.size) { toast('Nothing is touching it. Bring the parts together first.'); return; }
+  for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
+  hit(0, 0.3, 0.25, 500); toast('Glued. ' + all.length + ' parts are now one piece.'); settleAll(); sbRefresh();
+}
+function knock(p) {
+  if (loose(p)) return; const mates = groupOf(p).filter(q => q !== p);
+  for (const n of p.nails.slice()) { const got = nailReach(p, n); if (mates.some(q => got.has(q))) pullNail(p, n); } for (const q of mates) for (const n of q.nails.slice()) if (nailReach(q, n).has(p)) pullNail(q, n);
+  p.grp = ++SB.n; toast('Knocked loose.'); thunk(); settleAll(); sbRefresh();
+}
+const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm2(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · joined, ' + n + ' parts' : ''); };
+
+/* ---------- pointing at parts */
+function sbPick() { ray.setFromCamera(mouse.ndc, camera); const h = ray.intersectObjects(SB.meshes, false); return h.length ? h[0] : null; }
+function faceOf(pk) { const n = pk.face.normal, a = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)], ax = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; return { ax, sg: n.getComponent(ax) > 0 ? 1 : -1 }; }
+function aimX(p, pt, a) {                                    // where a line or a blade lands across a part, measured on its centre line
+  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; if (lo > hi) return null;
+  const l = p.mesh.worldToLocal(VA.copy(pt)), x = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.x - t * l.z), lo, hi); SB.hx = x; SB.fineP = p; return x;
+}
+function aimZ(p, pt) {                                       // the same, along a board
+  const m = p.hz - 0.5; if (p.st.kind !== 'box' || m <= 0) return null;
+  const l = p.mesh.worldToLocal(VA.copy(pt)), z = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.z), -m, m); SB.hx = z; SB.fineP = p; SB.hl = l.x; return z;
+}
+const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
+function showPrev(m, p, x, y, z, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
+function toolPose(name, v, q, rate) { const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; }
+function sawPose(name, p, x, a, rip, s, y, off, rate) {
+  const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], rip ? Math.PI / 2 : a)); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI));
+  toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate);
+}
+function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate); }
+function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain
+  const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]), z = V3(0, 0, 0).crossVectors(x, y);
+  const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30);
+}
+function idle(name, kind) { const h = S.hover; if (!h) return; if (kind === 'saw') toolTo(name, h.x, h.y + 1.5, h.z, 0, Math.PI / 2, Math.PI / 2, 12); else if (kind === 'drill') toolTo(name, h.x, h.y + 3, h.z, Math.PI / 2, 0.3, 0, 12); else toolTo(name, h.x, h.y + (kind === 'plane' || kind === 'sand' ? 1.5 : 0.3), h.z, 0, 0.35, 0, 18); }
+function drillTarget(pk, t) {
+  const p = pk.object.userData.p, f = faceOf(pk), ax = f.ax, sg = f.sg; if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
+  const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
+  if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
+  else for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1); l[i] = clamp(snap(l[i]), -mx, mx); }
+  return { p, ax, sg, l, r, thick: h[ax] * 2 };
+}
+const BLADE = { mesh: new THREE.Object3D(), ext: 0.12, hy: 0, hz: 0 };
+function blocked(p, x, a, rip) {                             // is another part lying where the blade has to go?
+  const s = faceSign(p), m = BLADE.mesh; m.quaternion.copy(p.mesh.quaternion).multiply(QT.setFromAxisAngle(AXV[1], rip ? Math.PI / 2 : a));
+  m.position.copy(p.mesh.localToWorld(rip ? V3(0, s * 4, x) : V3(x, s * 4, 0))); m.updateMatrixWorld(); BLADE.hy = p.hy + 4; BLADE.hz = (rip ? p.ext : p.hz / Math.cos(a)) + 0.5;
+  return SB.pieces.some(q => q !== p && obbHit(BLADE, q, 0.01));
+}
+function snapPt(pk) {                                        // the corner, end or hole centre nearest the pointer, if one is close; otherwise the point under the pointer
+  let best = null, bd = 14;
+  for (const p of SB.pieces) { const c = [];
+    if (p.st.kind === 'box') for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) c.push([sx * p.hx + Math.tan(sx > 0 ? p.skR : p.skL) * sz * p.hz, sy * p.hy, sz * p.hz]); else c.push([-p.hx, 0, 0], [p.hx, 0, 0]);
+    for (const h of p.holes) c.push(h.p);
+    for (const l of c) { const w = p.mesh.localToWorld(V3(l[0], l[1], l[2])), v = VA.copy(w).project(camera), d = Math.hypot((v.x - mouse.ndc.x) * window.innerWidth / 2, (v.y - mouse.ndc.y) * window.innerHeight / 2); if (d < bd && v.z < 1) { bd = d; best = w; } } }
+  return best || (pk ? pk.point.clone() : S.hover ? S.hover.clone() : null);
+}
+function reading(L, unit) {
+  let s = (L * 10).toFixed(1) + ' mm';
+  if (unit === 'inch') { const n = Math.round(L / 2.54 * 16), w = Math.floor(n / 16); let f = n % 16, d = 16; while (f && f % 2 === 0) { f /= 2; d /= 2; } s += ' · ' + (w || !f ? w + ' ' : '') + (f ? f + '/' + d + ' ' : '') + 'in'; }
+  if (unit === 'shaku') { const bu = L / 0.30303; s += ' · ' + (bu >= 100 ? Math.floor(bu / 100) + ' 尺 ' : '') + Math.floor(bu % 100 / 10) + ' 寸 ' + (bu % 10).toFixed(1) + ' 分'; }
+  if (unit === 'luban') { const k = LUBAN[Math.min(7, Math.floor(L % 42.9 / 5.3625))]; s += ' · ' + k[0] + ' ' + k[1] + ', ' + k[2] + ' · ' + (k[3] ? 'lucky' : 'unlucky'); }
+  return s;
+}
+const deg = r => (Math.abs(r) * 180 / Math.PI).toFixed(1) + '°';
+function calText(p, pk) {
+  const f = faceOf(pk), l = p.mesh.worldToLocal(VA.copy(pk.point)).toArray();
+  for (const h of p.holes) if (h.ax === f.ax && h.sg === f.sg && Math.hypot(h.p[0] - l[0], h.p[1] - l[1], h.p[2] - l[2]) < h.d / 2 + 0.1) return 'hole Ø' + dim(h.d) + ' · ' + (h.through ? 'through' : mm2(h.depth) + ' mm deep');
+  return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' × ' + mm2(p.L) + ' mm long' : mm2(p.L) + ' long × ' + mm2(p.hz * 2) + ' wide × ' + mm2(p.hy * 2) + ' thick') + (p.skL || p.skR ? ' · ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ' · ends square');
+}
+const axisOf = p => V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
+function layRule(p, pk) {
+  const l = p.mesh.worldToLocal(VA.copy(pk.point)), s = faceSign(p), left = l.x < 0; p.mesh.add(rule); rule.visible = true;
+  rule.rotation.set(-s * Math.PI / 2, 0, left ? 0 : Math.PI); rule.position.set(left ? -p.hx + 50 : p.hx - 50, s * (p.hy + 0.02), p.hz > 1.7 ? p.hz - 1.65 : 0); clack();
+}
