@@ -96,8 +96,8 @@ function showGallery() {
   $('start').hidden = true; $('gallery').hidden = false; fillResume(); $('gClose').hidden = !SB.on; $('toLesson').textContent = SB.on ? 'Leave for the stool lesson' : 'Back to the lesson'; if (galleryBuilt) return; galleryBuilt = true; const th = thumbs(), box = $('plans');
   const card = (id, name, sub, img) => { const b = mk('button', 'planc'); b.type = 'button'; if (img) { const i = new Image(); i.src = img; i.alt = ''; b.appendChild(i); } else b.appendChild(mk('div', 'ph', id ? '' : 'Anything')); b.append(mk('b', '', name), mk('span', '', sub)); b.addEventListener('click', () => openWorkshop(id)); box.appendChild(b); };
   card(null, 'Free build', 'An empty bench, every tool');
-  for (const p of PLANS) card(p.id, p.name, p.parts.length + (p.parts.length > 1 ? ' parts · ' : ' part · ') + ['', 'easy', 'moderate', 'hard'][p.level], th[p.id]);
   for (const x of EXAMPLES) { const b = mk('button', 'planc'); b.type = 'button'; b.append(mk('div', 'ph', 'Example'), mk('b', '', x.name), mk('span', '', x.sub.replace('Example · ', ''))); b.addEventListener('click', () => openExample(x.id)); box.appendChild(b); }
+  for (const p of PLANS) card(p.id, p.name, p.parts.length + (p.parts.length > 1 ? ' parts · ' : ' part · ') + ['', 'easy', 'moderate', 'hard'][p.level], th[p.id]);
 }
 function goShop() { try { window.location.hash = 'workshop'; window.location.reload(); } catch (e) {} }
 $('toShop').addEventListener('click', showGallery);
