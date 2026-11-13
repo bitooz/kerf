@@ -1,5 +1,6 @@
 // Measure Twice on Cloudflare (free plan). `npm run deploy` puts it online.
-// The Worker serves public/index.html, which is built into it as text, and keeps shared benches in KV behind /api/share.
+// The Worker serves public/index.html, which is built into it as text, keeps shared benches in KV behind /api/share,
+// and backs up each browser's own bench in R2 behind /api/bench.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "measure-twice",
@@ -12,5 +13,9 @@
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   // Shared benches: one value per link, at most 2 MB each. The limits are at the top of src/worker.js.
   "kv_namespaces": [{ "binding": "BENCHES", "id": "f708fb5a068d4658a9bc67b9b6dac858" }],
+  // Backups: one object per browser, written over each time, at most 2 MB. The bucket has a rule that drops a backup nobody has touched for 180 days.
+  "r2_buckets": [{ "binding": "SAVES", "bucket_name": "measure-twice-saves" }],
+  // At most 6 backups a minute from one address. The game itself sends one every 45 seconds at the most.
+  "ratelimits": [{ "name": "SAVE_RATE", "namespace_id": "4401", "simple": { "limit": 6, "period": 60 } }],
   "observability": { "enabled": true }
 }

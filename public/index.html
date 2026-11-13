@@ -298,7 +298,7 @@ body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
 <section class="sheet" id="save" hidden>
   <div class="card wide pop">
     <h3>Keep, share, export</h3>
-    <p>The bench saves itself on this device a moment after every change, and opens again when you come back. Everything below takes the whole bench: parts, cuts, holes, finishes, glue, paint and carving.</p>
+    <p>The bench saves itself on this device a moment after every change, and opens again when you come back. A copy is kept online for this browser too, in case the device loses its own. Everything below takes the whole bench: parts, cuts, holes, finishes, glue, paint and carving.</p>
     <div class="rack">
       <div id="savel">
         <h4>On this device</h4>
@@ -1726,7 +1726,8 @@ window.addEventListener('keyup', e => { SB.held[e.key.toLowerCase()] = false; })
 window.addEventListener('blur', () => { SB.held = {}; });
 
 /* ---------- keeping a bench: on this device, in a file, behind a link. And taking it out as a 3D model */
-const IO = { sig: '', prev: null, busy: false, dbp: null, max: 2 * 1024 * 1024, api: '/api/share' };
+const IO = { sig: '', prev: null, busy: false, dbp: null, max: 2 * 1024 * 1024, api: '/api/share', ls: 0, lt: 0,
+  cloud: '/api/bench', cmax: 6 * 1024 * 1024, cgap: 45000, cneed: false, csig: '', cbusy: false, ct: 0, cs: 0, cfail: 0, coff: !/^https?:$/.test(window.location.protocol) };   // ls, cs: when the device and the shop last took the bench (-1: the device would not)
 const r3 = v => Math.round(v * 1000) / 1000, r5 = v => Math.round(v * 1e5) / 1e5, PNG = 'data:image/png;base64,';
 const num = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) ? clamp(v, lo, hi) : d;
 function blankCv(cv) { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 6) return false; return true; }
@@ -1776,23 +1777,43 @@ function benchThumb() {
 }
 
 /* ---- on this device: the browser's own database, one record per bench. 'auto' is the bench as it was last left */
-function idb() { return IO.dbp || (IO.dbp = new Promise((res, rej) => { try { const q = indexedDB.open('measure-twice', 1); q.onupgradeneeded = () => q.result.createObjectStore('benches', { keyPath: 'id' }); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); }
+function idb() { return IO.dbp || (IO.dbp = new Promise((res, rej) => { try { const q = indexedDB.open('measure-twice', 1); q.onupgradeneeded = () => q.result.createObjectStore('benches', { keyPath: 'id' }); q.onsuccess = () => { const db = q.result; db.onclose = db.onversionchange = () => { try { db.close(); } catch (e) {} IO.dbp = null; }; res(db); }; q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); }   // a browser may throw its database away under us: the next save opens a new one
 const dbx = (mode, f) => idb().then(db => new Promise((res, rej) => { const t = db.transaction('benches', mode), q = f(t.objectStore('benches')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
 const dbPut = rec => dbx('readwrite', s => s.put(rec)), dbGet = id => dbx('readonly', s => s.get(id)), dbDel = id => dbx('readwrite', s => s.delete(id)), dbAll = () => dbx('readonly', s => s.getAll());
 const keep = (id, name, extra) => dbPut(Object.assign({ id, name, time: Date.now(), n: SB.pieces.length, thumb: benchThumb(), state: benchState() }, extra));
 async function aside(name) { const old = await dbGet('auto'); if (!old || !old.n) return; await dbDel('auto'); old.id = 'k' + old.time; old.name = name; old.kept = 1; await dbPut(old); const ks = (await dbAll()).filter(r => r.kept).sort((a, b) => b.time - a.time); for (const r of ks.slice(5)) await dbDel(r.id); }
 async function autoSave() {                                  // runs by itself. The bench someone left last time is set aside, not written over, the first time a new one changes
   if (!SB.on || IO.busy || SB.cut || SB.drag || SB.stroke || SB.drill || S.down) return; const sig = benchSig(); if (sig === IO.sig) return;
-  IO.busy = true; try {
+  IO.cneed = true; if (IO.ls === -1 && Date.now() - IO.lt < 15000) return;   // a device that refused is asked again, but not every turn
+  IO.busy = true; IO.lt = Date.now(); try {
     if (IO.prev) { await aside('Earlier bench'); IO.prev = null; }
-    if (SB.pieces.length) { await keep('auto', 'Last bench'); flag(true); stat('Autosaved ' + clock(Date.now())); } else { await aside('Cleared bench'); flag(false); stat(''); } IO.sig = sig;   // a cleared bench is set aside too, in case the clearing was a mistake
-  } catch (e) { stat('Not saved: this browser will not store it'); } IO.busy = false;
+    if (SB.pieces.length) { await keep('auto', 'Last bench'); flag(true); IO.ls = Date.now(); mark('mt-ahead', 0); if (sig === IO.csig && IO.cs > 0) mark('mt-ct', IO.ls); } else { await aside('Cleared bench'); flag(false); IO.ls = 0; } IO.sig = sig;   // a cleared bench is set aside too, in case the clearing was a mistake
+  } catch (e) { IO.ls = -1; IO.dbp = null; } IO.busy = false; show();
 }
-setInterval(autoSave, 2500); window.addEventListener('pagehide', () => { autoSave(); });
+/* ---- a second copy, off the device. The shop keeps the last bench of each browser under a key that only that browser has, and gives it back when the device has lost its own */
+const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, mark = (k, v) => { try { v ? localStorage.setItem(k, String(v)) : localStorage.removeItem(k); } catch (e) {} };
+const ckey = make => { try { let k = localStorage.getItem('mt-key'); if (!/^[a-z0-9]{32,64}$/.test(k || '')) { if (!make) return null; k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(36).padStart(2, '0')).join(''); localStorage.setItem('mt-key', k); if (localStorage.getItem('mt-key') !== k) return null; } return k; } catch (e) { return null; } };
+async function cloudSave(now) {                              // follows autoSave: only what was changed here goes up, and no more often than every cgap
+  if (!IO.cneed || IO.coff || IO.cbusy || !SB.on || SB.cut || SB.drag || SB.stroke || SB.drill || S.down) return; const sig = benchSig(), none = !SB.pieces.length; if (sig === IO.csig) { IO.cneed = false; return; }
+  if (!now && !none && Date.now() - IO.ct < (IO.ls === -1 ? Math.min(IO.cgap, 10000) : IO.cgap)) return; const k = ckey(!none);   // sooner when the shop's copy is the only one if (!k) { if (none) IO.csig = sig; else IO.coff = true; return; }
+  IO.cbusy = true; IO.ct = Date.now(); let r = null, heavy = false;
+  try {
+    if (none) { mark('mt-ct', 0); mark('mt-ahead', 0); r = await fetch(IO.cloud, { method: 'DELETE', headers: { 'x-bench-key': k } }); }   // a cleared bench is not given back
+    else { const b = await pack(benchState()); if (b.length > IO.cmax) heavy = true; else r = await fetch(IO.cloud, { method: 'PUT', body: b, headers: { 'content-type': 'application/octet-stream', 'x-bench-key': k } }); }
+  } catch (e) { r = null; }
+  if (heavy) { IO.csig = sig; IO.cs = 0; }                   // more paint than the shop takes: the device's own copy is the only one
+  else if (r && r.ok) { IO.csig = sig; IO.cfail = 0; IO.cs = none ? 0 : Date.now(); if (!none) { mark('mt-ct', IO.cs); if (IO.ls === -1) mark('mt-ahead', 1); } }
+  else if (r && r.status === 429) IO.cfail = 0;              // the shop is busy: a later turn tries again
+  else if (r && [404, 405, 501, 503].includes(r.status) || ++IO.cfail >= 3) IO.coff = true;   // no shop behind this copy of the game, or no way to it
+  IO.cbusy = false; show();
+}
+function cloudDrop() { const k = ckey(false); mark('mt-ct', 0); mark('mt-ahead', 0); IO.cs = 0; IO.cneed = false; IO.csig = benchSig(); if (k && !IO.coff) fetch(IO.cloud, { method: 'DELETE', headers: { 'x-bench-key': k } }).catch(() => {}); show(); }
+function show() { const l = IO.ls, c = IO.cs; stat(l > 0 ? 'Autosaved ' + clock(l) + (c > 0 ? ' \u00b7 online ' + clock(c) : '') : l === -1 ? (c > 0 ? 'Saved online ' + clock(c) + '. This browser will not store it' : 'Not saved: this browser will not store it') : ''); }
+setInterval(() => { autoSave(); cloudSave(); }, 2500); window.addEventListener('pagehide', () => { autoSave(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudSave(true); });
 const flag = on => { try { on ? localStorage.setItem('mt-bench', '1') : localStorage.removeItem('mt-bench'); } catch (e) {} }, opened = () => document.documentElement.classList.remove('opening');
 const clock = t => new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }), stat = t => { $('svstat').textContent = t; };
 const when = t => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), nParts = n => n + (n === 1 ? ' part' : ' parts');
-async function openRecord(id) { try { const r = await dbGet(id); if (!r) return; if (id === 'auto') { IO.prev = null; stat('Autosaved ' + when(r.time)); } await loadBench(r.state); $('save').hidden = true; $('gallery').hidden = true; canvas.focus(); } catch (e) { say('That bench could not be opened.'); } }
+async function openRecord(id) { try { const r = await dbGet(id); if (!r) return; if (id === 'auto') { IO.prev = null; IO.ls = r.time; stat('Autosaved ' + when(r.time)); } await loadBench(r.state); $('save').hidden = true; $('gallery').hidden = true; canvas.focus(); } catch (e) { say('That bench could not be opened.'); } }
 function say(t) { $('svsay').textContent = t; }
 async function fillSaves() {
   const box = $('savelist'); let all = []; try { all = (await dbAll()).filter(r => r.n).sort((a, b) => (b.id === 'auto') - (a.id === 'auto') || b.time - a.time); } catch (e) { box.textContent = ''; box.appendChild(mk('p', 'fine', 'This browser will not keep benches on the device. A project file still works.')); return; }
@@ -1800,7 +1821,7 @@ async function fillSaves() {
   for (const r of all) { const c = mk('div', 'planc keepc'); if (r.thumb) { const i = new Image(); i.src = r.thumb; i.alt = ''; c.appendChild(i); } else c.appendChild(mk('div', 'ph', ''));
     c.append(mk('b', '', r.id === 'auto' ? 'The bench as you left it' : r.name), mk('span', '', nParts(r.n) + ' · ' + when(r.time)));
     const row = mk('div', 'line'), o = mk('button', 'mini wide', 'Open'), d = mk('button', 'mini wide', 'Delete'); o.type = d.type = 'button'; o.addEventListener('click', () => openRecord(r.id));
-    d.addEventListener('click', async () => { if (d.textContent === 'Delete') { d.textContent = 'Sure?'; setTimeout(() => { d.textContent = 'Delete'; }, 2500); return; } try { await dbDel(r.id); if (r.id === 'auto') { IO.prev = null; IO.sig = benchSig(); flag(false); } } catch (e) {} fillSaves(); });
+    d.addEventListener('click', async () => { if (d.textContent === 'Delete') { d.textContent = 'Sure?'; setTimeout(() => { d.textContent = 'Delete'; }, 2500); return; } try { await dbDel(r.id); if (r.id === 'auto') { IO.prev = null; IO.sig = benchSig(); flag(false); IO.ls = 0; cloudDrop(); } } catch (e) {} fillSaves(); });
     row.append(o, d); c.appendChild(row); grid.appendChild(c); }
   box.appendChild(grid);
 }
@@ -1833,8 +1854,14 @@ $('exobj').addEventListener('click', () => need() && job('Building the OBJ…', 
 $('exfbx').addEventListener('click', () => need() && job('Building the FBX…', async () => { const b = await makeFbx(); download(fileStem() + '.fbx', b, 'application/octet-stream'); say('Saved ' + fileStem() + '.fbx (' + mb(b.length) + '). One file with its pictures inside, in centimetres.'); }));
 (async () => {                                               // a link that carries a bench, or the bench left here last time
   let last = null; try { last = await dbGet('auto'); IO.prev = last && last.n ? { n: last.n, time: last.time } : null; } catch (e) {} flag(!!IO.prev);
-  const m = /^#s=([a-z0-9]{6,16})$/.exec(window.location.hash);
-  if (!m) { if (IO.prev && window.location.hash !== '#lesson') try { await loadBench(last.state); IO.prev = null; stat('Autosaved ' + when(last.time)); toast('Your bench, as you left it.'); } catch (e) {} opened(); return; }   // coming back: straight to the bench
+  const m = /^#s=([a-z0-9]{6,16})$/.exec(window.location.hash), ct = Number(read('mt-ct')) || 0, k = ckey(false);
+  if (!m) { if (window.location.hash !== '#lesson') { let got = false;   // coming back: straight to the bench
+      if (k && ct && (!IO.prev || read('mt-ahead') === '1')) try {   // the device has lost its copy, or would not take the last one: the copy in the shop is the newer
+        const r = await fetch(IO.cloud, { headers: { 'x-bench-key': k } }); if (r.status === 404) mark('mt-ct', 0);
+        if (r.ok) { await loadBench(await unpack(await r.arrayBuffer())); got = true; IO.prev = null; IO.csig = benchSig(); IO.sig = ''; IO.cs = Number(r.headers.get('x-bench-time')) || ct; flag(true); stat('Online copy from ' + when(IO.cs)); toast('Your bench, from the copy kept online.'); }
+      } catch (e) {}
+      if (!got && IO.prev) try { await loadBench(last.state); IO.prev = null; IO.ls = last.time; if (ct >= last.time) { IO.csig = benchSig(); IO.cs = ct; } else IO.cneed = true; stat('Autosaved ' + when(last.time)); toast('Your bench, as you left it.'); } catch (e) {} }
+    opened(); return; }
   try { const r = await fetch(IO.api + '/' + m[1]); if (!r.ok) throw 0; await loadBench(await unpack(await r.arrayBuffer())); toast('This is your own copy. Change what you like.'); } catch (e) { showGallery(); toast('That link has no bench behind it any more.'); } opened();
 })();
 
@@ -1993,7 +2020,7 @@ if (window.location.hash === '#workshop') showGallery();
 document.addEventListener('visibilitychange', () => { if (!A.ctx) return; if (document.hidden) A.ctx.suspend().catch(() => {}); else A.ctx.resume().catch(() => {}); });
 
 // handle for testing from the console
-window.__shop = { io: { IO, benchState, loadBench, benchSig, pack, unpack, makeGlb, makeObj, makeFbx, autoSave, dbAll }, SB, TB, TOOLS, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, hits, fall, settleAll, obbHit, fitAll, camera, artLayer, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
+window.__shop = { io: { IO, benchState, loadBench, benchSig, pack, unpack, makeGlb, makeObj, makeFbx, autoSave, cloudSave, dbAll }, SB, TB, TOOLS, PLANS, STOCKBY, SPECIES, orient, touch, spawn, openWorkshop, showGallery, setTool, groupOf, sbCheck, tools, hits, fall, settleAll, obbHit, fitAll, camera, artLayer, pscr: (id, x, y, z) => { const p = SB.pieces.find(q => q.id === id), v = p.mesh.localToWorld(V3(x, y, z)).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }, S, cam, X0, MAT, PLAN, sun, sandAt: (x, z, px) => sandAt(V3(x, 0, z), px), scr: (x, y, z) => { const v = V3(x, y, z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
 })();
 </script>
 </body>

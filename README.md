@@ -15,7 +15,7 @@ Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. N
 
 https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev).
 
-One Worker, `src/worker.js`. It returns `public/index.html`, which is built into it as text, and keeps shared benches in a KV namespace behind `/api/share`.
+One Worker, `src/worker.js`. It returns `public/index.html`, which is built into it as text, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
 
 ```sh
 cd measure-twice
@@ -32,6 +32,7 @@ It has so far been put online through the Cloudflare API, with a minified copy o
 | | |
 |---|---|
 | On this device | The bench saves itself in the browser (IndexedDB) a few seconds after each change; a line under the buttons says when. Coming back to the page opens that bench straight away (`#lesson` in the address goes to the stool lesson instead). Named copies can be kept beside it. A bench that is cleared, or left from an earlier visit when a new one is started, is set aside rather than lost; the five most recent of those are kept |
+| Online, by itself | While a bench is being worked on, the page also sends it to `PUT /api/bench`, at most once every 45 seconds and only when something changed (every 10 seconds if the device is refusing to store it). The line under the buttons then reads `Autosaved 16:45 · online 16:45`. If the browser has lost its own copy when the page is opened again, or could not write the last one, the online copy is opened instead. Clearing the bench, or deleting “The bench as you left it”, deletes the online copy too. There is no account: the browser makes a random key once, keeps it in local storage and sends it with each request; the Worker files the backup under the key's hash. A browser whose site data is wiped completely loses the key, and with it the way back to that backup |
 | A link | `POST /api/share` stores the bench and returns an eight-letter id; the link is `measure-twice.filo.im/#s=<id>`. Whoever opens it gets their own copy. The stored bench never changes |
 | A project file | `<name>.bench`, the same data as a link, gzipped JSON. No size limit, works offline |
 | GLB | One file, metres. Each part is a node with its own position and rotation. Passes the Khronos glTF validator with no errors or warnings |
@@ -39,6 +40,8 @@ It has so far been put online through the Cloudflare API, with a minified copy o
 | FBX | Binary FBX 7.4, centimetres, pictures inside the file. Each part sits at its own centre with its rotation already applied to its points |
 
 All three formats were imported into Blender 5.3 and gave the same parts, triangles and bounding box. FBX has not been opened in an Autodesk program, Unity or Unreal.
+
+Limits on backups, set at the top of `src/worker.js` and in `wrangler.jsonc`: 6 MB a bench, 6 uploads a minute from one address (Workers rate limiting), 20,000 uploads a day for everybody together, one object per browser written over each time. The bucket, `measure-twice-saves`, should carry a lifecycle rule that deletes objects 180 days after they were last written. R2's free allowance is 10 GB and a million writes a month across the whole account; the daily count costs one KV write for every twenty uploads.
 
 Limits on links, set at the top of `src/worker.js`: 2 MB a bench, 100 new links a day and 40 MB a day for everybody together, and a link works for a year. On Cloudflare's free plan KV allows 1,000 writes a day and 1 GB across the whole account; each new link is two writes.
 
