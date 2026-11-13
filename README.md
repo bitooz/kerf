@@ -118,10 +118,11 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Finish a whole part or one face | C, with the finishing brush |
 | Brush, gouge or letter size | [ and ] |
 | Move a line or the blade by 0.5 mm | Left and Right arrows |
-| Turn the view | Drag empty space with the left button, right-drag or middle-drag, Alt-drag anywhere (over parts too), two fingers on a trackpad, the view ball at the top right, or Q and E. It turns about whatever is under the pointer; from empty space, about the selected piece or else everything on the bench |
+| Turn the view | Drag empty space with the left button, right-drag or middle-drag, Alt-drag anywhere (over parts too), the view ball at the top right, or Q and E. It turns about whatever is under the pointer; from empty space, about the selected piece or else everything on the bench |
 | Look from the front, right, top, back or left | Click F, R, T, B or L on the view ball |
-| Slide the view | Any of the drags above with Shift held, Shift and two fingers on a trackpad, or W A S D |
-| Zoom | Mouse wheel, pinch on a trackpad, Ctrl-scroll or Ctrl-middle-drag, toward the pointer, down to 8 cm from the wood. The button under the view ball sets what scrolling does if the game guesses wrongly between a wheel and a trackpad |
+| Slide the view | Any of the drags above with Shift held, or W A S D |
+| Zoom | Scroll, with a wheel or two fingers on a trackpad, toward the pointer, down to 8 cm from the wood. A pinch and Ctrl-middle-drag zoom too |
+| Turn the view with two fingers on a trackpad | Click the button under the view ball so that it reads “Scroll: turns the view”. Pinch then zooms, and Shift with two fingers slides the view. Click it again to have scrolling zoom |
 | Look closely at a part, or see the whole bench | Z, H |
 | Show or hide the plan model | V |
 
@@ -165,7 +166,7 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - Pencil lines run across the whole part, over any recess in it. They are left out of an exported model.
 - Holes in dowels are still dark discs on the surface, in the game and in an exported model.
 - Collisions treat a dowel as a square bar and take no account of rounded corners, and parts never tip over: a part hanging off an edge stays level.
-- Wheel and trackpad are told apart by the size of the scroll steps, which is a guess: a mouse with smooth scrolling may turn the view when it should zoom, until the button under the view ball is set. Trackpad gestures were tested with made-up scroll events, not on a trackpad.
+- Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
 - Faces of joints snap to each other only when they lie square to the bench. A rafter at 60° has to be placed by eye and by the arrow keys.
 - Knocking one part out of a joined piece leaves the rest joined, even when that part was all that held two of them together.
 - A nail holds whatever its shank passes through, with no regard for how close it is to an edge. Wood never splits.
