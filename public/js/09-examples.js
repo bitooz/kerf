@@ -50,7 +50,7 @@ function exHouse() {                                         // a small timber-f
     const cuts = list.map(v => exOg(-4, 5, v - 2.75, v + 2.75)); if (door) cuts.push(exOg(-11, 5, -4.5, 4.5)); add({ w: 20.8, t: 0.9, L, at, x, y, cuts });
     for (const v of list.concat(door ? [0] : [])) { const d = door && v === 0, H = d ? 15 : 9, W = d ? 9 : 5.5, cy = d ? 10.5 : 13.5, c = [at[0] + x[0] * v, cy, at[2] + x[2] * v];
       if (!d) add({ w: H, t: 0.3, L: W, sp: 'walnut', at: c, x, y, cuts: lat(W, H) });
-      add({ w: H + 1.8, t: 0.4, L: W + 2, sp: 'oak', at: [c[0] + out[0] * 0.65, cy + 0.45 - (d ? 0.45 : 0), c[2] + out[2] * 0.65], x, y, cuts: [exOg(-H / 2 - 0.45 - (d ? 0.45 : 0), H / 2 + 0.45 + (d ? 0.45 : 0), -W / 2 - 0.9, W / 2 + 0.9, true), exOg(-H / 2 - 2, H / 2 - 0.45 + (d ? 0.45 : 0), -W / 2, W / 2)] }); }
+      add({ w: H + 1.8, t: 0.4, L: W + 2, sp: 'oak', at: [c[0] + out[0] * 0.65, cy + 0.45 - (d ? 0.45 : 0), c[2] + out[2] * 0.65], x, y, cuts: [exOg(-H / 2 - (d ? 0 : 0.45), H / 2 + 0.45 + (d ? 0.45 : 0), -W / 2 - 0.9, W / 2 + 0.9, true), exOg(-H / 2 - 2, H / 2 - 0.45 + (d ? 0.45 : 0), -W / 2, W / 2)] }); }
   };
   wall(34, [0, 13, pz], [1, 0, 0], [0, 0, -1], wins.f, true, [0, 0, 1]); wall(34, [0, 13, -pz], [1, 0, 0], [0, 0, -1], wins.b, false, [0, 0, -1]);
   wall(24, [px, 13, 0], [0, 0, 1], [1, 0, 0], wins.s, false, [1, 0, 0]); wall(24, [-px, 13, 0], [0, 0, 1], [1, 0, 0], wins.s, false, [-1, 0, 0]);
@@ -63,8 +63,8 @@ function exHouse() {                                         // a small timber-f
   }
   const strip = (sx, au, bu, al, bl, t, w, sp, teeth, half) => {    // a board lying on the roof, its upper edge at au down the slope and bu above the deck, its lower edge at al, bl
     const d = [sx * 0.5, -Math.sin(PI / 3), 0], n = [sx * Math.sin(PI / 3), 0.5, 0], wl = Math.hypot(al - au, bl - bu), wa = (al - au) / wl, wb = (bl - bu) / wl, ac = (au + al) / 2 - wb * t / 2, bc = (bu + bl) / 2 + wa * t / 2 + 0.9, low = sx > 0 ? -1 : 1, cuts = [];
-    if (teeth) for (let x = -21 + (half ? 1 : 0); x <= 21; x += 2) cuts.push({ ax: 1, a0: -1, a1: 1, pts: ccw([[low * (w / 2 + 0.3), x - 1.15], [low * (w / 2 + 0.3), x + 1.15], [low * (w / 2 - 1.3), x]]) });
-    add({ w, t, L: 41, sp, at: [d[0] * ac + n[0] * bc, apex + d[1] * ac + n[1] * bc, 0], x: [0, 0, 1], y: [-wb * d[0] + wa * n[0], -wb * d[1] + wa * n[1], 0], cuts });
+    if (teeth) for (let x = -20 + (half ? 1 : 0); x <= 20; x += 2) cuts.push({ ax: 1, a0: -1, a1: 1, pts: ccw([[low * (w / 2 + 0.3), x - 1.15], [low * (w / 2 + 0.3), x + 1.15], [low * (w / 2 - 1.3), x]]) });
+    add({ w, t, L: 40, sp, at: [d[0] * ac + n[0] * bc, apex + d[1] * ac + n[1] * bc, 0], x: [0, 0, 1], y: [-wb * d[0] + wa * n[0], -wb * d[1] + wa * n[1], 0], cuts });
   };
   for (const sx of [1, -1]) {
     const d = [sx * 0.5, -Math.sin(PI / 3), 0], n = [sx * Math.sin(PI / 3), 0.5, 0];
@@ -72,7 +72,7 @@ function exHouse() {                                         // a small timber-f
     for (let k = 0; k < 13; k++) { const al = 46.4 - k * 3.4; strip(sx, al - 4.18, 0, al, 0.42, 0.35, 4.2, 'walnut', true, k % 2); }
     strip(sx, 0.35, 0.5, 4.2, 0.95, 0.4, 3.9, 'oak', false);
   }
-  add({ w: 4.6, t: 0.9, L: 42, sp: 'oak', at: [0, apex + 0.3 + 2.3, 0], x: [0, 0, 1], y: [1, 0, 0] });
+  add({ w: 4.6, t: 0.9, L: 40, sp: 'oak', at: [0, apex + 0.3 + 2.3, 0], x: [0, 0, 1], y: [1, 0, 0] });
   const head = [], R = 6, bend = 50 * PI / 180, E = [5 + R * Math.sin(bend), -R + R * Math.cos(bend)], hf = [Math.cos(bend), -Math.sin(bend)], hu = [Math.sin(bend), Math.cos(bend)], xc = -17, zc = -3.4, barge = [];      // the neck bends out from the board, so that the head looks away from the house
   for (let i = 0; i <= 6; i++) { const a = bend * i / 6; head.push([5 + (R - 2.25) * Math.sin(a), -R + (R - 2.25) * Math.cos(a)]); }
   for (const q of [[2, -2.6], [4.5, -2.3], [7.3, -1.7], [7.8, -1], [5.2, -0.6], [4, 0.1], [5.6, 0.6], [8.4, 0.5], [9.3, 1.4], [8.6, 2.2], [6.4, 2.1], [5.2, 3.1], [3.9, 3.2], [0.8, 5], [2.2, 2.9], [0.6, 2.35]]) head.push([E[0] + hf[0] * q[0] + hu[0] * q[1], E[1] + hf[1] * q[0] + hu[1] * q[1]]);
@@ -82,7 +82,7 @@ function exHouse() {                                         // a small timber-f
     const X = [-sx * 0.5, Math.sin(PI / 3), 0], n = [sx * Math.sin(PI / 3), 0.5, 0], Xo = [sx * 0.5, Math.sin(PI / 3), 0], no = [-sx * Math.sin(PI / 3), 0.5, 0], O = [-0.15 * n[0], apex - 0.15 * n[1]], Oo = [-0.15 * no[0], apex - 0.15 * no[1]];
     const loc = (a, b) => { const P = [Oo[0] + Xo[0] * a + no[0] * b - O[0], Oo[1] + Xo[1] * a + no[1] * b - O[1]]; return [P[0] * n[0] + P[1] * n[1] - zc, P[0] * X[0] + P[1] * X[1] - xc]; };
     const out = [[-50, -2.25]].concat(head, [[-50, 2.25], [-52, 0]]).map(q => [q[1] - zc, q[0] - xc]);
-    const p = add({ w: 12.6, t: 0.9, L: 70, sp: 'oak', at: [O[0] + X[0] * xc + n[0] * zc, O[1] + X[1] * xc + n[1] * zc, s * 20.45], x: X, y: [0, 0, s * sx], cuts: [{ ax: 1, a0: -2, a1: 2, pts: ccw(out), keep: 1 }, { ax: 1, a0: 0, a1: 2, pts: ccw([loc(-12, -2.25), loc(12, -2.25), loc(12, 2.25), loc(-12, 2.25)]) }],
+    const p = add({ w: 12.6, t: 0.9, L: 70, sp: 'oak', at: [O[0] + X[0] * xc + n[0] * zc, O[1] + X[1] * xc + n[1] * zc, s * 20.45], x: X, y: [0, 0, sx], cuts: [{ ax: 1, a0: -2, a1: 2, pts: ccw(out), keep: 1 }, { ax: 1, a0: 0, a1: 2, pts: ccw([loc(-12, -2.25), loc(12, -2.25), loc(12, 2.25), loc(-12, 2.25)]) }],
       holes: [{ ax: 1, sg: 1, p: [eye[0] - xc, 0.45, eye[1] - zc], d: 0.7, depth: 0.9, through: true }] });
     if (p && s > 0) barge.push([p, sx, O, X, n]);
   }
