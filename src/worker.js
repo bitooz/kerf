@@ -1,4 +1,4 @@
-// Measure Twice: the page itself, a small shelf where shared benches are kept so that a link can be short,
+// Kerf (first called Measure Twice, which is still the name of the Worker and of its storage): the page itself, a small shelf where shared benches are kept so that a link can be short,
 // and a second shelf where each browser's own bench is backed up as it is worked on.
 import html from "../dist/index.html";   // made by build.mjs from the files in public/
 import picture from "../public/preview.jpg";   // the picture that goes with a link to the game itself
@@ -18,7 +18,7 @@ const hex = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256
 const [HEAD, REST] = html.includes("<!--share-->") ? html.split("<!--share-->") : [html, ""];
 const esc = text => String(text).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const card = (at, title, words, image) => [
-  ["name", "description", words], ["property", "og:type", "website"], ["property", "og:site_name", "Measure Twice"], ["property", "og:url", at], ["property", "og:title", title], ["property", "og:description", words],
+  ["name", "description", words], ["property", "og:type", "website"], ["property", "og:site_name", "Kerf"], ["property", "og:url", at], ["property", "og:title", title], ["property", "og:description", words],
   ["property", "og:image", image], ["property", "og:image:type", "image/jpeg"], ["property", "og:image:width", "1200"], ["property", "og:image:height", "630"],
   ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", title], ["name", "twitter:description", words], ["name", "twitter:image", image]]
   .map(([kind, key, value]) => `<meta ${kind}="${key}" content="${esc(value)}">`).join("\n");
@@ -112,9 +112,9 @@ export default {
       let about = null; try { const kept = await env.BENCHES.getWithMetadata("b:" + link[1], "stream"); if (kept.value) { about = kept.metadata || {}; kept.value.cancel(); } } catch (e) {}
       if (about) {
         const parts = about.n ? about.n + (about.n === 1 ? " part" : " parts") + " on the bench. " : "";
-        return page(card(url.origin + url.pathname, about.name ? about.name + " · Measure Twice" : "A piece from the bench · Measure Twice", parts + "Open it to get a copy of your own, and change what you like.", url.origin + "/api/share/" + link[1] + "/image.jpg"));
+        return page(card(url.origin + url.pathname, about.name ? about.name + " · Kerf" : "A piece from the bench · Kerf", parts + "Open it to get a copy of your own, and change what you like.", url.origin + "/api/share/" + link[1] + "/image.jpg"));
       }
     }
-    return page(card(url.origin + "/", "Measure Twice", ABOUT, url.origin + "/preview.jpg"));
+    return page(card(url.origin + "/", "Kerf: a woodworking bench in your browser", ABOUT, url.origin + "/preview.jpg"));
   }
 };

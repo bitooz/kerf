@@ -1,4 +1,4 @@
-// Measure Twice · What happens every frame, and the plans.
+// Kerf · What happens every frame, and the plans.
 'use strict';
 /* ---------- every frame */
 function sbUpdate(dt) {

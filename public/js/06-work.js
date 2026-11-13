@@ -1,4 +1,4 @@
-// Measure Twice · What the mouse and the keys do in the workshop.
+// Kerf · What the mouse and the keys do in the workshop.
 'use strict';
 /* ---------- input */
 function sbDown() {

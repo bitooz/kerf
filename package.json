@@ -1,7 +1,7 @@
 {
   "name": "measure-twice",
   "version": "0.1.0",
-  "description": "Measure Twice. A hand-tool woodworking bench for the desktop browser.",
+  "description": "Kerf. A hand-tool woodworking bench for the desktop browser.",
   "private": true,
   "scripts": {
     "build": "node build.mjs",

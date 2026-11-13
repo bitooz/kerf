@@ -1,4 +1,4 @@
-// Measure Twice · The start screen, and the first frame.
+// Kerf · The start screen, and the first frame.
 'use strict';
 /* ------------------------------------------------------------ start */
 for (const key in SPECIES) {

@@ -1,4 +1,4 @@
-// Measure Twice · Solid wood: cells, cuts, the mesh they make, and whether two parts collide.
+// Kerf · Solid wood: cells, cuts, the mesh they make, and whether two parts collide.
 'use strict';
 /* ---------- solid wood. A part that has been chiselled, pierced or carved is kept as a set of convex cells: the stock, less every cut made in it.
    The cells give the mesh, and they are what stops one part passing through another, so a tenon goes into a mortise and nowhere else. */

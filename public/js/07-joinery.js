@@ -1,4 +1,4 @@
-// Measure Twice · Chisels, fret saws, rasps, nails and fitted joints.
+// Kerf · Chisels, fret saws, rasps, nails and fitted joints.
 'use strict';
 /* ---------- joinery: chisels, fret saws, rasps, nails, and joints that hold by their shape */
 const half = p => [p.hx, p.hy, p.hz], FP = new THREE.Plane(), FV = [V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0), V3(0, 0, 0)];

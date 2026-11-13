@@ -1,4 +1,4 @@
-// Measure Twice · Export to GLB, OBJ and FBX.
+// Kerf · Export to GLB, OBJ and FBX.
 'use strict';
 /* ---- the bench as plain triangles: an object for each part, and in it a set of triangles for each material */
 function benchMeshes(bake) {                                 // bake: stain goes into the picture itself, for formats that will not tint a picture
@@ -50,7 +50,7 @@ async function makeGlb() {
       const big = pos.length / 3 > 65535; return { attributes: { POSITION: accessor(pos, 'VEC3', 5126, 34962, true), NORMAL: accessor(new Float32Array(g.nor), 'VEC3', 5126, 34962), TEXCOORD_0: accessor(uv, 'VEC2', 5126, 34962) }, indices: accessor(big ? new Uint32Array(g.idx) : new Uint16Array(g.idx), 'SCALAR', big ? 5125 : 5123, 34963), material: g.mat }; });
     meshes.push({ name: o.name, primitives: prims }); nodes.push({ name: o.name, mesh: meshes.length - 1, translation: [o.pos.x * 0.01, o.pos.y * 0.01, o.pos.z * 0.01], rotation: [o.quat.x, o.quat.y, o.quat.z, o.quat.w] }); }
   const materials = sc.mats.map(m => { const o = { name: m.name, pbrMetallicRoughness: { baseColorFactor: [m.col[0], m.col[1], m.col[2], 1], metallicFactor: 0, roughnessFactor: m.rough } }; if (m.tex >= 0) o.pbrMetallicRoughness.baseColorTexture = { index: m.tex }; if (m.alpha) o.alphaMode = 'BLEND'; return o; });
-  const json = { asset: { version: '2.0', generator: 'Measure Twice' }, scene: 0, scenes: [{ name: 'Bench', nodes: nodes.map((x, i) => i) }], nodes, meshes, materials, accessors: acc };
+  const json = { asset: { version: '2.0', generator: 'Kerf' }, scene: 0, scenes: [{ name: 'Bench', nodes: nodes.map((x, i) => i) }], nodes, meshes, materials, accessors: acc };
   if (sc.texs.length) { json.images = sc.texs.map(t => ({ name: t.name, mimeType: t.mime, bufferView: view(t.bytes) })); json.textures = sc.texs.map((t, i) => ({ name: t.name, sampler: t.alpha ? 1 : 0, source: i })); json.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }, { magFilter: 9729, minFilter: 9729, wrapS: 33071, wrapT: 33071 }]; }
   const tail = (4 - off % 4) % 4; if (tail) { chunks.push(new Uint8Array(tail)); off += tail; } json.bufferViews = views; json.buffers = [{ byteLength: off }];
   let js = new TextEncoder().encode(JSON.stringify(json)); if (js.length % 4) { const p = new Uint8Array(js.length + 4 - js.length % 4).fill(32); p.set(js); js = p; }
@@ -71,13 +71,13 @@ function zipStore(files) {
   return joinBytes([...body, cb, new Uint8Array(e.buffer)]);
 }
 async function makeObj() {
-  const sc = benchMeshes(true); await Promise.all(sc.texs.map(encodeTex)); const f = x => String(+x.toFixed(6)), out = ['# Measure Twice', '# metres, Y up', 'mtllib bench.mtl'], v = V3(0, 0, 0); let base = 1;
+  const sc = benchMeshes(true); await Promise.all(sc.texs.map(encodeTex)); const f = x => String(+x.toFixed(6)), out = ['# Kerf', '# metres, Y up', 'mtllib bench.mtl'], v = V3(0, 0, 0); let base = 1;
   for (const o of sc.objs) { out.push('o ' + o.name); for (const g of o.groups) { const n = g.pos.length / 3;
       for (let i = 0; i < n; i++) { v.set(g.pos[3 * i], g.pos[3 * i + 1], g.pos[3 * i + 2]).applyQuaternion(o.quat).add(o.pos).multiplyScalar(0.01); out.push('v ' + f(v.x) + ' ' + f(v.y) + ' ' + f(v.z)); }
       for (let i = 0; i < n; i++) out.push('vt ' + f(g.uv[2 * i]) + ' ' + f(g.uv[2 * i + 1]));
       for (let i = 0; i < n; i++) { v.set(g.nor[3 * i], g.nor[3 * i + 1], g.nor[3 * i + 2]).applyQuaternion(o.quat); out.push('vn ' + f(v.x) + ' ' + f(v.y) + ' ' + f(v.z)); }
       out.push('usemtl ' + sc.mats[g.mat].name); for (let i = 0; i < g.idx.length; i += 3) { const a = g.idx[i] + base, b = g.idx[i + 1] + base, c = g.idx[i + 2] + base; out.push('f ' + a + '/' + a + '/' + a + ' ' + b + '/' + b + '/' + b + ' ' + c + '/' + c + '/' + c); } base += n; } }
-  const mtl = ['# Measure Twice']; for (const m of sc.mats) { const k = srgb(m.col); mtl.push('', 'newmtl ' + m.name, 'Kd ' + f(k[0]) + ' ' + f(k[1]) + ' ' + f(k[2]), 'Ks 0.04 0.04 0.04', 'Ns ' + Math.round(5 + (1 - m.rough) * 200), 'd 1', 'illum 2'); if (m.tex >= 0) { mtl.push('map_Kd ' + sc.texs[m.tex].file); if (m.alpha) mtl.push('map_d ' + sc.texs[m.tex].file); } }
+  const mtl = ['# Kerf']; for (const m of sc.mats) { const k = srgb(m.col); mtl.push('', 'newmtl ' + m.name, 'Kd ' + f(k[0]) + ' ' + f(k[1]) + ' ' + f(k[2]), 'Ks 0.04 0.04 0.04', 'Ns ' + Math.round(5 + (1 - m.rough) * 200), 'd 1', 'illum 2'); if (m.tex >= 0) { mtl.push('map_Kd ' + sc.texs[m.tex].file); if (m.alpha) mtl.push('map_d ' + sc.texs[m.tex].file); } }
   const enc = new TextEncoder(); return zipStore([{ name: 'bench.obj', bytes: enc.encode(out.join('\n') + '\n') }, { name: 'bench.mtl', bytes: enc.encode(mtl.join('\n') + '\n') }, ...sc.texs.map(t => ({ name: t.file, bytes: t.bytes }))]);
 }
 
@@ -125,9 +125,9 @@ async function makeFbx() {
   const count = (t, n) => fxN('ObjectType', [S(t)], [fxN('Count', [I(n)])]), nT = sc.texs.length, nM = sc.mats.length, nO = sc.objs.length;
   const top = [
     fxN('FBXHeaderExtension', [], [fxN('FBXHeaderVersion', [I(1003)]), fxN('FBXVersion', [I(7400)]), fxN('EncryptionType', [I(0)]),
-      fxN('CreationTimeStamp', [], [fxN('Version', [I(1000)]), fxN('Year', [I(now.getFullYear())]), fxN('Month', [I(now.getMonth() + 1)]), fxN('Day', [I(now.getDate())]), fxN('Hour', [I(now.getHours())]), fxN('Minute', [I(now.getMinutes())]), fxN('Second', [I(now.getSeconds())]), fxN('Millisecond', [I(0)])]), fxN('Creator', [S('Measure Twice')]),
+      fxN('CreationTimeStamp', [], [fxN('Version', [I(1000)]), fxN('Year', [I(now.getFullYear())]), fxN('Month', [I(now.getMonth() + 1)]), fxN('Day', [I(now.getDate())]), fxN('Hour', [I(now.getHours())]), fxN('Minute', [I(now.getMinutes())]), fxN('Second', [I(now.getSeconds())]), fxN('Millisecond', [I(0)])]), fxN('Creator', [S('Kerf')]),
       fxN('SceneInfo', [S(fxName('GlobalInfo', 'SceneInfo')), S('UserData')], [fxN('Type', [S('UserData')]), fxN('Version', [I(100)]), fxN('MetaData', [], [fxN('Version', [I(100)]), fxN('Title', [S('Bench')]), fxN('Subject', [S('')]), fxN('Author', [S('')]), fxN('Keywords', [S('')]), fxN('Revision', [S('')]), fxN('Comment', [S('')])])])]),
-    fxN('FileId', [R(new Uint8Array([0x28, 0xb3, 0x2a, 0xeb, 0xb6, 0x24, 0xcc, 0xc2, 0xbf, 0xc8, 0xb0, 0x2a, 0xa9, 0x2b, 0xfc, 0xf1]))]), fxN('CreationTime', [S('1970-01-01 10:00:00:000')]), fxN('Creator', [S('Measure Twice')]),
+    fxN('FileId', [R(new Uint8Array([0x28, 0xb3, 0x2a, 0xeb, 0xb6, 0x24, 0xcc, 0xc2, 0xbf, 0xc8, 0xb0, 0x2a, 0xa9, 0x2b, 0xfc, 0xf1]))]), fxN('CreationTime', [S('1970-01-01 10:00:00:000')]), fxN('Creator', [S('Kerf')]),
     fxN('GlobalSettings', [], [fxN('Version', [I(1000)]), fxN('Properties70', [], [Pi('UpAxis', 1), Pi('UpAxisSign', 1), Pi('FrontAxis', 2), Pi('FrontAxisSign', 1), Pi('CoordAxis', 0), Pi('CoordAxisSign', 1), Pi('OriginalUpAxis', -1), Pi('OriginalUpAxisSign', 1), Pd('UnitScaleFactor', 1), Pd('OriginalUnitScaleFactor', 1),
       P(S('AmbientColor'), S('ColorRGB'), S('Color'), S(''), D(0), D(0), D(0)), P(S('DefaultCamera'), S('KString'), S(''), S(''), S('Producer Perspective')), P(S('TimeMode'), S('enum'), S(''), S(''), I(11)), P(S('TimeSpanStart'), S('KTime'), S('Time'), S(''), L(0)), P(S('TimeSpanStop'), S('KTime'), S('Time'), S(''), L(46186158000)), Pd('CustomFrameRate', 24)])]),
     fxN('Documents', [], [fxN('Count', [I(1)]), fxN('Document', [L(id()), S('Scene'), S('Scene')], [fxN('Properties70', [], [P(S('SourceObject'), S('object'), S(''), S('')), P(S('ActiveAnimStackName'), S('KString'), S(''), S(''), S(''))]), fxN('RootNode', [L(0)])])]),

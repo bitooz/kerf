@@ -1,4 +1,5 @@
-// Measure Twice on Cloudflare (free plan). `npm run deploy` puts it online.
+// Kerf on Cloudflare (free plan). `npm run deploy` puts it online.
+// The game was first called Measure Twice. The Worker, its storage and this folder keep that name: renaming them would cut the game off from what players have saved.
 // The Worker serves dist/index.html, which build.mjs makes from the files in public/ and which is built into it as text, keeps shared benches in KV behind /api/share,
 // and backs up each browser's own bench in R2 behind /api/bench.
 {
@@ -10,9 +11,9 @@
   "compatibility_date": "2026-10-15",
   "workers_dev": true,
   "preview_urls": false,
-  // At two domains of our own. measure-twice.filo.im was the first, and stays: a browser keeps each player's bench under the address
+  // At three addresses. kerf.bekr.uz is the one to give out. The two older ones stay: a browser keeps each player's bench under the address
   // it was made at, so taking the old address away would strand those benches. (filo.im has Cloudflare's encrypted ClientHello off.)
-  "routes": [{ "pattern": "measure-twice.filo.im", "custom_domain": true }, { "pattern": "carpenter.bekr.uz", "custom_domain": true }],
+  "routes": [{ "pattern": "kerf.bekr.uz", "custom_domain": true }, { "pattern": "carpenter.bekr.uz", "custom_domain": true }, { "pattern": "measure-twice.filo.im", "custom_domain": true }],
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }, { "type": "Data", "globs": ["**/*.jpg"], "fallthrough": true }],
   // Shared benches: one value per link, at most 2 MB each. The limits are at the top of src/worker.js.
   "kv_namespaces": [{ "binding": "BENCHES", "id": "f708fb5a068d4658a9bc67b9b6dac858" }],

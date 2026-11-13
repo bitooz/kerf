@@ -1,4 +1,4 @@
-// Measure Twice · Parts on the bench: paint and carving, making and moving them, pointing at them.
+// Kerf · Parts on the bench: paint and carving, making and moving them, pointing at them.
 'use strict';
 /* ---------- paint and carving live in a thin layer on each face that has been worked */
 function artLayer(p, ax, sg, make) {
