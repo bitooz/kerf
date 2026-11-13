@@ -15,13 +15,32 @@ Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. N
 
 https://measure-twice.filo.im (also https://measure-twice.bekhruzbek-rakh.workers.dev).
 
-It was first put online through the Cloudflare API as a Worker that returns `public/index.html`, because the session that built it had no wrangler login. The folder is also set up like the other games here, with `public/` as static assets:
+One Worker, `src/worker.js`. It returns `public/index.html`, which is built into it as text, and keeps shared benches in a KV namespace behind `/api/share`.
 
 ```sh
 cd measure-twice
 npm install
-npm run deploy     # puts public/ on Cloudflare at measure-twice.filo.im, replacing that Worker
+npm run deploy     # the same Worker, from this folder, at measure-twice.filo.im
 ```
+
+It has so far been put online through the Cloudflare API, with a minified copy of the page, because the sessions that built it had no wrangler login.
+
+## Keeping, sharing, exporting
+
+**Keep, share, export**, at the top right of the workshop, takes the whole bench: parts, cuts, holes, rounded corners, finishes, glue, paint and carving.
+
+| | |
+|---|---|
+| On this device | The bench saves itself in the browser (IndexedDB) a few seconds after each change, and the plans screen offers to carry on with it. Named copies can be kept beside it. A bench left from an earlier visit is set aside, not written over, when a new one is started; the five most recent of those are kept |
+| A link | `POST /api/share` stores the bench and returns an eight-letter id; the link is `measure-twice.filo.im/#s=<id>`. Whoever opens it gets their own copy. The stored bench never changes |
+| A project file | `<name>.bench`, the same data as a link, gzipped JSON. No size limit, works offline |
+| GLB | One file, metres. Each part is a node with its own position and rotation. Passes the Khronos glTF validator with no errors or warnings |
+| OBJ | A zip of `bench.obj`, `bench.mtl` and the pictures, metres, parts already in place |
+| FBX | Binary FBX 7.4, centimetres, pictures inside the file. Each part sits at its own centre with its rotation already applied to its points |
+
+All three formats were imported into Blender 5.3 and gave the same parts, triangles and bounding box. FBX has not been opened in an Autodesk program, Unity or Unreal.
+
+Limits on links, set at the top of `src/worker.js`: 2 MB a bench, 100 new links a day and 40 MB a day for everybody together, and a link works for a year. On Cloudflare's free plan KV allows 1,000 writes a day and 1 GB across the whole account; each new link is two writes.
 
 ## Controls in the lesson
 
@@ -89,6 +108,7 @@ Parts snap face to face when they come within 7 mm, and a dowel dragged over a h
 - Cuts are straight: across a part at up to 45°, or along it. There are no curved cuts, no chisels and no joints other than butt joints, mitres and dowels in drilled holes.
 - A carved line is shaded to look cut (a shadowed wall, a lit wall, a crease) in the colour of the timber, but the surface stays flat: there is no real depth in the geometry. Carving is kept apart from paint, so sanding takes paint and scorch marks off quickly and wears a groove down only slowly. Paint laid over a groove hides it until it is sanded back.
 - Paint and carving sit on the flat of each face. A rounded corner cannot be painted, and a face rounded away entirely loses what was on it. Mitred ends cannot be painted.
+- In an exported model a drilled hole is a dark disc on the surface and paint and carving are a picture laid just above the face, as they are in the game. There is no real hole or groove in the mesh. Pencil lines are left out.
 - Shaping is limited to rounding the four long corners of a board. There is no free sculpting.
 - Collisions treat a dowel as a square bar, and parts never tip over: a part hanging off an edge stays level.
 - Stroke direction is the only difference between pushing and pulling a plane; the planes differ in how much they take per pass.
