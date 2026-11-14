@@ -207,8 +207,8 @@ function dowelSnap(p, ps, dr, mx, mz) {                      // seat a dowel in 
     const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion), dot = a.dot(n); if (Math.abs(dot) < 0.995) continue;
     const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(c), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax); if (lat.length() > 1.3) continue;
     const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end, ins = p.hx + ax * dot;   /* ins: how far the dowel's end is inside the mouth of the hole */
-    if (h.through ? ins < -6 || ins > [q.hx, q.hy, q.hz][h.ax] * 2 + p.hx * 2 + 6 : Math.abs(shift) > 6) { if (dr && dr.pull === h) dr.pull = null; continue; }
-    if (dr) { dr.acc = Math.max(0, (dr.accH === h ? dr.acc : 0) + n.x * mx + n.z * mz); dr.accH = h; if (ins > 0.05 && dr.acc > 0.3) dr.pull = h; if (dr.pull === h) continue; }   /* the hand has drawn back 3 mm along the hole: it is taking the dowel out */
+    if (h.through ? ins < -6 || ins > [q.hx, q.hy, q.hz][h.ax] * 2 + p.hx * 2 + 6 : Math.abs(shift) > 6) { if (dr && dr.acc) dr.acc.delete(h); continue; }
+    if (dr) { const m = dr.acc || (dr.acc = new Map()), got = m.get(h) || 0; if (got < 0) continue; const acc = Math.max(0, got + n.x * mx + n.z * mz); m.set(h, ins > 0.05 && acc > 0.3 ? -1 : acc); if (m.get(h) < 0) continue; }   /* the hand has drawn back 3 mm along this hole: it is taking the dowel out, and the hole lets go until the dowel is well clear */
     moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
   return false;
 }

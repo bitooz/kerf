@@ -61,7 +61,7 @@ function sbUpdate(dt) {
     if (p) { toolOn(m, pk.point, pickN(pk), 0.05, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
   } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? ((aim = blowAim(p, pk)).drive && dowelRoom(p, aim.n) >= 0.03 ? 'Drive in: ' : fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') { if (!SB.blow) strikePose(m, aim.at, aim.n, 0.3, 20); } else toolOn(m, pk.point, pickN(pk), 0.1, 0, 0.4, 0, 24); posed = true; }
   if (!posed && k !== 'hand') idle(m, k, pk); if (k !== 'hand') applyHold(m, k);
-  { const sig = k + ':' + (SB.sel && !SB.sel.gone ? SB.sel.id : 0) + ':' + SB.hold; if (sig !== SB.osig) { SB.osig = sig; if (k === 'hand') renderOpts(); } }       // what can be done to the piece picked out is offered as buttons
+  { const sig = k + ':' + (SB.sel && !SB.sel.gone ? SB.sel.id + ':' + SB.sel.grp : 0) + ':' + SB.hold; if (sig !== SB.osig) { SB.osig = sig; if (k === 'hand') renderOpts(); } }       // what can be done to the piece picked out is offered as buttons
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
   aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
   // the measurement that is being taken, or was taken last
