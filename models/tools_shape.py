@@ -1,7 +1,7 @@
 # Kerf · tool models: the tools that shape and hold: sanding block, kanna, Chinese plane, spokeshaves, mallets, hammers, drawknife, F-clamp.
 # Planes and the block: origin under the middle of the sole, length along X. Hammers and mallets: head and handle where the old models had them,
 # the handle running toward +Z.
-from math import radians, pi, sin, cos, tan, tau
+from math import radians, pi, sin, cos, tan, tau, hypot
 from mathutils import Vector, noise
 from lib import tool, arc, spline, fillet, teeth
 import lib
@@ -101,62 +101,107 @@ def iron(t, outline, T, bev, y1, hw, dark='steel_dark', bright='steel', holes=()
 # ---------------------------------------------------------------------------------------------- the sanding block
 @tool('block')
 def block(t):
-    """Cork sanding block, 110 × 66 × 34 mm, its edges rubbed round, a sheet of garnet paper wrapped under it and up both long sides,
-    the ends folded over onto the top and lifting. Origin under the middle of the sole, length along X."""
+    """Cork sanding block, 110 × 66 × 34 mm, old: agglomerated cork, its corners chipped, its top worn hollow by the thumb; a used sheet of
+    garnet paper wrapped under it and up both long sides, folded over on to the top and lifting there, torn ragged at one end, creased, and
+    rubbed pale and dusty along the edges that do the work. Origin under the middle of the sole, length along X."""
+    t.wear = dict(rust=0.0, grime=0.55)
     y0, y1, hz, R = 0.06, 3.46, 3.3, 0.45
     H = y1 - y0
-    st = [(x, 6.6 - 2 * i, H - 2 * i, R - i * 0.6, 0, y0 + H / 2) for (x, i) in
-          ((-5.5, 0.34), (-5.46, 0.15), (-5.36, 0.04), (-5.12, 0), (-3.6, 0), (-1.8, 0), (0, 0), (1.8, 0), (3.6, 0), (5.12, 0), (5.36, 0.04), (5.46, 0.15), (5.5, 0.34))]
-    wobble(sloft(t, st, 'cork_fine', axis='x', k=4, grain='x'), 0.03, 0.55, 2.0)
-    # the paper: a thin U round the block, offset 0.03 off the cork, its lips on the top curling up, more so toward the ends
-    th, d, lip = 0.045, 0.04, 1.05
-
-    def path(cl, cr):
-        P = [(-(hz - R) + lip * s, y1 + d + cl * s * s) for s in (1.0, 0.6, 0.25)]
-        for (cz, cy, a0) in ((-(hz - R), y1 - R, 90), (-(hz - R), y0 + R, 180), (hz - R, y0 + R, 270), (hz - R, y1 - R, 0)):
-            P += arc(cz, cy, R + d, a0, a0 + 90, 4)
-        P += [((hz - R) - lip * s, y1 + d + cr * s * s) for s in (0.25, 0.6, 1.0)]
-        return P
-
-    xs = [-4.95 + 10.4 * i / 13 for i in range(14)]
+    # the cork: a rounded block, its points close where it is seen (the top, the ends, the sides above the paper) and sparse under the paper
+    def section(w, h, r, k=4):
+        pts = []
+        for q, (sz, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            pts += [(sz * (w / 2 - r) + r * cos(radians(90 * q + 90 * i / k)), sy * (h / 2 - r) + r * sin(radians(90 * q + 90 * i / k))) for i in range(k + 1)]
+            nxt = [(-(w / 2 - r), h / 2), (-w / 2, -(h / 2 - r)), (w / 2 - r, -h / 2), (w / 2, h / 2 - r)][q]
+            n_ = (11, 4, 2, 4)[q]                               # top, left side, bottom, right side
+            pts += [(pts[-1][0] + (nxt[0] - pts[-1][0]) * j / (n_ + 1), pts[-1][1] + (nxt[1] - pts[-1][1]) * j / (n_ + 1)) for j in range(1, n_ + 1)]
+        return pts
+    xs = [(-5.5, 0.34), (-5.47, 0.2), (-5.4, 0.1), (-5.28, 0.03), (-5.12, 0)] + [(-5.12 + 10.24 * i / 21, 0) for i in range(1, 21)] + [(5.12, 0), (5.28, 0.03), (5.4, 0.1), (5.47, 0.2), (5.5, 0.34)]
     rings = []
-    for j, x in enumerate(xs):
-        f = j / 13
-        P = path(0.04 + 0.30 * f ** 3, 0.03 + 0.22 * (1 - f) ** 2.5)
+    for x, i in xs:
+        rings.append([(x, y0 + H / 2 + v, u) for (u, v) in section(6.6 - 2 * i, H - 2 * i, max(0.08, R - i))])
+    cork = t.loft(rings, 'cork_fine', grain='x', sharp=50)
+    chips = (((5.7, 3.62, 3.45), (1.7, 1.2, 1.4), (0.5, 0.7, 0.3)), ((-5.65, 3.6, -3.1), (1.3, 1.0, 1.5), (0.3, -0.5, 0.8)),
+             ((1.9, 3.62, -3.45), (1.5, 0.7, 0.8), (0.2, 0.15, 0.9)), ((-5.62, 0.0, 3.4), (0.9, 0.9, 0.9), (0.8, 0.3, 0.4)),
+             ((5.66, 1.6, -3.4), (0.7, 1.1, 0.6), (0.4, 0.9, 0.2)))
+    for (c, sz, rot) in chips:
+        t.cut(cork, t.box(sz, 'cork_fine', at=c, rot=rot, bevel=0))          # chips knocked out of its corners and edges
+    cork.data.materials[0] = lib.material('cork_old')                        # the outside darkened by years of hands and dust ...
+    refine(cork, 0.5, lambda x, y, z: abs(x) > 5.0 or (abs(x - 1.9) < 1.0 and z < -2.6))   # the ends and the chips' faces were single big faces
+    press(cork, (0.9, y1 + 0.02, 0.9), 2.6, 0.11, n=(0, 1, 0))            # the top worn into a shallow hollow where the thumb and fingers bear
+    press(cork, (-2.4, y1 + 0.02, -1.0), 1.8, 0.05, n=(0, 1, 0))
+    t.dent(cork, 26, 0.22, 0.05, seed=21, where=lambda x, y, z: y > 1.5 or abs(x) > 5.0)             # granules plucked out
+    t.rough(cork, 0.03, 0.32, seed=5.0)
+    wobble(cork, 0.02, 0.9, 2.0)
+    def broken(c):                                              # ... the chips' faces fresh and pale
+        for (cc, sz, rot) in chips:
+            q = lib.xform(cc, rot).inverted() @ c
+            if all(abs(q[i]) < sz[i] / 2 + 0.08 for i in range(3)): return True
+        return False
+    paint(cork, 'cork_fine', lambda c, n, m: broken(c))
+    # the granules: flecks of dark bark and of pale cork scattered over every face that is seen
+    seen = lambda c, n: c.y > 1.3 or abs(c.x) > 4.9
+    flecks(t, cork, 'cork_speck', 560, 0.05, seen, 31)
+    flecks(t, cork, 'cork_pale', 260, 0.055, seen, 32)
+    # the paper: one closed thin shell lofted along X. Each section is its middle line round the block, offset to both faces
+    th, d = 0.04, 0.045
+    xa, xb = -4.45, 5.28
+    xr = [xa + (xb - xa) * i / 18 for i in range(19)]
+
+    def mid(x):                                                 # the middle line at x: points (z, y) and what each is: lip, fold, side, bottom
+        lipL = 1.0 + 0.35 * nz((x, 0.3, 0), 2.5) + 0.06 * nz((x, 7.0, 0), 0.35)
+        lipR = 1.05 + 0.3 * nz((x, 1.3, 0), 2.5) + 0.06 * nz((x, 9.0, 0), 0.35)
+        upL = 0.05 + 0.4 * max(0.0, (x - 2.0) / 3.3) ** 1.5 + 0.08 * max(0.0, nz((x, 4.0, 0), 1.5))
+        upR = 0.04 + 0.32 * max(0.0, (-1.5 - x) / 2.95) ** 1.5 + 0.06 * max(0.0, nz((x, 5.0, 0), 1.5))
+        wb = lambda x, s: 1.0 + 0.32 * nz((x, s, 0.0), 1.3) + 0.06 * nz((x, s, 4.0), 0.3)     # where the rubbed band along the bottom ends
+        bulge = lambda y, s: 0.03 * max(0.0, nz((x, y, s), 1.6)) * sin(pi * min(1.0, max(0.0, (y - y0 - R) / (H - 2 * R))))
+        P = [((-(hz - R) + lipL * f, y1 + d + upL * f * f), 'lip') for f in (1.0, 0.72, 0.45, 0.2)]
+        P += [((-(hz - R) + (R + d) * cos(radians(a)), y1 - R + (R + d) * sin(radians(a))), 'fold') for a in (90, 120, 150)]
+        P += [((-(hz + d) - bulge(y, 1.0), y), k) for y, k in ((y1 - R, 'side'), (2.25, 'side'), (1.6, 'side'), (wb(x, 1.0), 'low'), (0.68, 'low'), (y0 + R, 'low'))]
+        P += [((-(hz - R) + (R + d) * cos(radians(a)), y0 + R + (R + d) * sin(radians(a))), 'edge') for a in (210, 240)]
+        P += [((-(hz - R) + 2 * (hz - R) * j / 2, y0 - d), 'bottom') for j in range(3)]
+        P += [(((hz - R) + (R + d) * cos(radians(a)), y0 + R + (R + d) * sin(radians(a))), 'edge') for a in (300, 330)]
+        P += [(((hz + d) + bulge(y, 2.0), y), k) for y, k in ((y0 + R, 'low'), (0.68, 'low'), (wb(x, 2.0), 'side'), (1.6, 'side'), (2.25, 'side'), (y1 - R, 'side'))]
+        P += [(((hz - R) + (R + d) * cos(radians(a)), y1 - R + (R + d) * sin(radians(a))), 'fold') for a in (30, 60, 90)]
+        P += [((hz - R - lipR * f, y1 + d + upR * f * f), 'lip') for f in (0.2, 0.45, 0.72, 1.0)]
+        return P
+    creases = [((-4.45, 0.9), (-3.5, 3.3), 0.06), ((4.6, 13.6), (5.28, 12.2), 0.05), ((-1.0, 0.4), (0.4, 1.9), 0.035), ((3.0, 12.5), (4.4, 14.0), 0.04)]   # (x, s) to (x, s), height
+
+    def crease(x, s_):
+        h = 0.0
+        for (a, b, hh) in creases:
+            A, B, Q = Vector(a), Vector(b), Vector((x, s_)); AB = B - A
+            f = max(0.0, min(1.0, (Q - A).dot(AB) / AB.length_squared)); dd = (Q - A - AB * f).length
+            h += hh * max(0.0, 1 - dd / 0.3)
+        return h
+    rings = []
+    for j, x in enumerate(xr):
+        P = mid(x); pts = [Vector(p) for p, _ in P]; m = len(pts)
+        sl = [0.0]
+        for i in range(1, m): sl.append(sl[-1] + (pts[i] - pts[i - 1]).length)
         N = []
-        for i in range(len(P)):
-            a, b = Vector(P[max(i - 1, 0)]), Vector(P[min(i + 1, len(P) - 1)])
-            tg = (b - a).normalized(); N.append(Vector((tg.y, -tg.x)))
-        side = [(Vector(p) + n * th / 2) for p, n in zip(P, N)] + [(Vector(p) - n * th / 2) for p, n in reversed(list(zip(P, N)))]
-        ragged = j in (0, 13)
-        rings.append([(x + (0.07 * noise.noise(Vector((q.x * 3.1, q.y * 2.3, j))) if ragged else 0.0), q.y, q.x) for q in side])
-    t.loft(rings, 'sandpaper', grain='z', sharp=50)
+        for i in range(m):
+            tg = (pts[min(i + 1, m - 1)] - pts[max(i - 1, 0)]).normalized(); N.append(Vector((tg.y, -tg.x)))
+        pts = [p + n * crease(x, s_) for p, n, s_ in zip(pts, N, sl)]
+        tear = (lambda i: 0.16 * nz((i * 0.9, 3.0, j), 1.0) + 0.06 * nz((i * 3.1, 5.0, j), 1.0) - 0.08) if j == 0 else \
+               (lambda i: 0.03 * nz((i * 1.7, 8.0, j), 1.0)) if j == len(xr) - 1 else (lambda i: 0.0)
+        side = [(x + tear(i), p.y + n.y * th / 2, p.x + n.x * th / 2) for i, (p, n) in enumerate(zip(pts, N))]
+        side += [(x + tear(i), p.y - n.y * th / 2, p.x - n.x * th / 2) for i, (p, n) in reversed(list(enumerate(zip(pts, N))))]
+        rings.append(side)
+    kinds = [k for _, k in mid(0.0)]
+    paper = t.loft(rings, 'sandpaper_garnet', grain='z', sharp=50)
+    me = paper.data; m = len(kinds)
+    for nm in ('sandpaper_worn', 'sandpaper_back'): me.materials.append(lib.material(nm))
+    for p in me.polygons:                                       # which face is the grit, which the paper's back, which a torn edge
+        i = p.index % (2 * m) if p.index < (len(xr) - 1) * 2 * m else -1
+        if i < 0 or i in (m - 1, 2 * m - 1): p.material_index = 2
+        elif i >= m: p.material_index = 2
+        elif kinds[i] in ('edge', 'bottom', 'low'):
+            p.material_index = 1                                # rubbed pale on the sole and the arrises that do the work
 
 
 # ---------------------------------------------------------------------------------------------- the planes
-@tool('kanna')
-def kanna(t):
-    """Japanese smoothing plane (hira-ganna, 70 mm): a low block of white oak, the thick wedge-shaped blade bedded at 38° and standing 5 cm proud of it,
-    the chip breaker with its bent ears held down by a steel pin. Origin under the middle of the sole, length along X; it is pulled toward -X, and the
-    blade leans back that way. The edge is at x = 4."""
-    BED, FRONT, MX = radians(38), radians(72), 4.0
-    dai = t.box((27.5, 3.6, 8.0), 'wood_oak', at=(0, 1.8, 0), bevel=0.14, seg=2, grain='x')
-    bx_ = lambda y: MX - max(y, 0) / tan(BED)                 # where the bed is at height y, and the front wall of the escapement
-    fx_ = lambda y: MX + 0.4 + max(y, 0) / tan(FRONT)
-    t.cut(dai, t.hexa([(bx_(-0.3), -0.3, -3.55), (fx_(-0.3), -0.3, -3.55), (fx_(-0.3), -0.3, 3.55), (bx_(-0.3), -0.3, 3.55),
-                       (bx_(4.0), 4.0, -3.55), (fx_(4.0), 4.0, -3.55), (fx_(4.0), 4.0, 3.55), (bx_(4.0), 4.0, 3.55)], 'wood_oak'))
-    t.box((1.5, 0.012, 0.8), 'burn', at=(9.6, 3.606, 0), bevel=0)                               # the maker's brand, burned in
-    t.box((0.5, 0.012, 0.5), 'burn', at=(11.2, 3.606, 0), bevel=0)
-    with t.at((MX, 0, 0), (0, 0, pi / 2 - BED)):              # +Y runs up the bed, +X is the face that looks up and forward, Z is the width
-        head = [(3.72, 9.2), (3.62, 10.0), (3.2, 10.62), (2.5, 10.9), (-2.5, 10.9), (-3.2, 10.62), (-3.62, 10.0), (-3.72, 9.2)]
-        t.plate([(-3.5, 0.05), (3.5, 0.05)] + head, 0.72, 'steel_dark', plane='yz', at=(-0.18, 0, 0), bevel=0.1, seg=2, grain='y')    # the blade: forge-black, rounded at the head by the hammer
-        t.plate([(-3.42, 0.4), (3.42, 0.4), (3.5, 8.3), (-3.5, 8.3)], 0.04, 'steel', plane='yz', at=(0.2, 0, 0), grain='y')           # its flat face, ground bright
-        t.plate([(-2.2, 8.6), (2.2, 8.6), (2.0, 10.3), (-2.0, 10.3)], 0.03, 'iron', plane='yz', at=(0.2, 0, 0), grain='y')             # and the hollow worn by tapping it home
-        t.plate([(-3.3, 0.7), (3.3, 0.7), (3.3, 7.0), (2.9, 7.5), (-2.9, 7.5), (-3.3, 7.0)], 0.3, 'steel_dark', plane='yz', at=(0.38, 0, 0), bevel=0.06, seg=1, grain='y')   # chip breaker
-        t.bar([(0.7, 6.6, 0.02, 0, -0.14), (1.5, 6.6, 0.3)], 'steel', rot=(0, -pi / 2, 0), at=(0.38, 0, 0))                           # its ground bevel
-        for s in (-1, 1):                                     # its two ears, bent over to bear on the blade
-            t.box((0.5, 0.9, 0.9), 'steel_dark', at=(0.22, 7.0, s * 2.8), rot=(0, 0, 0.5), bevel=0.12)
-        t.cyl(0.27, 7.5, 'steel', at=(0.84, 3.3, 0), axis='z', n=12)                                                                  # the pin that holds it
+# the kanna is in tools_core.py
 
 
 @tool('baozi')
@@ -252,51 +297,281 @@ def nankin(t):
             t.bar([(-T + 0.02, 0.34, 0.24), (-0.66, 0.3, 0.2)], 'steel_dark', axis='x', at=(0, 1.1, s * 2.5))
 
 
+# ---------------------------------------------------------------------------------------------- years of use: helpers for the mallet, the hammer and the block
+def _wood(name, base, c, end, **kw):
+    """A wood of my own, tinted from one of lib's, with its end-grain partner (lib makes those only for its own woods)."""
+    lib.MATS[name] = dict(lib.MATS[base], c=c, end=end, **kw)
+    lib.MATS[name + '_end'] = dict(lib.MATS[base + '_end'], c=end)
+
+
+_wood('wood_beech_old', 'wood_beech', 0xdcbca8, 0xb08a6c)                          # beech gone pinkish brown with age and oil: an old mallet
+_wood('wood_beech_hand', 'wood_beech', 0xccac94, 0xa0806a)                         # the handle, darker with years of hands
+lib.MATS['wood_beech_bruise'] = dict(lib.MATS['wood_beech_old'], c=0xd0aa8c)       # crushed fibres, darker, where it has been knocked
+lib.MATS['wood_beech_bruise_end'] = dict(lib.MATS['wood_beech_old_end'], c=0x9c7858)
+_wood('wood_hickory', 'wood_ash', 0x70462e, 0x64442e, tile=(22, 4.5), ns=0.8)                       # hickory, linseed-oiled to a red brown
+_wood('wood_hickory_grey', 'wood_ash', 0x8c7464, 0x7a6658, tile=(22, 4.5), ns=0.8)                 # the same rubbed grey and dry by the hand near the head
+lib.MATS['cork_old'] = dict(lib.MATS['cork_fine'], c=0xe0d0bc)                     # cork darkened by handling
+lib.MATS['cork_speck'] = dict(c=0x3a2618, m=0, r=0.95)                                                          # the dark granules in agglomerated cork
+lib.MATS['cork_pale'] = dict(c=0xd8bc94, m=0, r=0.95)
+lib.MATS['sandpaper_garnet'] = dict(lib.MATS['sandpaper'], c=0xb48478)             # garnet paper, darker and browner than the stock sheet
+lib.MATS['sandpaper_worn'] = dict(lib.MATS['sandpaper'], c=0xe2cac2, ns=0.25)        # rubbed smooth, the grit gone dusty pale
+lib.MATS['sandpaper_back'] = dict(c=0xd8c6a2, m=0, r=0.9, col='cork_c', tile=(14, 14))                         # the paper's printed back, and its torn edge
+
+
+def flecks(t, ob, mat, count, size, test, seed):
+    """Tiny loose polygons laid just over a piece's surface, scattered by area over the faces that pass test(centre, normal): the granules of
+    cork, grit, sawdust. Each is a few points round, about `size` cm across."""
+    import random, bmesh
+    from bisect import bisect
+    from itertools import accumulate
+    rnd = random.Random(seed); me = ob.data
+    polys = [p for p in me.polygons if test(p.center, p.normal)]
+    cum = list(accumulate(p.area for p in polys))
+    bm = bmesh.new()
+    for _ in range(count):
+        p = polys[min(len(polys) - 1, bisect(cum, rnd.random() * cum[-1]))]
+        vs = [me.vertices[i].co for i in p.vertices]
+        a, b = rnd.random(), rnd.random()
+        if a + b > 1: a, b = 1 - a, 1 - b
+        P = vs[0] + (vs[1] - vs[0]) * a + (vs[2] - vs[0]) * b
+        n = p.normal; u = n.orthogonal().normalized(); v = n.cross(u)
+        k = rnd.choice((3, 3, 4)); ang = rnd.random() * tau; sz = size * rnd.uniform(0.5, 1.5)
+        pts = [P + n * 0.006 + (u * cos(ang + tau * i / k) + v * sin(ang + tau * i / k)) * sz * rnd.uniform(0.45, 1.0) for i in range(k)]
+        bm.faces.new([bm.verts.new(q) for q in pts])
+    return t._finish(bm, mat, (0, 0, 0), (0, 0, 0), None, 'box', 80, end=False)
+
+
+def seg_dist(p, a, b):
+    """Distance from 2D point p to the segment a–b."""
+    ax, ay = b[0] - a[0], b[1] - a[1]; L = ax * ax + ay * ay or 1e-12
+    f = max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * ay) / L))
+    return hypot(p[0] - a[0] - ax * f, p[1] - a[1] - ay * f)
+
+
+def nz(p, f, s=0.0):
+    """Smooth noise in about -0.7…0.7 at point p, in waves about f cm long."""
+    return noise.noise(Vector(p) / f + Vector((s, s * 1.37, -s * 0.71)))
+
+
+def refine(ob, size, test=None):
+    """Like t.dense(), but only on the edges whose middle passes test(x, y, z): fine points where they will be looked at, coarse elsewhere."""
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    for _ in range(10):
+        long = [e for e in bm.edges if e.calc_length() > size * 1.45 and (test is None or any(test(*p) for p in (e.verts[0].co, e.verts[1].co, (e.verts[0].co + e.verts[1].co) / 2)))]
+        if not long or len(bm.faces) > 30000: break
+        bmesh.ops.bisect_edges(bm, edges=long, cuts=1)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(ob.data); bm.free()
+    return ob
+
+
+def paint(ob, mat, test):
+    """Give the faces for which test(centre, normal, material name) is true another material: worn-through edges, stains, specks."""
+    me = ob.data
+    names = [m.name for m in me.materials]
+    if mat not in names:
+        me.materials.append(lib.material(mat)); names.append(mat)
+    k = names.index(mat)
+    for p in me.polygons:
+        if test(p.center, p.normal, names[p.material_index]): p.material_index = k
+    return ob
+
+
+def press(ob, at, r, depth, n=None):
+    """One broad hollow, placed by hand: pressed `depth` deep at `at` along -n (or each point's own normal), fading out over r cm."""
+    at = Vector(at)
+    for v in ob.data.vertices:
+        d = (v.co - at).length
+        if d < r and (n is None or v.normal.dot(Vector(n)) > 0.3):
+            v.co -= (Vector(n) if n else v.normal) * depth * (1 - (d / r) ** 2) ** 2
+    return ob
+
+
+def resample(P, step, closed=False):
+    """Points added along a polyline wherever two are further apart than step(middle) cm."""
+    out = []; m = len(P)
+    for i in range(m if closed else m - 1):
+        a, b = Vector(P[i]), Vector(P[(i + 1) % m]); k = max(1, int((b - a).length / step((a + b) / 2) + 0.5))
+        out += [a.lerp(b, j / k) for j in range(k)]
+    return out if closed else out + [Vector(P[-1])]
+
+
+def bar_ring(w, h, r, k, nx, ny):
+    """A rounded rectangle w (along the first axis) by h, corner radius r with k steps, and nx, ny points more along each straight side:
+    the same count of points whatever its size, so that a row of them can be lofted into an evenly divided bar."""
+    r = max(1e-3, min(r, w / 2 - 2e-3, h / 2 - 2e-3)); out = []
+    for q, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        out += [(sx * (w / 2 - r) + r * cos(radians(90 * q + 90 * i / k)), sy * (h / 2 - r) + r * sin(radians(90 * q + 90 * i / k))) for i in range(k + 1)]
+        a, b = out[-1], ((-sx if q % 2 == 0 else sx) * (w / 2 - r) + r * cos(radians(90 * q + 90)), (sy if q % 2 == 0 else -sy) * (h / 2 - r) + r * sin(radians(90 * q + 90)))
+        n_ = nx if q % 2 == 0 else ny
+        out += [(a[0] + (b[0] - a[0]) * j / (n_ + 1), a[1] + (b[1] - a[1]) * j / (n_ + 1)) for j in range(1, n_ + 1)]
+    return out
+
+
+def lerp_st(st, z, j):
+    """Column j of a table of stations (pos, …) read at pos z, in a straight line between the two stations either side."""
+    for a, b in zip(st, st[1:]):
+        if a[0] <= z <= b[0]:
+            f = (z - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0; return a[j] + (b[j] - a[j]) * f
+    return st[0][j] if z < st[0][0] else st[-1][j]
+
+
+def drape(ob, onto, up=(0, 1, 0), lift=0.012, cuts=6):
+    """Lay a mark (or any thin piece) onto a curved, dented surface: cut it finer, then drop each of its points along -up onto `onto`."""
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
+    up = Vector(up).normalized()
+    tree = BVHTree.FromPolygons([v.co for v in onto.data.vertices], [p.vertices[:] for p in onto.data.polygons])
+    for v in bm.verts:
+        hit = tree.ray_cast(v.co + up * 2.0, -up, 4.0)
+        if hit[0] is not None: v.co = hit[0] + up * lift
+    bm.to_mesh(ob.data); bm.free()
+    return ob
+
+
+def bruise(t, ob, dents, mats, cut=0.03):
+    """Press dents (a list of (count, r, depth, seed, where) for t.dent) and darken the faces they crushed: mats maps a material to its bruised one."""
+    before = [v.co.copy() for v in ob.data.vertices]
+    for (count, r, depth, seed, where) in dents:
+        t.dent(ob, count, r, depth, seed=seed, where=where)
+    moved = [(v.co - b).length for v, b in zip(ob.data.vertices, before)]
+    me = ob.data
+    for p in me.polygons:
+        name = me.materials[p.material_index].name
+        if name in mats and sum(moved[i] for i in p.vertices) / len(p.vertices) > cut:
+            paint_one = mats[name]
+            if paint_one not in [m.name for m in me.materials]: me.materials.append(lib.material(paint_one))
+            p.material_index = [m.name for m in me.materials].index(paint_one)
+    return ob
+
+
+def rounded(P, radii, n):
+    """A closed 2D polygon (Vectors) with each corner i rounded by radii[i], n segments a corner."""
+    out = []; m = len(P)
+    for i in range(m):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % m]
+        u, v = a - b, c - b; lu, lv = u.length, v.length; u /= lu; v /= lv
+        d = min(radii[i] / tan(u.angle(v) / 2), lu * 0.45, lv * 0.45)
+        p0, p1 = b + u * d, b + v * d
+        out += [p0 * (1 - s) ** 2 + b * (2 * s * (1 - s)) + p1 * s * s for s in (k / n for k in range(n + 1))]
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- mallets and hammers
 @tool('mallet')
 def mallet(t):
-    """Joiner's mallet, beech: the head's faces angled toward the hand, chamfered all round; the handle tapers through the head and shows
-    on the far side. Head across X centred at y = 6, handle toward +Z."""
-    yc, a, b, hz = 6.0, 6.8, 5.4, 3.25
+    """Joiner's mallet, beech, old: the head's striking faces are end grain, angled toward the hand and bruised by years of chisel handles;
+    its arrises worn round, a maker's brand on the cheek. The handle is a tapered bar wedged through a tapered mortise, its end standing a
+    little proud of the far side. Head across X centred at y = 6, handle toward +Z."""
+    t.wear = dict(rust=0.0, grime=0.85)
+    yc, T = 6.0, 3.5                                           # the head's middle and half its thickness, cheek to cheek
+    zt, zb = -2.98, 3.25                                       # its far face (where the handle's end shows) and its near face
+    fx = lambda z: 6.1 - 0.2154 * z                            # the striking faces: |x| = fx(z), leaning in toward the hand
+    P = [Vector((-fx(zt), zt)), Vector((fx(zt), zt)), Vector((fx(zb), zb)), Vector((-fx(zb), zb))]
+    base = rounded(P, [1.25, 1.0, 0.96, 1.15], 4)              # the plan, the arrises along Y worn round, each its own amount
+    base = resample(base, lambda p: 0.34 if abs(p.x) > fx(p.y) - 0.3 else 0.8, closed=True)    # points close on the striking faces, sparse elsewhere
+    m = len(base)
+    nrm = [(lambda tg: Vector((-tg.y, tg.x)))((base[(i + 1) % m] - base[i - 1]).normalized()) for i in range(m)]
+    R = lambda p, s: 0.42 + 0.5 * (0.5 + 0.75 * nz((p.x, p.y, s), 2.4))     # the arrises round the cheeks: worn more here, less there
 
-    def trap(y, d, c, m=4):                                     # the head's plan at height y: a trapezoid, its corners chamfered by c, set in by d
-        P = [Vector((-(a - d), -(hz - d))), Vector((a - d, -(hz - d))), Vector((b - d, hz - d)), Vector((-(b - d), hz - d))]
-        ins = [P[i] + (P[i - 1] - P[i]).normalized() * c for i in range(4)]
-        out = [P[i] + (P[(i + 1) % 4] - P[i]).normalized() * c for i in range(4)]
-        ring = []
-        for i in range(4):
-            ring += [ins[i], out[i]] + [out[i].lerp(ins[(i + 1) % 4], j / m) for j in range(1, m)]
-        crown = 1 + 0.022 * (1 - ((y - yc) / 3.5) ** 2)         # the striking faces a little rounded by use
-        return [(p.x * crown, y, p.y) for p in ring]
-    head = t.loft([trap(y, d, c) for (y, d, c) in ((yc - 3.5, 0.42, 0.28), (yc - 3.08, 0, 0.5), (yc - 1.8, 0, 0.5), (yc, 0, 0.5), (yc + 1.8, 0, 0.5),
-                                                    (yc + 3.08, 0, 0.5), (yc + 3.5, 0.42, 0.28))], 'wood_beech', grain='x', sharp=30)
-    wobble(head, 0.035, 0.7, 1.0)
-    st = [(-3.32, 3.5, 2.2, 0.2, 0, yc), (3.25, 3.0, 2.2, 0.2, 0, yc), (5.0, 2.82, 2.12, 0.24, 0, yc), (12.0, 2.62, 2.0, 0.3, 0, yc),
-          (17.5, 2.8, 2.08, 0.55, 0, yc), (23.5, 3.25, 2.3, 0.85, 0, yc), (27.6, 3.4, 2.36, 0.95, 0, yc), (28.6, 3.1, 2.1, 0.9, 0, yc),
-          (29.05, 2.4, 1.5, 0.66, 0, yc)]
-    wobble(sloft(t, st, 'wood_beech', axis='z', k=3, grain='z'), 0.02, 0.8, 2.0)
+    def ring(side, th=0.0, f=None):
+        out = []
+        for p, n in zip(base, nrm):
+            r = R(p, side * 3.1); q = p + n * r * (1 - cos(radians(th)))
+            yy = yc + side * (T - r + r * sin(radians(th))) if f is None else yc + f * (T - (R(p, 3.1) if f > 0 else R(p, -3.1)))
+            k = 1 - ((yy - yc) / T) ** 2                       # no face is flat any more: each swells a little toward its middle
+            out.append((q.x * (1 + 0.012 * k), yc + (yy - yc) * (1 + 0.018 * (1 - (q.x / 6.8) ** 2)), q.y - 0.05 * k * (1 - (q.x / 6.8) ** 2) * min(1.0, max(0.0, -q.y / 1.5))))
+        return out
+    head = t.loft([ring(-1, a) for a in (90, 62, 34, 0)] + [ring(1, f=-1 + 2 * i / 16) for i in range(1, 16)] + [ring(1, a) for a in (0, 34, 62, 90)],
+                  'wood_beech_old', grain='x', sharp=40)
+    # the mortise, tapered: wide at the far face, where the handle's flare wedges it, a hair loose at the near face
+    hw = lambda z: 1.78 - 0.28 * (z + 3.32) / 6.57
+    gap = lambda z: 0.01 + 0.045 * (z - zt) / (zb - zt)
+    ends = [zt - 0.8, zb + 0.8]
+    t.cut(head, t.hexa([(sx * (hw(z) + gap(z)), yc + sy * (1.1 + gap(z)), z) for z in ends for (sx, sy) in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 'wood_beech_old'))
+    paint(head, 'wood_beech_old_end', lambda c, n, mt: abs(n.x) > 0.8)                  # the cut lost the end grain: give it back
+    face = lambda x, y, z, d: abs(x) > fx(z) - d
+    refine(head, 1.0, lambda x, y, z: abs(y - yc) > T - 0.03)                            # the cheeks, which were one face each
+    # the striking faces: bruised all over by chisel handles, big soft hollows and small sharp ones, worst toward the middle;
+    # the arrises round them knocked and crushed; the cheeks and the top marked by the bench
+    dents = []
+    for sg, sd in ((1, 3), (-1, 4)):
+        on = lambda x, y, z, sg=sg: x * sg > 0 and face(x, y, z, 0.12)
+        mid = lambda x, y, z, sg=sg: on(x, y, z) and abs(y - yc) < 2.4 and abs(z - 0.1) < 2.2
+        dents += [(12, 1.0, 0.09, sd, mid), (50, 0.4, 0.075, sd + 10, on), (20, 0.3, 0.06, sd + 20, on)]
+    dents += [(18, 0.6, 0.1, 7, lambda x, y, z: face(x, y, z, 0.9) and (abs(y - yc) > T - 0.9 or z < zt + 0.8 or z > zb - 0.8)),
+              (10, 0.45, 0.06, 8, lambda x, y, z: not face(x, y, z, 1.2) and not (y > yc + 2 and -5.6 < x < -1.8))]
+    bruise(t, head, dents, {'wood_beech_old_end': 'wood_beech_bruise_end', 'wood_beech_old': 'wood_beech_bruise'}, cut=0.055)
+    t.rough(head, 0.022, 0.8, seed=1.0)
+    wobble(head, 0.03, 0.35, 2.0)
+    drape(t.mark('brand_kerf', 2.7, 'mark_burn', at=(-3.75, yc + T + 0.1, 0.25), plane='xz'), head)    # the maker's brand, burned into the cheek
+    # the handle: one tapered bar, through the head and a little proud of its far face, then easing out to a rounded grip
+    st = [(-3.32, 3.5, 2.12, 0.3), (-3.24, 3.6, 2.22, 0.22), (-3.1, 3.58, 2.21, 0.14), (-2.9, 3.53, 2.2, 0.1), (3.25, 3.0, 2.2, 0.12), (3.55, 2.98, 2.19, 0.2), (6.5, 2.9, 2.14, 0.28),
+          (11.0, 2.78, 2.07, 0.36), (15.5, 2.78, 2.07, 0.48), (19.5, 2.92, 2.14, 0.66), (23.5, 3.16, 2.26, 0.84), (26.5, 3.3, 2.32, 0.94),
+          (28.2, 3.28, 2.3, 0.96), (28.8, 3.06, 2.12, 0.92), (29.08, 2.5, 1.62, 0.7)]
+    zs = [-3.32, -3.24, -3.1, -2.9, 3.25, 3.55] + [3.55 + (28.2 - 3.55) * i / 30 for i in range(1, 31)] + [28.6, 28.85, 29.0, 29.08]
+    h = t.loft([[(u, yc + v, z) for (u, v) in bar_ring(*[lerp_st(st, z, j) for j in (1, 2, 3)], 4, 3, 2)] for z in zs], 'wood_beech_old', grain='z', sharp=40)
+    wobble(h, 0.012, 1.1, 2.0)
+    t.dent(h, 14, 0.45, 0.05, seed=9, where=lambda x, y, z: z > 4)
+    paint(h, 'wood_beech_hand', lambda c, n, m: m == 'wood_beech_old' and c.z > 3.3)
+    paint(h, 'wood_beech_hand_end', lambda c, n, m: m == 'wood_beech_old_end' and c.z > 3.3)
+    t.rough(h, 0.015, 0.7, seed=3.0)
 
 
 @tool('hammer')
 def hammer(t):
-    """Claw hammer, 16 oz: forged head with a bell face, neck, cheeks round the eye and a curved split claw; hickory handle, oval and
-    swelling to the butt, wedged in the eye. Head along X (face at +X) centred at y = 2.6, handle toward +Z."""
+    """Claw hammer, 16 oz, an old one: drop-forged head with a bell face, neck, cheeks round the eye and a curved split claw, forge-black
+    worn to bright steel on its edges, the face ringed with dings, the weight stamped on the cheek; hickory handle, oiled, rubbed grey near
+    the head, wedged in the eye with wood and steel. Head along X (face at +X) centred at y = 2.6, handle toward +Z."""
+    t.wear = dict(rust=0.4, grime=0.65)
     yc = 2.6
     side = spline([(2.0, -1.05), (1.45, -1.3), (1.45, -1.3), (-1.3, -1.3), (-2.6, -1.2), (-4.0, -0.85), (-5.4, -0.15), (-6.6, 0.85), (-7.5, 2.0), (-7.9, 2.75),
                    (-7.6, 2.95), (-6.6, 2.1), (-5.4, 1.45), (-4.2, 1.15), (-3.1, 1.2), (-2.2, 1.6), (-1.6, 2.2), (-1.35, 2.9), (-1.15, 3.1), (-1.15, 3.1),
                    (1.15, 3.1), (1.15, 3.1), (1.35, 2.9), (1.55, 2.0), (2.0, 1.05)], 3, closed=True)
     thk = lambda u, v: 2.5 if u > -1.8 else max(1.4, 2.5 - (-1.8 - u) * 0.18)
-    head = t.carve(side, thk, 'steel_dark', at=(0, yc, 0), plane='xz', round=lambda u, v: 0.32 + 0.14 * min(1.0, max(0.0, (-1.8 - u) / 3.0)), grid=0.34)
+    head = t.carve(side, thk, 'steel_dark', at=(0, yc, 0), plane='xz', round=lambda u, v: 0.32 + 0.14 * min(1.0, max(0.0, (-1.8 - u) / 3.0)), grid=0.3)
     t.cut(head, t.hexa([(-2.7, yc - 0.04, -2.5), (-2.7, yc + 0.04, -2.5), (-2.7, yc + 0.04, 4.0), (-2.7, yc - 0.04, 4.0),
                         (-8.6, yc - 0.42, -2.5), (-8.6, yc + 0.42, -2.5), (-8.6, yc + 0.42, 4.0), (-8.6, yc - 0.42, 4.0)], 'steel_dark'))   # the claw split
-    t.lathe([(1.2, 1.4), (1.05, 2.2), (0.98, 3.0), (1.1, 3.7), (1.38, 4.3), (1.47, 4.7), (1.47, 4.95), (0, 4.95)], 'steel_dark', at=(0, yc, 0), axis='x', n=24, smooth=2)   # neck and bell
-    t.lathe([(1.47, 4.93), (1.47, 4.98), (1.36, 5.18), (1.1, 5.3), (0.6, 5.36), (0, 5.38)], 'steel', at=(0, yc, 0), axis='x', n=24, sharp=40)  # the face, polished
-    t.cyl(0.52, 4.3, 'wood_ash', at=(0, yc, 0.83), axis='z', oval=2.15, n=16)                                # the handle in the eye
-    t.box((1.9, 0.07, 0.04), 'wood_rose', at=(0, yc, -1.335), bevel=0)                                      # the wooden wedge's line
-    t.box((0.15, 0.92, 0.07), 'steel', at=(0.3, yc, -1.33), rot=(0, 0, 0.12), bevel=0.02)                   # the steel cross wedge
+    eye = lambda z: (1.06 + 0.16 * max(0.0, (0.2 - z) / 1.5), 0.5 + 0.06 * max(0.0, (0.2 - z) / 1.5))       # the eye, flared toward the top for the wedges
+    ering = lambda z, k=0.0: [((eye(z)[0] - k) * cos(a), yc + (eye(z)[1] - k) * sin(a), z) for a in (tau * i / 20 for i in range(20))]
+    t.cut(head, t.loft([ering(z) for z in (-1.8, -1.3, 0.2, 3.6)], 'steel_dark'))
+    t.dent(head, 14, 0.32, 0.05, seed=11, where=lambda x, y, z: not (-1.0 < x < 0.9 and 0.0 < z < 1.6 and y > yc))   # knocks from years in a tool bag
+    # worn through the black: every edge and the claw's tips rubbed to bright steel, the black holding on in the flats and the hollows
+    # worn through the black along every edge, where the two rounded faces meet, and all over the claw's tips: the faces whose every
+    # corner lies within the outermost rows of the carving's points, so that the wear follows the edge in a clean, broken line
+    vd = [min(seg_dist((v.co.x, v.co.z), p, q) for p, q in zip(side, side[1:] + side[:1])) for v in head.data.vertices]
+    edge = lambda p: p.area < 0.035 and all(vd[i] < 0.15 for i in p.vertices) and nz(p.center, 0.8, 5.0) > -0.3 and not (abs(p.center.x) < 1.6 and p.center.z > 2.4)
+    paint(head, 'steel', lambda c, n, m: c.x < -7.05 and abs(n.y) < 0.95)
+    k = [m.name for m in head.data.materials].index('steel')
+    for p in head.data.polygons:
+        if edge(p): p.material_index = k
+    drape(t.mark('stamp_oz', 1.55, 'mark_etch', at=(-0.05, yc + 1.4, 0.75), plane='xz'), head, lift=0.008)     # struck into the cheek
+    neck = t.lathe([(1.2, 1.4), (1.05, 2.2), (0.98, 3.0), (1.1, 3.7), (1.38, 4.3), (1.47, 4.7), (1.47, 4.95), (0, 4.95)], 'steel_dark', at=(0, yc, 0), axis='x', n=28, smooth=3)
+    paint(neck, 'steel', lambda c, n, m: c.x + 0.08 * nz(c, 0.35, 4.0) > 4.8)                                   # the bell's rim, bright from glancing blows
+    t.dent(neck, 5, 0.22, 0.035, seed=12)
+    face = t.lathe([(1.47, 4.93), (1.47, 4.98), (1.44, 5.08), (1.36, 5.18), (1.22, 5.26), (1.0, 5.31), (0.7, 5.35), (0.35, 5.375), (0, 5.38)], 'steel', at=(0, yc, 0), axis='x', n=40, sharp=50)
+    refine(face, 0.2)
+    rr = lambda y, z: hypot(y - yc, z)
+    t.dent(face, 34, 0.17, 0.045, seed=13, where=lambda x, y, z: 0.75 < rr(y, z) < 1.4)            # a ring of dings, where the face has met nails and steel
+    t.dent(face, 10, 0.16, 0.022, seed=14, where=lambda x, y, z: rr(y, z) < 0.75)
+    t.dent(face, 9, 0.13, 0.05, seed=15, where=lambda x, y, z: rr(y, z) > 1.3)                     # and chips out of its edge
+    # the handle: its end in the eye, with a hardwood wedge along it and a steel wedge across, then the oval hickory shank
+    plug = t.loft([ering(z, 0.004) for z in (-1.36, 0.2, 3.3)], 'wood_hickory', grain='z')
+    t.box((2.28, 0.075, 0.05), 'wood_beech_old', at=(0, yc, -1.37), bevel=0.01)                               # the wooden wedge, driven in along the eye
+    t.box((0.14, 0.95, 0.09), 'steel', at=(0.42, yc, -1.38), rot=(0, 0, 0.0), bevel=0.025)                     # the steel wedge across it
     ctrl = [(0, yc, 2.6, 1.05, 0.52), (0.05, yc, 7, 0.9, 0.56), (0.15, yc, 13, 0.86, 0.62), (0.15, yc, 19, 0.98, 0.68),
             (0.05, yc, 24.5, 1.2, 0.72), (-0.1, yc, 27.2, 1.28, 0.7), (-0.15, yc, 28.0, 1.18, 0.68)]
-    sweep_s(t, ctrl, 'wood_ash', k=5, n=16, grain='z')
+    h = sweep_s(t, ctrl, 'wood_hickory', k=6, n=20, grain='z')
+    t.dent(h, 6, 0.3, 0.07, seed=16, where=lambda x, y, z: 3.0 < z < 5.5 and x > 0.3)                     # overstrikes just under the head
+    t.dent(h, 8, 0.4, 0.04, seed=17, where=lambda x, y, z: z > 6)
+    t.rough(h, 0.012, 0.6, seed=4.0)
+    # the oil rubbed away and the wood gone grey just under the head, where the claw's work and the overstrikes wear it
+    paint(h, 'wood_hickory_grey', lambda c, n, m: m == 'wood_hickory' and c.z < 5.2 + 1.4 * nz((c.x / 0.3, c.y / 0.3, c.z / 1.2), 1.0, 9.0))
+    paint(plug, 'wood_hickory_grey_end', lambda c, n, m: m == 'wood_hickory_end')
 
 
 @tool('genno')

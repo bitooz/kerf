@@ -461,16 +461,95 @@ def brace(t):
     t.lathe([(1.42, 31.35), (2.2, 31.43), (2.65, 31.68), (2.8, 32.1), (2.76, 32.55), (2.5, 33.05), (1.8, 33.5), (0.85, 33.72), (0, 33.77)], 'wood_rose', n=30, smooth=2)
 
 
+# hō wood where the palms have spun it for years: darker, closer, a little glossy (the light shade is the edge of that)
+lib.MATS['wood_palm'] = dict(c=0x9c8670, m=0, r=0.4, col='beech_c', nor='wood_n', ns=0.3, tile=(14, 7), end=0x8e7458)
+lib.MATS['wood_palm_md'] = dict(c=0xbea88e, m=0, r=0.5, col='beech_c', nor='wood_n', ns=0.35, tile=(14, 7), end=0xa88c6c)
+lib.MATS['wood_palm_lt'] = dict(c=0xe4d4bc, m=0, r=0.6, col='beech_c', nor='wood_n', ns=0.4, tile=(14, 7), end=0xc0a582)
+for _n in ('wood_palm', 'wood_palm_md', 'wood_palm_lt'):
+    lib.MATS[_n + '_end'] = dict(c=lib.MATS[_n]['end'], m=0, r=0.6, col='end_c', nor='wood_n', ns=0.4, tile=(11, 11))
+
+
+def _turn(t, rings, mats, pick, caps=(None, None), sharp=38):
+    """Skin rings about Y (all the same count, going round the same way) with each face's material chosen by pick(band, i), an index into mats.
+    caps: the material index for a cap on the first and last ring, or None to leave it open. UVs wrap round Y as lathe()'s do."""
+    import bmesh
+    bm = bmesh.new()
+    R = [[bm.verts.new(p) for p in ring] for ring in rings]
+    m = len(R[0])
+    for b, (A, B) in enumerate(zip(R, R[1:])):
+        for i in range(m):
+            j = (i + 1) % m
+            try: bm.faces.new((A[i], A[j], B[j], B[i])).material_index = pick(b, i)
+            except ValueError: pass
+    if caps[0] is not None: bm.faces.new(R[0]).material_index = caps[0]
+    if caps[1] is not None: bm.faces.new(list(reversed(R[-1]))).material_index = caps[1]
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return t._finish(bm, mats[0], (0, 0, 0), (0, 0, 0), 'y', 'cyl', sharp, 'y', more=tuple(mats[1:]))
+
+
 @tool('kiri')
 def kiri(t):
-    """Kiri 錐 (yotsume-giri): a slim four-sided bit tapering to a point, in a long slender hō-wood handle spun between the palms."""
-    w = 0.15 * 2 ** 0.5                                                                                                # the square whose corners turn at radius 0.15
+    """Kiri 錐 (yotsume-giri), long in use: a four-sided bit forged square and tapering to a point, its last few centimetres ground bright, the rest
+    still in its black scale; a neat iron ferrule; a long handle of hō (magnolia) shaped by hand, a slight swell low down, faintly faceted from the plane,
+    the upper third darkened and polished by the palms that spin it, the top domed and worn smooth."""
+    from mathutils import noise
+    t.wear = dict(rust=0.45, grime=0.6)
+    nz = lambda a, b, c: noise.noise(lib.Vector((a, b, c)))
+    W = 0.15 * 2 ** 0.5                                                                # the square whose corners turn at radius 0.15
+    wf = lambda y: 0.012 + (0.075 - 0.012) * y / 0.35 if y < 0.35 else min(W, 0.075 + (W - 0.075) * ((y - 0.35) / 4.3) ** 0.8)   # the point, then the long taper
+    GB = (2.25, 2.55, 2.35, 2.7)                                                       # where the grinding stops on each of the four corners, unevenly
+
+    def sq(ys):                                                                        # a square ring, each corner at its own height
+        return [(sx * wf(y) / 2, y, sz * wf(y) / 2) for y, (sx, sz) in zip(ys, ((1, 1), (-1, 1), (-1, -1), (1, -1)))]
     with t.bit():
-        t.bar([(0, 0.012, 0.012), (0.3, 0.07, 0.07), (1.2, 0.13, 0.13), (3.4, w * 0.9, w * 0.9), (5.2, w, w), (6.0, w, w)], 'iron', sharp=30)
-    t.lathe([(0.42, 5.3), (0.5, 5.36), (0.54, 5.5), (0.54, 6.1), (0.5, 6.18)], 'steel_dark', n=20, sharp=50)        # ferrule
-    t.lathe([(0.2, 5.36), (0.42, 5.36)], 'steel_dark', n=20)
-    t.lathe([(0.5, 6.1), (0.58, 6.3), (0.64, 7.2), (0.63, 9.5), (0.58, 14.0), (0.52, 20.0), (0.46, 27.0), (0.43, 33.0), (0.42, 35.2), (0.36, 35.6),
-             (0.36, 35.6), (0, 35.66)], 'wood_pale', n=26, smooth=3, sharp=55)
+        ground = [sq((y, y, y, y)) for y in (0.0, 0.12, 0.35, 0.9, 1.6)] + [sq(tuple(g * f + 1.6 * (1 - f) for g in GB)) for f in (0.5, 1.0)]
+        t.loft(ground, 'steel', grain='y', sharp=30)                                                                    # ground bright to the point
+        dark = [sq(GB)] + [sq((y, y, y, y)) for y in (3.2, 4.0, 4.65, 5.4, 6.0)]
+        t.loft(dark, 'steel_dark', grain='y', sharp=30)                                                                 # still in its black scale above
+    # the ferrule: a short iron ring, its rim rubbed bright where it meets the work
+    fr = [(0.33, 5.05), (0.43, 5.07), (0.485, 5.13), (0.5, 5.22), (0.5, 5.8), (0.49, 5.86), (0.46, 5.9)]
+    t.lathe([(0.12, 5.05), (0.33, 5.05)], 'steel_dark', n=20)
+    t.lathe(fr, 'steel_dark', n=20, sharp=50)
+    t.lathe([(0.335, 5.045), (0.435, 5.065), (0.488, 5.128), (0.503, 5.2)], 'steel', n=20, sharp=50)
+    # the handle: rings of 24 points, every other one a little in, so that it shows the faint flats of the plane that rounded it
+    N = 24
+    prof = [(0.47, 5.85), (0.5, 6.4), (0.545, 7.6), (0.585, 9.4), (0.6, 11.0), (0.595, 12.8), (0.575, 15.0), (0.555, 18.0), (0.548, 21.0), (0.552, 24.0),
+            (0.56, 27.0), (0.565, 30.0), (0.565, 33.0), (0.56, 34.6), (0.545, 35.1)]
+    pp = spline(prof, 8)
+
+    def rad(y):                                                                        # the profile's radius at height y
+        for (r0, y0), (r1, y1) in zip(pp, pp[1:]):
+            if y <= y1: return r0 + (r1 - r0) * (y - y0) / ((y1 - y0) or 1)
+        return pp[-1][0]
+    Y0, Y1 = pp[0][1], pp[-1][1]
+    # the palms' wear comes down the handle in three shades, each edge a wavy line round it, not a ruled one
+    bnd = [lambda a, c=c, s_=s_: c + 1.1 * nz(cos(a) * 1.4, sin(a) * 1.4, s_) + 0.45 * nz(cos(a) * 3.1, sin(a) * 3.1, s_ + 5.0)
+           for (c, s_) in ((21.0, 1.0), (24.0, 2.5), (26.8, 4.0))]
+    lines = [lambda a: Y0] + bnd + [lambda a: Y1]
+
+    def ring(f):                                                                       # f: which zone, and how far through it
+        z = min(int(f), 3); k = f - z
+        out = []
+        for i in range(N):
+            a = tau * i / N
+            y = lines[z](a) + (lines[z + 1](a) - lines[z](a)) * k
+            kk = 1 - (0.004 + 0.005 * (0.5 + 0.5 * sin(i * 2.3 + 0.4))) * (i % 2)       # every other point a little in: the faint flats of the plane
+            r = rad(y) * kk * (1 + 0.012 * nz(cos(a) * 1.3, y * 0.35, sin(a) * 1.3))     # shaped by hand, so not truly round
+            out.append((r * cos(a), y, r * sin(a)))
+        return out
+    steps = (34, 7, 7, 19)
+    fs, zone = [], []
+    for z, n_ in enumerate(steps):
+        for j in range(n_):
+            fs.append(z + j / n_); zone.append(z)
+    fs.append(4.0)
+    rings = [ring(f) for f in fs]
+    h = _turn(t, rings, ('wood_pale', 'wood_palm_lt', 'wood_palm_md', 'wood_palm'), lambda b, i: zone[b], caps=(0, None), sharp=38)
+    t.dent(h, 6, 0.3, 0.02, seed=5, where=lambda x, y, z: 7 < y < 30)
+    # the top: domed, worn smooth by the palms; the end grain shows in the middle
+    r0 = pp[-1][0]
+    top = [(r0, Y1), (r0 * 0.985, 35.25), (r0 * 0.93, 35.42), (r0 * 0.78, 35.56), (r0 * 0.5, 35.64), (0, 35.67)]
+    t.lathe([(r0 * 0.99, Y1 - 0.02)] + top[1:], 'wood_palm', n=N, smooth=2, sharp=70)
 
 
 @tool('wuzuan')

@@ -31,6 +31,15 @@ def dense(pts, step):
     return out
 
 
+lib.MATS['brass_tarnished'] = dict(lib.MATS['brass'], c=0xd6ccb2)                                    # brass gone brown with years of hands
+
+
+def nz2(u, v, s=0.0):
+    """Smooth noise in about -0.7…0.7 over a plane, in waves about 3 cm long: the unevenness of a thing worn by hand."""
+    from mathutils import noise, Vector
+    return noise.noise(Vector((u / 3.0, v / 3.0, s)))
+
+
 def phillips(t, r, mat, at, out):
     """A cross-head screw facing ±Z."""
     h = r * 0.42
@@ -396,21 +405,31 @@ def kebiki(t):
 # ============================================================================================== try square
 @tool('trysquare')
 def trysquare(t):
-    """Try square, 300 mm: hangs on the wall in the XY plane, inside corner at the origin, steel blade along +X let into the rosewood
-    stock, which runs down along -Y with a brass face on its inner edge; three brass rivets with diamond escutcheons."""
+    """Try square, 300 mm, old: hangs on the wall in the XY plane, inside corner at the origin. The blade, old steel gone grey with a few
+    rust freckles and the maker's stamp, runs along +X from a slot in the rosewood stock, which runs down along -Y with a brass face on its
+    inner edge; three brass rivets through stock and blade. The stock knocked about, its arrises worn, its ends end grain."""
+    t.wear = dict(rust=0.55, grime=0.6)
     bt = 0.15
     blade = [(-4.4, 0), (29.85, 0)] + arc(29.85, 0.15, 0.15, 270, 360, 2)[1:] + arc(29.85, 4.35, 0.15, 0, 90, 2) + [(-4.4, 4.5)]
-    t.plate(blade, bt, 'steel', plane='xy', holes=[ring(28.4, 1.5, 0.32, 16)], grain='x')
+    t.plate(blade, bt, 'steel_old', plane='xy', holes=[ring(28.4, 1.5, 0.32, 16)], grain='x', grid=0.85)    # its points carry the patina and rust
     face = t.box((30, 1.5625, 0.012), 'decal_sashi', at=(15, 4.5 - 1.5625 / 2, bt / 2 + 0.006), bevel=0)
     t.decal(face, (0, 4.5 - 1.5625), (50, 4.5), axes=('x', 'y'))
-    # the stock: rosewood, its edges eased, the foot chamfered
-    stock = [(-5, -13.5 + 0.35), (-4.65, -13.5), (-0.5, -13.5), (-0.15, -13.15), (-0.15, 4.5), (-5, 4.5)]
-    t.plate(stock, 1.8, 'wood_rose', plane='xy', bevel=0.12, seg=2, grain='y')
-    t.box((0.16, 13.5, 1.8), 'brass', at=(-0.08, -6.75, 0), bevel=0.025)                           # the brass face, the side that rides the work
-    t.box((0.16, 4.5, 0.82), 'brass', at=(-0.08, 2.25, 0.49), bevel=0.02); t.box((0.16, 4.5, 0.82), 'brass', at=(-0.08, 2.25, -0.49), bevel=0.02)
+    t.mark('stamp_kerf', 2.4, 'mark_etch', at=(2.4, 1.55, bt / 2), plane='xy', lift=0.004)                       # the maker's stamp, struck by the stock
+    t.mark('warranted', 2.6, 'mark_etch', at=(5.95, 1.4, bt / 2), plane='xy', lift=0.004)
+    # the stock: rosewood, sawn square and its arrises rounded by years of hands, the foot's corner knocked off; it stops a hair below
+    # the blade, so that the blade's edge shows in its slot across the top end
+    out = fillet([(-5, -13.5 + 0.4), (-4.6, -13.5), (-0.15, -13.5), (-0.15, 4.48), (-5, 4.48)], 0.12, 2, closed=True)
+    stock = t.carve(dense(out, 0.45), 1.8, 'wood_rose', plane='xy', round=lambda u, v: 0.2 + 0.1 * (0.5 + nz2(u, v)), rim=1.3, grid=0.42, grain='y')
+    t.dense(stock, 0.5)
+    t.dent(stock, 14, 0.42, 0.05, seed=3)                                                      # knocks from the bench and the tool chest
+    t.dent(stock, 8, 0.3, 0.05, seed=4, where=lambda x, y, z: abs(z) > 0.6 or y > 4.2 or y < -13.2)   # and the arrises bruised
+    t.rough(stock, 0.006, 1.6, seed=2.0)
+    # the brass face, the side that rides the work: tarnished brown, rubbed bright along its arrises
+    t.box((0.16, 13.5, 1.8), 'brass_tarnished', at=(-0.08, -6.75, 0), bevel=0.03, edge='brass')
+    t.box((0.16, 4.48, 0.82), 'brass_tarnished', at=(-0.08, 2.24, 0.49), bevel=0.025, edge='brass')
+    t.box((0.16, 4.48, 0.82), 'brass_tarnished', at=(-0.08, 2.24, -0.49), bevel=0.025, edge='brass')
     for y in (-2.2, -7.0, -11.8):                                # the face is screwed on
-        t.screw(0.13, 'brass', at=(0.0, y, 0), axis='x', out=1, slot=(y * 37) % 180, h=0.04)
-    for (x, y) in ((-3.6, 3.45), (-1.35, 3.45), (-2.5, 1.15)):
+        t.screw(0.13, 'brass_tarnished', at=(0.0, y, 0), axis='x', out=1, slot=(y * 37) % 180, h=0.04)
+    for (x, y) in ((-3.6, 3.45), (-1.35, 3.45), (-2.5, 1.15)):  # the rivets, through stock and blade, filed flush with the cheeks
         for s in (-1, 1):
-            t.plate([(x - 0.34, y), (x, y + 0.58), (x + 0.34, y), (x, y - 0.58)], 0.04, 'brass', plane='xy', at=(0, 0, s * 0.915), bevel=0.012, seg=1)
-            t.screw(0.17, 'brass', at=(x, y, s * 0.935), axis='z', out=s, slot=None, h=0.05)
+            t.cyl(0.42, 0.035, 'brass', at=(x, y, s * 0.905), axis='z', n=20, bevel=0.012)

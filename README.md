@@ -52,21 +52,21 @@ Earlier versions were put online through the Cloudflare API, with a minified cop
 
 ## The tools' models
 
-Every tool in the chest, the lesson's saw, drill, sanding block, pencil and rule, and what hangs on the pegboard, is a model made in Blender: 52 of them, 180,388 triangles together, 1.26 MB to load with all their maps. Each is a short Python function that builds the tool from real measurements: `models/tools_*.py`, on the helpers in `models/lib.py` (turned shapes, shapes carved round from a board, swept ovals, blades with a ground bevel, slotted screws, knurling). They are written in the game's own coordinates and centimetres, with the origin where the game holds the tool: on the cutting edge of a saw, at the tip of a bit, under the sole of a plane.
+Every tool in the chest, the lesson's saw, drill, sanding block, pencil and rule, and what hangs on the pegboard, is a model made in Blender: 52 of them, 213,978 triangles together, 1.57 MB to load with all their maps. The ones used most (saw, plane, chisels, hammer, mallet, square) are modelled as old tools: patina and rust, dents, worn edges, end grain, a maker's mark. Each is a short Python function that builds the tool from real measurements: `models/tools_*.py`, on the helpers in `models/lib.py` (turned shapes, shapes carved round from a board, swept ovals, blades with a ground bevel, slotted screws, knurling). They are written in the game's own coordinates and centimetres, with the origin where the game holds the tool: on the cutting edge of a saw, at the tip of a bit, under the sole of a plane.
 
 | In `models/` | |
 |---|---|
-| `lib.py` | The helpers, the list of materials, UVs at true scale (the maps repeat, so nothing is unwrapped) |
+| `lib.py`, `marks.py` | The helpers (shapes, and wear: dents, worn edges, end grain, maker's marks, cast lettering), the list of materials, UVs at true scale (the maps repeat, so nothing is unwrapped); where each maker's mark sits in its picture |
 | `tools_core.py`, `tools_measure.py`, `tools_saws.py`, `tools_shape.py`, `tools_carve.py`, `tools_small.py` | The tools, by family |
-| `textures.py`, `tex/` | The shared maps, drawn with numpy: brushed steel, blued steel, brass, three woods, bamboo, rattan, cord, cork, bristle, rasp and file teeth, and the engraved scales of the rules, the calipers, the tape and the Lu Ban ruler |
-| `build.py` | Run by Blender: builds the tools, renders them with Cycles for review, bakes shade into the hollows (kept in the vertices), writes `tools.glb` |
+| `textures.py`, `tex/` | The shared maps, drawn with numpy: brushed steel, blued steel, old patinated steel, chipped japanning, brass, three woods with their end grain, bamboo, rattan, cord, cork, bristle, rasp and file teeth, the engraved scales of the rules, the calipers, the tape and the Lu Ban ruler, and the makers' marks |
+| `build.py` | Run by Blender: builds the tools, renders them with Cycles for review, bakes shade into the hollows and each tool's rust, tarnish and grime over it (kept in the vertices as colour), writes `tools.glb` |
 | `tools.glb`, `tools.json` | What Blender wrote: one GLB of all the tools, each a node named as in the game, in metres, with PBR materials and the maps inside; and each tool's size and triangle count |
 | `pack.mjs` | Turns `tools.glb` into `public/toolpack.js`: the same meshes in 16 and 8 bits, written as differences so that they gzip small, with the same pictures |
 | `run.sh`, `final.sh`, `sheet.py` | Run Blender on a rented GPU machine over SSH: a few tools for review, or the whole pass |
 | `refs/` | A photograph of each real tool from Wikimedia Commons, with `credits.json` |
 | `review/tiles/` | Blender's four renders of each tool from the last whole pass |
 | `capture.js`, `contact.mjs`, `verdicts.json`, `contact-sheet.html` | The contact sheet: each tool's photograph beside its Blender render and the game's own picture of it, with what was judged of each |
-| `smoke.js` | A check to run with Playwright after any change: every tool is picked up and used on a board, a board is sawn in two, a hole is drilled |
+| `smoke.js`, `lesson.js` | Checks to run with Playwright after any change: every tool is picked up and used on a board, a board is sawn in two, a hole is drilled; and the whole stool lesson is played through, from the first pencil line to the report |
 
 To change a tool: edit its function, rent a machine (Blender 5.1 with a GPU; the scripts expect the SSH alias `vast-kerf`), `models/run.sh review tools_saws ryoba` to look at it beside its photograph, then `models/final.sh`, which rebuilds everything and the pack. The game needs nothing else changed: a tool's model is found by its name.
 
@@ -184,7 +184,7 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 
 ## Not done yet
 
-- The tools' models are clean and new: their wear is a few shared maps and shade baked into the hollows, with no dents, rust, chipped paint or makers' names of their own. Wood has no end grain. The teeth of the rasp and the file, the windings of rattan and all bristles are maps on smooth shapes. `models/contact-sheet.html` says what was judged of each tool, beside its photograph.
+- The tools' wear is generic: aged maps shared by all, rust and grime placed by noise and baked into the vertices, dents and marks on a dozen of them. No tool has a texture or a history of its own, and forty of the 52 are still close to new. The teeth of the rasp and the file, the windings of rattan and all bristles are maps on smooth shapes. `models/contact-sheet.html` says what was judged of each tool, beside its photograph, and `notes.md` what was tried.
 - The models have been looked at only in pictures taken by scripts (Blender's renders, and the game in a headless Chrome), not on a screen during play.
 - The straight saws cut across a part at up to 45°, or along it. A bevel through the thickness of a board cannot be sawn.
 - The fret saws cut straight through, square to the face. There is no curved cut that stops part-way, and a recess is always a four-sided shape with a flat floor.

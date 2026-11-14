@@ -24,17 +24,22 @@ window.__toolPack = async b64 => {
     MODEL.env = roomEnv(renderer);
     const texs = {}, tex = (i, colour) => { if (i < 0) return null; const k = i + (colour ? 'c' : 'd'); if (!texs[k]) { const t = texs[k] = new THREE.Texture(pics[i]); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = MAXANI; if (colour) t.encoding = THREE.sRGBEncoding; t.needsUpdate = true; } return texs[k]; };
     MODEL.mats = head.mats.map(d => {
-      const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(d.c[0], d.c[1], d.c[2]), metalness: d.m, roughness: d.r, map: tex(d.col, true), roughnessMap: tex(d.orm), normalMap: tex(d.nor), envMap: MODEL.env, envMapIntensity: d.m ? 1 : /^(japan|paint|plastic|horn|ink|rubber)/.test(d.n) ? 0.9 : 0.4, vertexColors: true });      // wood, cork and bristle are lit by the room's lamps already and take only a little of its reflection; lacquer and plastic need their shine
-      m.name = d.n; if (m.normalMap) m.normalScale.set(d.ns, d.ns); return m; });
+      // wood, cork and bristle are lit by the room's lamps already and take only a breath of its reflection, or they look moulded; lacquer and plastic need their shine
+      const shine = d.m ? 1 : /^(japan|paint|plastic|horn|ink|rubber)/.test(d.n) ? 0.9 : 0.2;
+      const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(d.c[0], d.c[1], d.c[2]), metalness: d.m, roughness: d.r, map: tex(d.col, true), roughnessMap: tex(d.orm), metalnessMap: d.mm ? tex(d.orm) : null,
+        normalMap: tex(d.nor), envMap: MODEL.env, envMapIntensity: shine, vertexColors: true });
+      m.name = d.n; if (m.normalMap) m.normalScale.set(d.ns, d.ns);
+      if (d.a) { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; }     // a maker's mark: only its ink is there
+      return m; });
     const B = new Uint8Array(buf);
     for (const name in head.tools) MODEL.tools[name] = head.tools[name].map(p => {
       let o = base + p.o; const v = p.v, n = p.i;                                      // every row holds differences: add them up as they are read
       const wide = () => { const a = new Uint16Array(v); let s = 0; for (let k = 0; k < v; k++) { s = (s + (B[o + k] | B[o + v + k] << 8)) & 65535; a[k] = s; } o += 2 * v; return a; };
       const byte = () => { const a = new Uint8Array(v); let s = 0; for (let k = 0; k < v; k++) { s = (s + B[o + k]) & 255; a[k] = s; } o += v; return a; };
-      const P = [wide(), wide(), wide()], N = [byte(), byte(), byte()], U = [wide(), wide()], S = byte(), I = new Uint16Array(n);
+      const P = [wide(), wide(), wide()], N = [byte(), byte(), byte()], U = [wide(), wide()], S = [byte(), byte(), byte()], I = new Uint16Array(n);
       { let s = 0; for (let k = 0; k < n; k++) { const z = B[o + k] | B[o + n + k] << 8; s += z & 1 ? -(z + 1) / 2 : z / 2; I[k] = s; } }
       const pos = new Float32Array(v * 3), nor = new Float32Array(v * 3), uv = new Float32Array(v * 2), col = new Float32Array(v * 3);
-      for (let k = 0; k < v; k++) { for (let c = 0; c < 3; c++) { pos[k * 3 + c] = p.lo[c] + P[c][k] * p.q; nor[k * 3 + c] = (N[c][k] << 24 >> 24) / 127; col[k * 3 + c] = S[k] / 255; } uv[k * 2] = p.ulo[0] + U[0][k] * p.uq; uv[k * 2 + 1] = p.ulo[1] + U[1][k] * p.uq; }
+      for (let k = 0; k < v; k++) { for (let c = 0; c < 3; c++) { pos[k * 3 + c] = p.lo[c] + P[c][k] * p.q; nor[k * 3 + c] = (N[c][k] << 24 >> 24) / 127; col[k * 3 + c] = S[c][k] / 255; } uv[k * 2] = p.ulo[0] + U[0][k] * p.uq; uv[k * 2 + 1] = p.ulo[1] + U[1][k] * p.uq; }
       const geo = new THREE.BufferGeometry(); for (const [name, a, w] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) geo.setAttribute(name, new THREE.BufferAttribute(a, w)); geo.setIndex(new THREE.BufferAttribute(I, 1));
       geo.computeBoundingBox(); return { geo, mat: MODEL.mats[p.m], bit: p.bit, lo: geo.boundingBox.min.toArray(), hi: geo.boundingBox.max.toArray() }; });
     MODEL.ready = true; for (const n in tools) dress(n, tools[n]); restTools(); hangTools(); for (const f of MODEL.wait.splice(0)) f();
@@ -47,7 +52,7 @@ const PACK = 'toolpack.js';                                 // build.mjs adds th
 /* A tool's meshes, hung in a group: its own (and its bit's, when it is a drill), or a new one for a copy that hangs on the wall. */
 function dress(name, into) {
   const parts = MODEL.tools[name]; if (!parts) return null; const g = into || new THREE.Group();
-  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = m.receiveShadow = true; ((p.bit && g.userData.bit) || g).add(m); }
+  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = !p.mat.transparent; m.receiveShadow = true; ((p.bit && g.userData.bit) || g).add(m); }
   return g;
 }
 const modelBox = name => { const b = new THREE.Box3(); for (const p of MODEL.tools[name] || []) { b.expandByPoint(VM.set(p.lo[0], p.lo[1], p.lo[2])); b.expandByPoint(VM.set(p.hi[0], p.hi[1], p.hi[2])); } return b; }, VM = new THREE.Vector3();

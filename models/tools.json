@@ -15,7 +15,8 @@
    "chrome",
    "steel",
    "brass",
-   "wood_beech"
+   "wood_beech",
+   "wood_beech_end"
   ],
   "bit": false
  },
@@ -36,7 +37,8 @@
    "steel",
    "iron",
    "steel_dark",
-   "wood_pale"
+   "wood_pale",
+   "wood_pale_end"
   ],
   "bit": false
  },
@@ -97,7 +99,8 @@
    "rasp",
    "steel_dark",
    "steel",
-   "wood_beech"
+   "wood_beech",
+   "wood_beech_end"
   ],
   "bit": false
  },
@@ -136,56 +139,61 @@
    "steel",
    "file",
    "brass",
-   "wood_rose"
+   "wood_rose",
+   "wood_rose_end"
   ],
   "bit": false
  },
  "nomi": {
-  "tris": 4806,
+  "tris": 5768,
   "lo": [
    -1.02,
    -0.63,
-   -1.29
+   -1.31
   ],
   "hi": [
-   12.1,
+   12.11,
    18.58,
-   1.43
+   1.44
   ],
   "mats": [
    "chrome",
    "iron",
-   "steel_dark",
+   "steel_old_f",
    "steel",
-   "wood_oak"
+   "steel_dark",
+   "mark_cut",
+   "wood_oak_oiled",
+   "wood_oak_oiled_end"
   ],
   "bit": false
  },
  "zao": {
-  "tris": 4606,
+  "tris": 4476,
   "lo": [
    -0.51,
    -0.31,
    -1.41
   ],
   "hi": [
-   14.83,
-   22.95,
-   1.51
+   14.84,
+   22.96,
+   1.52
   ],
   "mats": [
    "steel",
-   "iron_pitted",
+   "iron_forged",
    "steel_dark",
-   "wood_rose"
+   "wood_rose",
+   "wood_rose_end"
   ],
   "bit": false
  },
  "saw": {
-  "tris": 6216,
+  "tris": 7054,
   "lo": [
    -1.36,
-   -0.41,
+   -0.4,
    -24.0
   ],
   "hi": [
@@ -194,52 +202,82 @@
    36.6
   ],
   "mats": [
-   "steel",
+   "steel_old",
+   "mark_etch",
    "wood_fruit",
+   "wood_fruit_end",
    "brass"
   ],
   "bit": false
  },
  "chisel": {
-  "tris": 2266,
+  "tris": 3570,
   "lo": [
    -0.81,
    -0.5,
    -1.51
   ],
   "hi": [
-   12.91,
-   20.09,
+   12.89,
+   20.04,
    1.61
   ],
   "mats": [
    "steel",
+   "mark_etch",
    "brass",
    "wood_beech",
+   "wood_beech_end",
    "steel_dark"
   ],
   "bit": false
  },
  "no4": {
-  "tris": 6952,
+  "tris": 9300,
   "lo": [
-   -13.3,
-   -0.85,
+   -13.04,
+   -0.01,
    -3.15
   ],
   "hi": [
-   12.35,
-   15.0,
+   12.32,
+   14.92,
    3.15
   ],
   "mats": [
-   "iron",
-   "japan",
-   "steel",
+   "iron_old",
+   "japan_worn",
+   "ink",
    "steel_dark",
-   "chrome",
+   "iron",
+   "steel",
+   "mark_etch",
+   "paint_red",
    "brass",
-   "wood_rose"
+   "wood_rose",
+   "wood_rose_end"
+  ],
+  "bit": false
+ },
+ "kanna": {
+  "tris": 4700,
+  "lo": [
+   -13.78,
+   -0.44,
+   -4.24
+  ],
+  "hi": [
+   13.79,
+   6.87,
+   4.23
+  ],
+  "mats": [
+   "wood_oak_old",
+   "wood_oak_old_end",
+   "mark_burn",
+   "steel_dark",
+   "steel",
+   "mark_bright"
   ],
   "bit": false
  },
@@ -357,6 +395,7 @@
   ],
   "mats": [
    "wood_rose",
+   "wood_rose_end",
    "brass",
    "steel_dark"
   ],
@@ -376,6 +415,7 @@
   ],
   "mats": [
    "wood_rose",
+   "wood_rose_end",
    "ink",
    "brass",
    "cord_black",
@@ -398,29 +438,34 @@
   ],
   "mats": [
    "wood_oak",
+   "wood_oak_end",
    "steel",
    "steel_dark",
    "wood_rose",
+   "wood_rose_end",
    "burn"
   ],
   "bit": false
  },
  "trysquare": {
-  "tris": 1608,
+  "tris": 5560,
   "lo": [
-   -5.12,
-   -13.62,
-   -0.99
+   -5.0,
+   -13.5,
+   -0.92
   ],
   "hi": [
    30.0,
-   4.62,
-   0.99
+   4.5,
+   0.92
   ],
   "mats": [
-   "steel",
+   "steel_old",
    "decal_sashi",
+   "mark_etch",
    "wood_rose",
+   "wood_rose_end",
+   "brass_tarnished",
    "brass"
   ],
   "bit": false
@@ -442,7 +487,8 @@
    "steel_dark",
    "cord_black",
    "rattan",
-   "wood_pale"
+   "wood_pale",
+   "wood_pale_end"
   ],
   "bit": false
  },
@@ -463,7 +509,8 @@
    "steel_dark",
    "horn",
    "rattan",
-   "wood_pale"
+   "wood_pale",
+   "wood_pale_end"
   ],
   "bit": false
  },
@@ -482,7 +529,8 @@
   "mats": [
    "steel",
    "steel_dark",
-   "wood_pale"
+   "wood_pale",
+   "wood_pale_end"
   ],
   "bit": false
  },
@@ -501,7 +549,9 @@
   "mats": [
    "steel",
    "wood_rose",
+   "wood_rose_end",
    "wood_fruit",
+   "wood_fruit_end",
    "steel_dark",
    "cord",
    "bamboo"
@@ -524,7 +574,8 @@
    "steel_dark",
    "steel",
    "chrome",
-   "wood_beech"
+   "wood_beech",
+   "wood_beech_end"
   ],
   "bit": false
  },
@@ -587,25 +638,32 @@
    "chrome",
    "steel_dark",
    "steel",
-   "wood_rose"
+   "wood_rose",
+   "wood_rose_end"
   ],
   "bit": true
  },
  "kiri": {
-  "tris": 1874,
+  "tris": 4320,
   "lo": [
-   -0.64,
+   -0.6,
    0.0,
-   -0.64
+   -0.6
   ],
   "hi": [
-   0.64,
-   35.66,
-   0.64
+   0.6,
+   35.67,
+   0.6
   ],
   "mats": [
    "steel_dark",
-   "wood_pale"
+   "steel",
+   "wood_pale",
+   "wood_palm_lt",
+   "wood_palm_md",
+   "wood_palm",
+   "wood_pale_end",
+   "wood_palm_end"
   ],
   "bit": true
  },
@@ -624,47 +682,33 @@
   "mats": [
    "steel_dark",
    "wood_rose",
+   "wood_rose_end",
    "wood_fruit",
+   "wood_fruit_end",
    "cord"
   ],
   "bit": true
  },
  "block": {
-  "tris": 1968,
+  "tris": 7006,
   "lo": [
-   -5.51,
-   -0.0,
-   -3.36
+   -5.52,
+   -0.01,
+   -3.4
   ],
   "hi": [
-   5.51,
-   3.86,
-   3.36
+   5.52,
+   3.99,
+   3.42
   ],
   "mats": [
+   "cork_old",
    "cork_fine",
-   "sandpaper"
-  ],
-  "bit": false
- },
- "kanna": {
-  "tris": 480,
-  "lo": [
-   -13.75,
-   -0.42,
-   -4.0
-  ],
-  "hi": [
-   13.75,
-   6.87,
-   4.0
-  ],
-  "mats": [
-   "wood_oak",
-   "burn",
-   "steel_dark",
-   "steel",
-   "iron"
+   "cork_speck",
+   "cork_pale",
+   "sandpaper_garnet",
+   "sandpaper_worn",
+   "sandpaper_back"
   ],
   "bit": false
  },
@@ -673,15 +717,16 @@
   "lo": [
    -15.36,
    -0.32,
-   -11.4
+   -11.41
   ],
   "hi": [
    15.37,
    8.94,
-   11.39
+   11.4
   ],
   "mats": [
    "wood_rose",
+   "wood_rose_end",
    "steel_dark",
    "steel"
   ],
@@ -712,7 +757,7 @@
   "lo": [
    -1.6,
    -0.07,
-   -14.76
+   -14.75
   ],
   "hi": [
    1.41,
@@ -721,45 +766,57 @@
   ],
   "mats": [
    "wood_oak",
+   "wood_oak_end",
    "steel_dark",
    "steel"
   ],
   "bit": false
  },
  "mallet": {
-  "tris": 560,
+  "tris": 5968,
   "lo": [
-   -6.85,
-   2.48,
+   -6.52,
+   2.42,
    -3.33
   ],
   "hi": [
-   6.84,
-   9.52,
-   29.06
+   6.62,
+   9.58,
+   29.09
   ],
   "mats": [
-   "wood_beech"
+   "wood_beech_old",
+   "wood_beech_old_end",
+   "wood_beech_bruise",
+   "wood_beech_bruise_end",
+   "mark_burn",
+   "wood_beech_hand",
+   "wood_beech_hand_end"
   ],
   "bit": false
  },
  "hammer": {
-  "tris": 3574,
+  "tris": 6756,
   "lo": [
    -7.77,
-   1.03,
-   -1.57
+   1.02,
+   -1.58
   ],
   "hi": [
    5.38,
-   4.17,
+   4.18,
    28.46
   ],
   "mats": [
    "steel_dark",
    "steel",
-   "wood_ash",
-   "wood_rose"
+   "mark_etch",
+   "wood_hickory",
+   "wood_hickory_end",
+   "wood_hickory_grey_end",
+   "wood_beech_old",
+   "wood_beech_old_end",
+   "wood_hickory_grey"
   ],
   "bit": false
  },
@@ -778,25 +835,28 @@
   "mats": [
    "steel_dark",
    "steel",
-   "wood_oak"
+   "wood_oak",
+   "wood_oak_end"
   ],
   "bit": false
  },
  "zhuding": {
   "tris": 1158,
   "lo": [
-   -4.51,
+   -4.5,
    -0.01,
    -2.99
   ],
   "hi": [
    11.83,
-   6.58,
+   6.59,
    24.2
   ],
   "mats": [
    "wood_rose",
+   "wood_rose_end",
    "wood_beech",
+   "wood_beech_end",
    "bamboo",
    "bamboo_skin"
   ],
@@ -805,7 +865,7 @@
  "drawknife": {
   "tris": 4014,
   "lo": [
-   -1.8,
+   -1.81,
    0.14,
    -16.96
   ],
@@ -818,7 +878,8 @@
    "steel_dark",
    "steel",
    "brass",
-   "wood_fruit"
+   "wood_fruit",
+   "wood_fruit_end"
   ],
   "bit": false
  },
@@ -838,7 +899,8 @@
    "steel_dark",
    "paint_red",
    "steel",
-   "wood_beech"
+   "wood_beech",
+   "wood_beech_end"
   ],
   "bit": false
  },
@@ -858,7 +920,8 @@
    "bristle",
    "chrome",
    "steel",
-   "wood_beech"
+   "wood_beech",
+   "wood_beech_end"
   ],
   "bit": false
  },
@@ -878,7 +941,8 @@
    "bristle_tan",
    "chrome",
    "paint_red",
-   "wood_pale"
+   "wood_pale",
+   "wood_pale_end"
   ],
   "bit": false
  },
@@ -956,6 +1020,7 @@
   "mats": [
    "bristle_pale",
    "wood_pale",
+   "wood_pale_end",
    "cord"
   ],
   "bit": false
@@ -975,6 +1040,7 @@
   "mats": [
    "paint_red",
    "wood_pale",
+   "wood_pale_end",
    "graphite",
    "ink"
   ],
@@ -1018,20 +1084,22 @@
   "bit": false
  },
  "letters": {
-  "tris": 452,
+  "tris": 4474,
   "lo": [
-   -0.18,
-   -0.08,
-   -0.5
+   -0.22,
+   -0.14,
+   -0.58
   ],
   "hi": [
-   4.08,
-   6.23,
-   0.5
+   4.36,
+   6.59,
+   0.62
   ],
   "mats": [
+   "steel_dark",
    "steel",
-   "steel_dark"
+   "steel_old",
+   "mark_etch"
   ],
   "bit": false
  }

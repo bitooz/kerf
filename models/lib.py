@@ -17,6 +17,7 @@
 import bpy, bmesh, math, os, zlib
 from math import sin, cos, pi, radians, tau, atan2, sqrt, hypot
 from mathutils import Vector, Matrix, Euler
+from marks import MARKS, SIZE as MARK_SIZE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = {}
@@ -42,12 +43,14 @@ MATS = {
     'rasp':        dict(c=0xd8dadc, m=1, r=0.48, col='steel_c', nor='rasp_n', tile=(2.4, 2.4), ns=1.6),  # the toothed face of a rasp
     'file':        dict(c=0xd4d6d8, m=1, r=0.45, col='steel_c', nor='file_n', tile=(1.6, 1.6), ns=1.2), # the cut face of a file
     # woods (grain runs along the piece's longest side unless grain= says otherwise)
-    'wood_beech':  dict(c=0xffffff, m=0, r=1, col='beech_c', orm='wood_r', tile=(20, 10)),           # beech, pale: Western handles, mallets, bench planes' totes when unstained
-    'wood_fruit':  dict(c=0xc69a6c, m=0, r=1, col='beech_c', orm='wood_r', tile=(18, 9)),            # apple or pear, red-brown: old saw handles
-    'wood_ash':    dict(c=0xf4e6cc, m=0, r=1, col='beech_c', orm='wood_r', tile=(26, 10)),           # ash or hickory: hammer handles
-    'wood_oak':    dict(c=0xffffff, m=0, r=1, col='oak_c', orm='wood_r', tile=(20, 10)),             # Japanese white and red oak: kanna, nomi handles, gauges
-    'wood_rose':   dict(c=0xffffff, m=0, r=1, col='rose_c', orm='wood_r', tile=(20, 10)),            # rosewood, hongmu, old walnut: Chinese tools, bevel stocks, plane totes
-    'wood_pale':   dict(c=0xfff4dc, m=0, r=1, col='beech_c', orm='wood_r', tile=(14, 7)),            # bare sharpened wood, magnolia (hō) handles
+    # every wood takes its end grain by itself: the faces that look along the grain get the species' *_end material (see _finish)
+    'wood_beech':  dict(c=0xffffff, m=0, r=1, col='beech_c', orm='wood_r', nor='wood_n', ns=0.5, tile=(20, 10), end=0xc9a57c),   # beech, oiled and handled: Western handles, mallets
+    'wood_fruit':  dict(c=0xbca292, m=0, r=1, col='beech_c', orm='wood_r', nor='wood_n', ns=0.5, tile=(18, 9), end=0xa98464),    # apple or pear, brown: old saw handles
+    'wood_ash':    dict(c=0xf2ecde, m=0, r=1, col='beech_c', orm='wood_r', nor='wood_n', ns=0.5, tile=(26, 10), end=0xcdb48c),   # ash or hickory: hammer handles
+    'wood_oak':    dict(c=0xffffff, m=0, r=1, col='oak_c', orm='wood_r', nor='wood_n', ns=0.6, tile=(20, 10), end=0xb89462),     # Japanese white and red oak: nomi handles, gauges
+    'wood_oak_old': dict(c=0x9ea3b6, m=0, r=1, col='oak_c', orm='wood_r', nor='wood_n', ns=0.8, tile=(20, 10), end=0x857460),    # oak gone grey-brown with years of hands and oil: the block of a kanna
+    'wood_rose':   dict(c=0xffffff, m=0, r=1, col='rose_c', orm='wood_r', nor='wood_n', ns=0.4, tile=(20, 10), end=0x5e3a2c),    # rosewood, hongmu, old walnut: Chinese tools, bevel stocks, plane totes
+    'wood_pale':   dict(c=0xfff6e6, m=0, r=1, col='beech_c', orm='wood_r', nor='wood_n', ns=0.4, tile=(14, 7), end=0xd9c6a0),    # bare sharpened wood, magnolia (hō) handles
     'bamboo':      dict(c=0xffffff, m=0, r=1, col='bamboo_c', orm='wood_r', tile=(16, 6)),
     'rattan':      dict(c=0xffffff, m=0, r=0.55, col='rattan_c', nor='rattan_n', tile=(4.2, 4.2), ns=1.3),   # cane wound round a Japanese saw handle; the windings cross the grain
     'cord':        dict(c=0xffffff, m=0, r=0.85, col='cord_c', nor='cord_n', tile=(1.6, 1.6), ns=1.2),      # twisted hemp cord
@@ -76,6 +79,13 @@ MATS = {
     'ink':         dict(c=0x0d0c0c, m=0, r=0.35),
     'horn':        dict(c=0x2a2320, m=0, r=0.3),
     'bone':        dict(c=0xe8dfc8, m=0, r=0.45),
+    'steel_old':   dict(c=0xffffff, m=1, r=1, col='old_c', orm='old_r', tile=(24, 24)),                              # steel that has seen years: grey patina, rust freckles, scratches. Saw blades, square blades
+    'iron_old':    dict(c=0xf0f0f0, m=1, r=1, col='old_c', orm='old_r', tile=(15, 15)),                              # the ground faces of an old casting: a plane's sides and sole
+    'japan_worn':  dict(c=0xffffff, m=1, r=1, col='japan_c', orm='japan_r', nor='cork_n', tile=(9, 9), ns=0.25, mixed=True),   # black japanning chipped through to the iron here and there
+    # makers' marks: t.mark() lays one on a face. The picture is only the shape of the ink; the colour is here
+    'mark_etch':   dict(c=0x4a4a48, m=0, r=0.75, col='marks', alpha=True),                                           # etched or struck into steel
+    'mark_burn':   dict(c=0x2a1a10, m=0, r=0.85, col='marks', alpha=True),                                           # burned into wood
+    'mark_pale':   dict(c=0xe6e2d6, m=0, r=0.6, col='marks', alpha=True),                                            # printed or filled in white
     'cast':        dict(c=0x3c3e42, m=1, r=0.72, col='steel_c', nor='cork_n', tile=(2.2, 2.2), ns=0.6),          # rough cast iron as it left the sand, unpainted
     'japan':       dict(c=0x1d1b1a, m=0, r=1, orm='gloss_r', nor='cork_n', tile=(3, 3), ns=0.25),                # black japanning over a casting: glossy, slightly orange-peeled
     # engraved and printed faces: one picture laid over the face with t.decal(), u and v running 0–1 (v = 1 at the edge away from the reader)
@@ -112,7 +122,7 @@ def material(name):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     m.use_backface_culling = True
-    m['metal'] = 1 if d['m'] >= 0.5 else 0                    # goes into the GLB as an extra: a wood's map already says 'not metal', this saves a reader from having to look
+    m['metal'] = 2 if d.get('mixed') else 1 if d['m'] >= 0.5 else 0   # goes into the GLB as an extra: 0 not metal, 1 metal, 2 the map's blue channel says where (chipped paint)
     nt = m.node_tree
     b = nt.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = srgb(d['c'])
@@ -120,6 +130,10 @@ def material(name):
     b.inputs['Roughness'].default_value = d['r']
     if d.get('col'):
         tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = _image(d['col'], True)
+        if d.get('alpha'):                                      # the picture's alpha is the mark; everything round it is clear
+            nt.links.new(tx.outputs['Alpha'], b.inputs['Alpha'])
+            try: m.surface_render_method = 'BLENDED'
+            except Exception: m.blend_method = 'BLEND'
         if d['c'] == 0xffffff:
             nt.links.new(tx.outputs['Color'], b.inputs['Base Color'])
         else:                                                   # the exporter writes this as texture × baseColorFactor
@@ -139,6 +153,10 @@ def material(name):
     _mat_cache[name] = m
     return m
 
+
+
+for _n in [k for k, v in MATS.items() if v.get('end')]:        # the end-grain partner of each wood: the same rings for all, tinted to the species
+    MATS[_n + '_end'] = dict(c=MATS[_n]['end'], m=0, r=0.85, col='end_c', nor='wood_n', ns=0.5, tile=(11, 11))
 
 # ---------------------------------------------------------------------------------------------- small geometry helpers
 AX = {'x': 0, 'y': 1, 'z': 2}
@@ -235,6 +253,7 @@ class Tool:
         self._stack = [Matrix.Identity(4)]
         self._bit = False
         self._n = 0
+        self.wear = {}              # how used the tool is: rust, grime 0–1 (build.py turns these into colour in the points); the default is a little of each
 
     # ---- grouping
     class _Ctx:
@@ -260,7 +279,7 @@ class Tool:
         return Tool._Ctx(self, None, True)
 
     # ---- every piece ends here
-    def _finish(self, bm, mat, at, rot, grain=None, uv='box', sharp=38, axis='y', flip=False):
+    def _finish(self, bm, mat, at, rot, grain=None, uv='box', sharp=38, axis='y', flip=False, more=(), end=True):
         me = bpy.data.meshes.new(self.name + '_p%d' % self._n)
         bm.normal_update()
         if bm.faces:                                            # a piece left open (a tube without ends, part of a turn) can come out inside out: its faces must look away from its middle
@@ -276,13 +295,21 @@ class Tool:
         d = MATS[mat]
         if mat.startswith('decal_') and uv not in ('keep',):
             uv = 'fit'
-        _uv(me, uv, d.get('tile', (10, 10)), grain, axis, _hash(me.name))
+        if uv != 'keep':
+            _uv(me, uv, d.get('tile', (10, 10)), grain, axis, _hash(me.name))
+        slots = [mat] + list(more)                              # more: materials for the faces a helper has numbered 1, 2 … (a worn edge)
+        if end and d.get('end') and me.polygons:                # wood: the faces that look along the grain are end grain
+            g = AX[grain] if grain else AX[axis] if uv == 'cyl' else max(range(3), key=lambda i: max(v.co[i] for v in me.vertices) - min(v.co[i] for v in me.vertices))
+            k = len(slots); hit = False
+            for p in me.polygons:
+                if abs(p.normal[g]) > 0.8 and p.material_index == 0: p.material_index = k; hit = True
+            if hit: slots.append(mat + '_end')
         me.transform(self._stack[-1] @ xform(at, rot))
         if (self._stack[-1] @ xform(at, rot)).determinant() < 0:
             me.flip_normals()
         me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
         me.set_sharp_from_angle(angle=radians(sharp))
-        me.materials.append(material(mat))
+        for name in slots: me.materials.append(material(name))
         ob = bpy.data.objects.new(me.name, me)
         bpy.context.scene.collection.objects.link(ob)
         ob['kerf'] = {'mat': mat}
@@ -290,9 +317,10 @@ class Tool:
         return ob
 
     # ---- primitives
-    def box(self, size, mat, at=(0, 0, 0), rot=(0, 0, 0), bevel=0.04, seg=1, grain=None, taper=None, sharp=38):
+    def box(self, size, mat, at=(0, 0, 0), rot=(0, 0, 0), bevel=0.04, seg=1, grain=None, taper=None, sharp=38, edge=None):
         """A box size=(sx, sy, sz) centred on `at`, its edges bevelled by `bevel` cm (0 for none).
-        taper=(axis, kx, kz): the far end along that axis ('+y', '-x' …) is scaled by kx and kz in the other two directions (a wedge, a tapered head)."""
+        taper=(axis, kx, kz): the far end along that axis ('+y', '-x' …) is scaled by kx and kz in the other two directions (a wedge, a tapered head).
+        edge: a second material for the bevelled edges themselves: paint or forge-black worn through to bright metal where hands and benches rub ('steel')."""
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1)
         for v in bm.verts:
@@ -304,8 +332,10 @@ class Tool:
                 if v.co[ax] * sgn > 0:
                     v.co[o[0]] *= taper[1]; v.co[o[1]] *= taper[2]
         if bevel > 0:
-            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bevel, min(size) * 0.45), segments=seg, affect='EDGES', profile=0.5, clamp_overlap=True)
-        return self._finish(bm, mat, at, rot, grain, 'box', sharp)
+            r = bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bevel, min(size) * 0.45), segments=seg, affect='EDGES', profile=0.5, clamp_overlap=True)
+            if edge:
+                for f in r['faces']: f.material_index = 1
+        return self._finish(bm, mat, at, rot, grain, 'box', sharp, more=(edge,) if edge and bevel > 0 else ())
 
     def lathe(self, prof, mat, at=(0, 0, 0), rot=(0, 0, 0), n=20, axis='y', oval=1.0, grain=None, sharp=38, arc=360, smooth=0, flute=None):
         """A turned shape. prof: (radius, height) points from one end to the other along `axis` (heights measured from `at`).
@@ -374,9 +404,10 @@ class Tool:
         prof[0] = (0, -r * scale[1]); prof[-1] = (0, r * scale[1])
         return self.lathe(prof, mat, at, rot, n, 'y', scale[2] / scale[0], sharp=80)
 
-    def loft(self, rings, mat, at=(0, 0, 0), rot=(0, 0, 0), caps=True, closed=True, grain=None, sharp=38, uv='box'):
+    def loft(self, rings, mat, at=(0, 0, 0), rot=(0, 0, 0), caps=True, closed=True, grain=None, sharp=38, uv='box', flip=False):
         """Skin a row of cross-sections. rings: each a list of (x, y, z) points, all the same count and the same way round.
-        closed: each ring is a closed loop. caps: close the first and last ring."""
+        closed: each ring is a closed loop. caps: close the first and last ring. flip: an open strip that is the INSIDE of something (the bed and inner
+        walls of a casting) has to face its own middle: say flip=True, since an open piece is otherwise turned to face away from it."""
         bm = bmesh.new()
         R = [[bm.verts.new(p) for p in ring] for ring in rings]
         m = len(R[0])
@@ -392,7 +423,7 @@ class Tool:
             except ValueError: pass
         bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        return self._finish(bm, mat, at, rot, grain, uv, sharp)
+        return self._finish(bm, mat, at, rot, grain, uv, sharp, flip=flip)
 
     def bar(self, stations, mat, at=(0, 0, 0), rot=(0, 0, 0), axis='y', ch=0.0, twist=0.0, grain=None, sharp=38):
         """A bar of rectangular section that changes along its length: blades, tangs, irons, tapered handles.
@@ -420,11 +451,14 @@ class Tool:
             rings.append(ring)
         return self.loft(rings, mat, at, rot, True, True, grain or axis, sharp)
 
-    def plate(self, outline, th, mat, at=(0, 0, 0), rot=(0, 0, 0), plane='yz', holes=(), bevel=0.0, seg=2, grain=None, sharp=38):
+    def plate(self, outline, th, mat, at=(0, 0, 0), rot=(0, 0, 0), plane='yz', holes=(), bevel=0.0, seg=2, grain=None, sharp=38, grid=0):
         """A flat shape cut from sheet or board: a saw blade, a saw handle with its hand hole, a plane's tote, a fence.
         outline: 2D points going round once (either way). plane 'yz': points are (z, y) and the thickness th runs along X, centred;
         'xy': points are (x, y), thickness along Z; 'xz': points are (x, z), thickness along Y. holes: more outlines to cut through.
-        bevel rounds every edge (also round the holes) by that many cm, with `seg` steps. Leave it 0 for thin steel."""
+        bevel rounds every edge (also round the holes) by that many cm, with `seg` steps. Leave it 0 for thin steel.
+        grid: give the two faces points every `grid` cm (a saw blade that is to carry patina and rust: see dense()); no bevel then."""
+        if grid:
+            return self.carve(outline, th, mat, at, rot, plane, holes, round=1e-3, grid=grid, rim=th, grain=grain, sharp=sharp)
         cu = bpy.data.curves.new('pl', 'CURVE'); cu.dimensions = '2D'; cu.fill_mode = 'BOTH'
         bv = min(bevel, th * 0.49)
         cu.extrude = th / 2 - bv; cu.bevel_depth = bv; cu.bevel_resolution = max(0, seg - 1) if bv else 0
@@ -598,6 +632,81 @@ class Tool:
         k = edge / L
         return self.loft([ring(0, w, th, False), ring(edge, w + (w2 - w) * k, th + (th2 - th) * k, True), ring(L, w2, th2, True)], mat, at, rot, True, True, 'y', sharp)
 
+    def mark(self, name, w, mat='mark_etch', at=(0, 0, 0), rot=(0, 0, 0), plane='xy', lift=0.006):
+        """A maker's mark from marks.py laid on a face: w cm wide (its height follows), centred on `at`, lying in `plane` and facing along the
+        third axis ('xy' faces +Z, 'yz' faces +X, 'xz' faces +Y; turn it with rot to face the other way), raised `lift` off the surface.
+        mat: 'mark_etch' on steel, 'mark_burn' on wood, 'mark_pale' for white filling."""
+        x, y, mw, mh = MARKS[name]; h = w * mh / mw; S = MARK_SIZE
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap')
+        vs = [bm.verts.new(p) for p in ((-w / 2, -h / 2, lift), (w / 2, -h / 2, lift), (w / 2, h / 2, lift), (-w / 2, h / 2, lift))]
+        f = bm.faces.new(vs)
+        for lp, (u, v) in zip(f.loops, ((x / S, 1 - (y + mh) / S), ((x + mw) / S, 1 - (y + mh) / S), ((x + mw) / S, 1 - y / S), (x / S, 1 - y / S))): lp[uvl].uv = (u, v)
+        M = {'xy': Matrix.Identity(4),
+             'yz': Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))),       # (u, v, n) → x = n, y = u, z = v
+             'xz': Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))}[plane]  # (u, v, n) → x = u, y = n, z = -v
+        bmesh.ops.transform(bm, matrix=M, verts=bm.verts[:])
+        return self._finish(bm, mat, at, rot, None, 'keep', 38, end=False)
+
+    def text(self, words, size, depth, mat, at=(0, 0, 0), rot=(0, 0, 0), plane='xz', grain=None):
+        """Raised lettering, as cast into iron or cut in relief: `words` in letters `size` cm tall standing `depth` cm proud, centred on `at`, lying in
+        `plane` ('xz': read from above with +X to the right; 'xy': read from the front; 'yz': read from +X). Keep it short: letters cost triangles."""
+        cu = bpy.data.curves.new('tx', 'FONT'); cu.body = words; cu.size = size; cu.extrude = depth / 2; cu.align_x = 'CENTER'; cu.align_y = 'CENTER'
+        cu.resolution_u = 2
+        ob = bpy.data.objects.new('tx', cu); bpy.context.scene.collection.objects.link(ob)
+        dg = bpy.context.evaluated_depsgraph_get(); dg.update()
+        me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        bpy.data.objects.remove(ob); bpy.data.curves.remove(cu)
+        bm = bmesh.new(); bm.from_mesh(me); bpy.data.meshes.remove(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+        bmesh.ops.translate(bm, vec=(0, 0, depth / 2), verts=bm.verts[:])
+        M = {'xy': Matrix.Identity(4),
+             'yz': Matrix(((0, 0, 1, 0), (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 0, 1))),
+             'xz': Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))}[plane]
+        bmesh.ops.transform(bm, matrix=M, verts=bm.verts[:])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        return self._finish(bm, mat, at, rot, grain, 'box', 38, end=False)
+
+    # ---- wear: what years of use do to a piece. Call these on the piece a helper returned
+    def dense(self, ob, size=0.7):
+        """Give a piece's big flat faces more points (no edge longer than about `size` cm), so that its wear, which is kept in the points (patina, rust,
+        grime: see build.py) and its dents have somewhere to live. Costs triangles: use it on the faces that are looked at."""
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        for _ in range(9):
+            long = [e for e in bm.edges if e.calc_length() > size * 1.45]
+            if not long: break
+            if len(bm.faces) > 24000: break
+            bmesh.ops.bisect_edges(bm, edges=long, cuts=1)      # only the long edges are halved; the faces beside them are then cut to triangles again
+            bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+        bm.to_mesh(ob.data); bm.free()
+        return ob
+
+    def dent(self, ob, count=6, r=0.5, depth=0.06, seed=1, where=None):
+        """Knocks and bruises: `count` hollows about r cm across and depth deep, pressed into the piece at points chosen by chance (the same every
+        time for the same seed). where: a test of a point (x, y, z in the tool's coordinates) for where they may fall. The piece wants to be dense()."""
+        import random
+        from mathutils import kdtree
+        rnd = random.Random(seed); me = ob.data
+        vs = [v for v in me.vertices if where is None or where(*v.co)]
+        if not vs: return ob
+        kd = kdtree.KDTree(len(me.vertices))
+        for i, v in enumerate(me.vertices): kd.insert(v.co, i)
+        kd.balance()
+        nor = [v.normal.copy() for v in me.vertices]
+        for _ in range(count):
+            c = rnd.choice(vs); rr = r * rnd.uniform(0.6, 1.3); dd = depth * rnd.uniform(0.5, 1.2); n0 = nor[c.index]; c0 = c.co.copy()
+            for (co, i, d) in kd.find_range(c0, rr):
+                if nor[i].dot(n0) > 0.3: me.vertices[i].co -= n0 * dd * (1 - (d / rr) ** 2) ** 2
+        return ob
+
+    def rough(self, ob, amp=0.03, scale=0.5, seed=0.0):
+        """The slight unevenness of a thing shaped and worn by hand: every point moved in or out by up to amp cm, in waves about `scale` cm long.
+        Edges stop being ruler-straight. The piece wants to be dense() first."""
+        from mathutils import noise
+        for v in ob.data.vertices:
+            v.co += v.normal * amp * noise.noise(v.co / scale + Vector((seed, seed * 1.7, -seed)))
+        return ob
+
     def tube(self, path, r, mat, at=(0, 0, 0), rot=(0, 0, 0), n=8, closed=False, grain=None, sharp=50):
         """A round rod or cord along a 3D path of points: a bent steel frame, a crank, a bow, a string. r: one radius, or one for each point.
         Use fillet(path, radius) first to round the bends, or spline(path) for a flowing curve."""
@@ -632,9 +741,11 @@ class Tool:
         mod = ob.modifiers.new('cut', 'BOOLEAN'); mod.operation = 'DIFFERENCE'; mod.solver = 'EXACT'; mod.object = cutter
         dg = bpy.context.evaluated_depsgraph_get(); dg.update()
         me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
-        old = ob.data; ob.modifiers.clear(); ob.data = me; bpy.data.meshes.remove(old)
-        while len(me.materials) > 1: me.materials.pop(index=len(me.materials) - 1)
-        me.polygons.foreach_set('material_index', [0] * len(me.polygons))
+        old = ob.data; n0 = len(old.materials); ob.modifiers.clear(); ob.data = me; bpy.data.meshes.remove(old)
+        names = [m.name if m else '' for m in me.materials]         # the piece keeps its own materials (its end grain, its worn edges);
+        for p in me.polygons:                                                                # what the cutter brought is given to the nearest of them
+            if p.material_index >= n0: p.material_index = names.index(names[p.material_index]) if names.index(names[p.material_index]) < n0 else 0
+        while len(me.materials) > n0: me.materials.pop(index=len(me.materials) - 1)
         me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.set_sharp_from_angle(angle=radians(38))
         self.drop(cutter)
         return ob
@@ -746,6 +857,7 @@ def _join_group(name, obs):
 
 def _join(t):
     body = _join_group(t.name, [o for (o, b) in t.pieces if not b])
+    body['wear'] = __import__('json').dumps(t.wear)
     bit = _join_group(t.name + '__bit', [o for (o, b) in t.pieces if b])
     if bit:
         bit.parent = body

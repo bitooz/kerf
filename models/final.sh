@@ -8,7 +8,8 @@ B=/opt/blender-5.1.2-linux-x64/blender
 quiet() { grep -v 'vast.ai\|Have fun\|AI agents' || true; }
 FILES=$(ls tools_*.py | sed 's/\.py$//' | paste -sd, -)
 R="--render out/final"; [ "$1" = norender ] && R=""
-scp -q lib.py build.py tools_*.py vast-kerf:job/ 2>&1 | quiet
+scp -q lib.py marks.py build.py tools_*.py vast-kerf:job/ 2>&1 | quiet
+rsync -aq -e ssh tex/ vast-kerf:job/tex/ 2>&1 | quiet
 ssh vast-kerf "cd ~/job && rm -rf out/final && $B -b --factory-startup --python-exit-code 1 --python build.py -- --files $FILES $R --glb out/tools.glb > out/final.log 2>&1; rc=\$?; \
   grep -E '^TOOL|^BUILT|^GLB|^AO|^RENDERED|Error|error:|Traceback|^  File|assert' out/final.log | tail -90; exit \$rc" 2>&1 | quiet
 ssh vast-kerf "grep -q '^GLB' ~/job/out/final.log" 2>/dev/null || { echo 'the build failed: nothing was packed'; exit 1; }

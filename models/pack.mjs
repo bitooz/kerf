@@ -3,13 +3,14 @@
 // as text inside a script, so that the page can load it from a folder as well as from the Worker. `node models/pack.mjs`, no dependencies.
 //
 // Layout, before gzip: uint32 length of the header · the header as JSON · the data.
-//   header.mats   [{ n: name, c: [r, g, b] linear, m: metallic, r: roughness, col, orm, nor: index into imgs or -1, ns: normal strength }]
+//   header.mats   [{ n: name, c: [r, g, b] linear, m: metallic, r: roughness, col, orm, nor: index into imgs or -1, ns: normal strength,
+//                    a: 1 if the colour picture's alpha cuts it out (a maker's mark), mm: 1 if the orm picture's blue says where it is metal (chipped paint) }]
 //   header.imgs   [[offset, length, mime]]
 //   header.tools  { id: [{ m: material, v: vertices, i: indices, o: offset, lo: least corner in cm, q: size of one step of position in cm,
 //                          ulo: least UV, uq: size of one step of UV, bit: 1 if part of the drill's bit }] }
 //   a part's data, from its offset, is rows of bytes, every row holding the change from one vertex (or index) to the next, which is what makes it pack small:
 //     x, y, z as steps from lo: for each, a row of low bytes then a row of high bytes · the normal's x, y, z as int8, a row each · u, v like the positions ·
-//     the shade baked into the vertex (0–255), one row · the indices, as zigzag differences: a row of low bytes, a row of high bytes
+//     the shade and wear baked into the vertex, its red, green and blue (0–255), a row each · the indices, as zigzag differences: a row of low bytes, a row of high bytes
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
@@ -35,7 +36,8 @@ const imgs = (g.images || []).map(im => { const bv = g.bufferViews[im.bufferView
 const tex = t => t ? g.textures[t.index].source : -1;
 const mats = g.materials.map(m => { const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1];
   return { n: m.name, c: c.slice(0, 3).map(v => +v.toFixed(4)), m: m.extras && m.extras.metal === 0 ? 0 : p.metallicFactor == null ? 1 : +p.metallicFactor.toFixed(3), r: p.roughnessFactor == null ? 1 : +p.roughnessFactor.toFixed(3),
-    col: tex(p.baseColorTexture), orm: tex(p.metallicRoughnessTexture), nor: tex(m.normalTexture), ns: m.normalTexture && m.normalTexture.scale != null ? m.normalTexture.scale : 1 }; });
+    col: tex(p.baseColorTexture), orm: tex(p.metallicRoughnessTexture), nor: tex(m.normalTexture), ns: m.normalTexture && m.normalTexture.scale != null ? m.normalTexture.scale : 1,
+    a: m.alphaMode === 'BLEND' ? 1 : 0, mm: m.extras && m.extras.metal === 2 ? 1 : 0 }; });
 
 const tools = {}, stats = [];
 const roots = new Set(g.scenes[g.scene || 0].nodes);
@@ -49,14 +51,14 @@ function parts(node, bit, out) {
     for (let k = 1; k < U.length; k += 2) U[k] = 1 - U[k];                             // glTF counts v downward; three.js, with its default flipY, upward
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], ulo = [1e9, 1e9], uhi = [-1e9, -1e9];
     for (let k = 0; k < v; k++) { for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], P[k * 3 + c]); hi[c] = Math.max(hi[c], P[k * 3 + c]); } for (let c = 0; c < 2; c++) { ulo[c] = Math.min(ulo[c], U[k * 2 + c]); uhi[c] = Math.max(uhi[c], U[k * 2 + c]); } }
-    const q = Math.max(0.004, Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 65000), uq = Math.max(1 / 2048, Math.max(uhi[0] - ulo[0], uhi[1] - ulo[1]) / 65000);
-    const b = Buffer.alloc(v * 14 + I.length * 2); let o = 0;
+    const q = Math.max(0.008, Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 65000), uq = Math.max(1 / 1024, Math.max(uhi[0] - ulo[0], uhi[1] - ulo[1]) / 65000);   // 0.08 mm, and a thousandth of a map's repeat
+    const b = Buffer.alloc(v * 16 + I.length * 2); let o = 0;
     const wide = (n, f) => { let was = 0; for (let k = 0; k < n; k++) { const x = f(k), d = (x - was) & 65535; was = x; b[o + k] = d & 255; b[o + n + k] = d >> 8; } o += 2 * n; };
     const byte = (n, f) => { let was = 0; for (let k = 0; k < n; k++) { const x = f(k); b[o + k] = (x - was) & 255; was = x; } o += n; };
     for (let c = 0; c < 3; c++) wide(v, k => Math.round((P[k * 3 + c] - lo[c]) / q));
     for (let c = 0; c < 3; c++) byte(v, k => Math.max(-127, Math.min(127, Math.round(N[k * 3 + c] * 127))) & 255);
     for (let c = 0; c < 2; c++) wide(v, k => Math.round((U[k * 2 + c] - ulo[c]) / uq));
-    byte(v, k => C ? Math.max(0, Math.min(255, Math.round(C[k * cw] * 255))) : 255);
+    for (let c = 0; c < 3; c++) byte(v, k => C ? Math.min(255, Math.round(Math.max(0, Math.min(1, C[k * cw + c])) * 31) * 8 + 7) : 255);      // 32 steps are plenty for shade, and pack far smaller than 256
     { let was = 0; const n = I.length; for (let k = 0; k < n; k++) { const d = I[k] - was, z = d < 0 ? -d * 2 - 1 : d * 2; was = I[k]; b[o + k] = z & 255; b[o + n + k] = z >> 8; } o += 2 * n; }
     const r3 = a => a.map(x => +x.toFixed(4));
     out.push({ m: pr.material, v, i: I.length, o: put(b), lo: r3(lo), q: +q.toFixed(6), ulo: r3(ulo), uq: +uq.toFixed(7), bit: bit ? 1 : 0 });

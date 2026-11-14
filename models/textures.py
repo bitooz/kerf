@@ -164,12 +164,25 @@ def wood(name, seed, base, late, rings, warp, pores, pore_len, fleck=0.0, streak
 
 
 def woods():
-    line, fine, g = wood('beech', 31, (214, 168, 110), (150, 100, 56), 9, 0.06, 0.55, 26, fleck=0.5, grime=0.08)
-    wood('oak', 41, (196, 152, 92), (112, 76, 40), 12, 0.05, 1.0, 34, grime=0.08)
-    wood('rose', 51, (94, 52, 36), (44, 24, 17), 14, 0.08, 0.5, 30, streak=0.45, grime=0.06)
-    # one roughness map for all woods: handled smooth where it is darkest, open grain a little rougher
-    r = 0.50 + (fine - 0.5) * 0.22 + line * 0.08 - g * 0.16
-    save('wood_r', orm(np.clip(r, 0.25, 0.9), 0.0), 80, 256)
+    # oiled and handled, not varnished: browns with the red taken down, so that the game's warm lamps do not turn them orange
+    line, fine, g = wood('beech', 31, (188, 152, 108), (128, 96, 64), 9, 0.06, 0.6, 26, fleck=0.5, grime=0.12)
+    wood('oak', 41, (178, 148, 104), (104, 80, 52), 12, 0.05, 1.0, 34, grime=0.10)
+    wood('rose', 51, (92, 56, 42), (42, 25, 19), 14, 0.08, 0.5, 30, streak=0.45, grime=0.06)
+    # one roughness map for all woods: a dull oil sheen, a little smoother where hands have polished it
+    r = 0.66 + (fine - 0.5) * 0.22 + line * 0.06 - g * 0.14
+    save('wood_r', orm(np.clip(r, 0.4, 0.95), 0.0), 80, 256)
+    # and one relief: the pores and the lines of the grain, which break up a highlight so that it does not look moulded
+    save('wood_n', normal_from(blur((fine - 0.5) * 0.6 - line * 0.5, 0.6), 2.2), 84, 256)
+    # end grain, for every species (tinted in the material): the rings seen end on, the rays crossing them, the pores as dots
+    n = N; yy, xx = np.mgrid[0:n, 0:n] / n
+    rad = np.hypot(xx - 0.5 + 1.9, yy - 0.5 + 0.9)
+    ring = (rad * 13 + (fnoise(n, 2.2, 71) - 0.5) * 0.8) % 1.0
+    ringline = np.clip((ring - 0.6) / 0.4, 0, 1) ** 2.2 * np.clip((1 - ring) / 0.06, 0, 1)
+    ang = np.arctan2(yy - 0.5 + 0.9, xx - 0.5 + 1.9)
+    rays = np.clip(contrast(np.abs(np.sin(ang * 260 + fnoise(n, 1.5, 72) * 6)), 3.0, 0.9), 0, 1) * 0.5
+    pores = np.clip(contrast(fnoise(n, 0.3, 73, lo=40), 6, 0.8), 0, 1)
+    v = np.clip(0.2 + ringline * 0.55 + rays * 0.25 + pores * 0.3 + (fnoise(n, 2, 74) - 0.5) * 0.2, 0, 1)
+    save('end_c', tint(1 - v, (112, 104, 94), (236, 230, 220)), 82, 256)
 
 
 def bamboo():
@@ -240,7 +253,7 @@ def bristle():
     h = np.clip(0.5 + (a - 0.5) * 0.9 + (b - 0.5) * 0.5, 0, 1)
     v = np.clip(0.62 + (h - 0.5) * 0.7 + (clump - 0.5) * 0.3, 0, 1)
     save('bristle_c', np.dstack([v, v, v]), 84, None)
-    save('bristle_n', normal_from(h, 3.0), 86, None)
+    save('bristle_n', normal_from(h, 3.0), 76, None)
 
 
 def rasp_file():
@@ -257,11 +270,75 @@ def rasp_file():
             u = dx * cols; v = dy * rows
             tooth = np.clip(1 - np.abs(v) * 2.4 - np.clip(-u, 0, 1) * 1.6 - np.clip(u, 0, 1) * 5.0, 0, 1)
             h = np.maximum(h, tooth)
-    save('rasp_n', normal_from(blur(h, 0.7), 9.0), 88, None)
+    save('rasp_n', normal_from(blur(h, 0.7), 9.0), 78, None)
     # file: two sets of diagonal cuts
     a = (x * 16 + y * 16); b = (x * 12 - y * 12)
     h = np.minimum((a - np.floor(a)), (b - np.floor(b)) * 0.8 + 0.2)
-    save('file_n', normal_from(blur(h, 0.6), 5.0), 88, None)
+    save('file_n', normal_from(blur(h, 0.6), 5.0), 76, None)
+
+
+def old_steel():
+    """Steel after decades in a shop: grey, never bright; clouds of brown patina, freckles of rust, pits, and the bright scratches of use."""
+    brush = fnoise(N, 0.7, 201, ax=40, ay=1.0)
+    cloud = contrast(fnoise(N, 2.3, 202), 2.4)
+    cloud2 = contrast(fnoise(N, 1.7, 203, lo=2), 2.6)
+    freck = np.clip(contrast(fnoise(N, 0.9, 204, lo=10), 7, 0.78), 0, 1) * np.clip(cloud2 * 1.6, 0, 1)
+    pit = np.clip(contrast(fnoise(N, 0.4, 205, lo=30), 8, 0.86), 0, 1)
+    sc = scratches(N, 60, 206, angle=0.25); sc2 = scratches(N, 24, 207, length=(40, 200), angle=1.2)
+    v = 0.52 + (brush - 0.5) * 0.14 - cloud * 0.10 + sc * 0.16 + sc2 * 0.10 - pit * 0.2
+    col = np.dstack([v, v * 1.0, v * 1.02])
+    pat = np.clip(cloud2 * 0.55, 0, 1)[..., None]                                 # brown-grey patina
+    col = col * (1 - pat) + (col * np.array([0.78, 0.66, 0.52])) * pat
+    fr = freck[..., None]                                                         # rust: orange-brown, matt
+    col = col * (1 - fr) + np.array([0.42, 0.22, 0.10]) * fr
+    save('old_c', col, 78)
+    r = 0.46 + (brush - 0.5) * 0.14 + cloud2 * 0.18 + freck * 0.32 + pit * 0.2 - sc * 0.12
+    save('old_r', orm(np.clip(r, 0.22, 0.95), 1.0), 80, 256)
+
+
+def japan():
+    """Black japanning on a casting, chipped where it has been knocked: the bare iron shows grey in the chips, rust-brown at their rims."""
+    n = 256
+    a = fnoise(n, 1.3, 211, lo=3); b = fnoise(n, 0.8, 212, lo=8)
+    chip = np.clip((a * 0.6 + b * 0.4 - 0.665) * 16, 0, 1)                        # a few irregular chips
+    rim = np.clip((a * 0.6 + b * 0.4 - 0.63) * 16, 0, 1) - chip
+    sc = scratches(n, 12, 213, length=(20, 110), angle=1.4)
+    chip = np.clip(chip + sc * 0.6, 0, 1)
+    black = np.array([0.035, 0.032, 0.03]); iron = np.array([0.36, 0.35, 0.34]); rust = np.array([0.26, 0.14, 0.07])
+    col = black * (1 - chip[..., None]) + iron * chip[..., None]
+    col = col * (1 - rim[..., None] * 0.8) + rust * rim[..., None] * 0.8
+    save('japan_c', col, 86, None)
+    rough = 0.3 + (fnoise(n, 2, 214) - 0.5) * 0.16 + chip * 0.3 + rim * 0.4
+    save('japan_r', np.dstack([np.ones((n, n)), np.clip(rough, 0.15, 0.95), chip]), 84, None)
+
+
+def marks():
+    """The makers' marks, white where the ink is: tex/marks.png, laid out by marks.py."""
+    from marks import MARKS, SIZE
+    k = 2; im = Image.new('L', (SIZE * k, SIZE * k), 0); g = ImageDraw.Draw(im)
+    SERIF = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'; SANS = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+
+    def box(name): x, y, w, h = MARKS[name]; return x * k, y * k, w * k, h * k
+
+    def centred(text, f, cx, cy, fill=255):
+        w = g.textlength(text, font=f); b = f.getbbox(text); g.text((cx - w / 2, cy - (b[1] + b[3]) / 2), text, font=f, fill=fill)
+    x, y, w, h = box('saw_etch')
+    g.ellipse([x + 6, y + 6, x + w - 6, y + h - 6], outline=255, width=5); g.ellipse([x + 20, y + 20, x + w - 20, y + h - 20], outline=255, width=2)
+    centred('KERF & SONS', font(SERIF, 64), x + w / 2, y + h * 0.33); centred('WARRANTED', font(SANS, 34), x + w / 2, y + h * 0.54); centred('CAST STEEL', font(SERIF, 44), x + w / 2, y + h * 0.72)
+    g.polygon([(x + w / 2 - 16, y + h * 0.16), (x + w / 2 + 16, y + h * 0.16), (x + w / 2 + 10, y + h * 0.085), (x + w / 2 - 10, y + h * 0.085)], fill=255)
+    x, y, w, h = box('stamp_kerf'); centred('KERF', font(SERIF, 86), x + w / 2, y + h * 0.33); centred('CAST STEEL', font(SANS, 40), x + w / 2, y + h * 0.78)
+    x, y, w, h = box('stamp_oz'); centred('16 oz', font(SANS, 70), x + w / 2, y + h * 0.33); centred('DROP FORGED', font(SANS, 30), x + w / 2, y + h * 0.78)
+    x, y, w, h = box('brand_kerf'); g.rounded_rectangle([x + 6, y + 6, x + w - 6, y + h - 6], radius=26, outline=255, width=7); centred('KERF', font(SERIF, 104), x + w / 2, y + h * 0.5)
+    x, y, w, h = box('kanji'); fk = font(CJK, 76, 0)
+    for i, ch in enumerate('手打本鋼'): centred(ch, fk, x + w / 2, y + h * (0.14 + i * 0.24))
+    x, y, w, h = box('letter'); centred('K', font(SERIF, 170), x + w / 2, y + h * 0.5)
+    x, y, w, h = box('letter_rev'); tmp = Image.new('L', (w, h), 0); gt = ImageDraw.Draw(tmp); f = font(SERIF, 170); tw = gt.textlength('K', font=f); b = f.getbbox('K')
+    gt.text((w / 2 - tw / 2, h / 2 - (b[1] + b[3]) / 2), 'K', font=f, fill=255); im.paste(tmp.transpose(Image.FLIP_LEFT_RIGHT), (x, y))
+    x, y, w, h = box('warranted'); centred('WARRANTED', font(SANS, 50), x + w / 2, y + h * 0.5)
+    x, y, w, h = box('no4'); centred('No 4', font(SERIF, 96), x + w / 2, y + h * 0.5)
+    a = im.resize((SIZE, SIZE), Image.LANCZOS)
+    out = Image.merge('RGBA', [Image.new('L', (SIZE, SIZE), 255)] * 3 + [a]).quantize(16, method=Image.FASTOCTREE, dither=Image.NONE)     # white at sixteen strengths: a tenth of the weight
+    p = os.path.join(OUT, 'marks.png'); out.save(p, optimize=True); print('marks', os.path.getsize(p) // 1024, 'KB')
 
 
 def gloss():
@@ -354,5 +431,5 @@ def decals():
     decal('d_glue', 256, 256, glue, (244, 241, 232), 16)
 
 
-steel(); dark(); brass(); woods(); bamboo(); rattan(); cord(); cork(); bristle(); rasp_file(); gloss(); decals()
+steel(); dark(); brass(); woods(); bamboo(); rattan(); cord(); cork(); bristle(); rasp_file(); gloss(); decals(); old_steel(); japan(); marks()
 print('total', sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT)) // 1024, 'KB')

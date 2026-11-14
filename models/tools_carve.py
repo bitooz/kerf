@@ -324,10 +324,43 @@ def mucuo(t):
 
 
 # ---------------------------------------------------------------------------------------------- the Eastern chisels
+# red oak gone dark with years of oil and hands (a nomi's handle)
+lib.MATS['wood_oak_oiled'] = dict(c=0x9c7866, m=0, r=1, col='oak_c', orm='wood_r', nor='wood_n', ns=1.0, tile=(20, 10), end=0x7a6250)
+lib.MATS['wood_oak_oiled_end'] = dict(c=0x7a6250, m=0, r=0.85, col='end_c', nor='wood_n', ns=0.8, tile=(11, 11))
+lib.MATS['steel_old_f'] = dict(lib.MATS['steel_old'], tile=(7, 7))                      # the same grey patina, at the scale of a chisel's face
+lib.MATS['mark_cut'] = dict(c=0x100e0c, m=0, r=0.95, col='marks', alpha=True)            # a mark cut with a chisel: the strokes are grooves, dark with shadow and dirt
+
+
+def skin(t, rings, mats, pick, caps=(None, None), grain='y', sharp=38, uv='box', axis='y'):
+    """Skin closed rings as loft() does, but give each face its own material: pick(band, side) is an index into mats (mats[0] is the piece's own).
+    caps: the material index of the first and the last ring's cap, or None to leave that end open."""
+    bm = bmesh.new()
+    R = [[bm.verts.new(p) for p in ring] for ring in rings]
+    m = len(R[0])
+    for b, (A, B) in enumerate(zip(R, R[1:])):
+        for i in range(m):
+            j = (i + 1) % m
+            try: bm.faces.new((A[i], A[j], B[j], B[i])).material_index = pick(b, i)
+            except ValueError: pass
+    if caps[0] is not None: bm.faces.new(R[0]).material_index = caps[0]
+    if caps[1] is not None: bm.faces.new(list(reversed(R[-1]))).material_index = caps[1]
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return t._finish(bm, mats[0], (0, 0, 0), (0, 0, 0), grain, uv, sharp, axis, more=tuple(mats[1:]))
+
+
+def nz(*p):
+    from mathutils import noise
+    return noise.noise(Vector(p))
+
+
 @tool('nomi')
 def nomi(t):
-    """鑿: Japanese bench chisel (oire-nomi), 24 mm, 21.5 cm. The edge at the origin, the bevel and the bevelled top toward the viewer, the flat back behind.
-    The blade is laminated: on the bevel the hard steel of the back shows as a mirror band, the soft iron cloudy above; the rest is black from the forge."""
+    """鑿: Japanese bench chisel (oire-nomi), 24 mm, 21.5 cm, years in use. The edge at the origin, the bevel and the bevelled top toward the viewer,
+    the flat back behind. The blade is laminated: on the bevel the hard steel of the back shows as a mirror band, the soft iron cloudy above; the
+    blade's faces have gone grey with handling and its arrises are rubbed bright; only the shoulders and the neck keep the black of the forge.
+    The smith's mark is chiselled into the face. The red-oak handle is dark with oil, dented, its end grain mushroomed over the hoop."""
+    t.wear = dict(rust=0.5, grime=0.7)
     with t.tilt(-0.55):
         BK, BEV, TOP = -0.28, 1.15, 4.2                    # the back · bevel length · where the shoulders begin
         LD, SB = 0.13, 0.42                                # height of the side lands · how far the side bevels come in
@@ -342,14 +375,31 @@ def nomi(t):
             return [(-w, BK), (w, BK), (w, min(zt, BK + LD)), (w - sb * k - 0.003, zt), (-w + sb * k + 0.003, zt), (-w, min(zt, BK + LD))]
         yl, ys = BEV * (LD - 0.012) / (th(BEV) - 0.012), BEV * 0.3
         t.loft([lift(sec(y), y) for y in (0, yl, ys)], 'chrome', grain='x', sharp=30)                                 # hard steel at the edge
-        t.loft([lift(sec(y), y) for y in (ys, BEV)], 'iron', grain='x', sharp=30)                                     # soft iron of the bevel
+        t.loft([lift(sec(y), y) for y in (ys, BEV)], 'iron', grain='x', sharp=30)                                     # soft iron of the bevel, cloudy from the stones
         ZC = BK + 0.37
+
+        # the blade's faces: grey, with the arrises between the side bevels and the lands and the top rubbed bright in ragged bands
+        SEG = (1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1)
+
+        def sec2(y):
+            A, B, C, D, E, F = sec(y)
+            L = lambda p, q, f: (p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f)
+            bw = lambda k: 0.035 + 0.06 * max(0.0, nz(k * 3.1, y * 1.3, 0.5)) + 0.02 * max(0.0, nz(k * 5.3, y * 4.1, 2.0))
+            sl = hypot(D[0] - C[0], D[1] - C[1])
+            pts = [A, B, C, L(C, D, min(0.4, bw(0) / sl)), L(C, D, 1 - min(0.4, bw(1) / sl)), D, (D[0] - bw(2), D[1]), (0.3, D[1]), (0.0, D[1]), (-0.3, D[1]),
+                   (E[0] + bw(3), E[1]), E, L(E, F, min(0.4, bw(4) / sl)), L(E, F, 1 - min(0.4, bw(5) / sl)), F]
+            return lift(pts, y)
+        blade = skin(t, [sec2(y) for y in (BEV, 1.45, 1.75, 2.05, 2.35, 2.65, 2.95, 3.25, 3.55, 3.85, TOP)], ('steel_old_f', 'steel'), lambda b, i: SEG[i],
+                     grain='y', sharp=30)
 
         def sh(y, w, h, k, r=0.37):
             p = dense(sec(TOP, w, h), 4)
             return lift(blend(p, radial(p, 0, ZC, r), k), y)
-        t.loft([lift(dense(sec(y), 4), y) for y in (BEV, 2.6, TOP)] + [sh(4.5, 1.09, 0.71, 0.02), sh(4.85, 0.95, 0.72, 0.08), sh(5.2, 0.74, 0.72, 0.26),
-               sh(5.55, 0.55, 0.73, 0.58), sh(5.9, 0.42, 0.74, 0.88), sh(6.25, 0.37, 0.74, 1)], 'steel_dark', grain='y', sharp=30)   # kuro-uchi blade, its shoulders drawn into the neck
+        t.loft([lift(dense(sec(TOP), 4), TOP), sh(4.5, 1.09, 0.71, 0.02), sh(4.85, 0.95, 0.72, 0.08), sh(5.2, 0.74, 0.72, 0.26),
+                sh(5.55, 0.55, 0.73, 0.58), sh(5.9, 0.42, 0.74, 0.88), sh(6.25, 0.37, 0.74, 1)], 'steel_dark', grain='y', sharp=30)   # the shoulders, black from the forge
+        # the smith's mark, chiselled into the face below the shoulders
+        for (dx, dy) in ((0.0, 0.0), (0.006, 0.003), (-0.006, -0.003)):                 # cut with a chisel, so the strokes are broad: the mark laid a few times, a hair apart
+            t.mark('kanji', 0.56, 'mark_cut', at=(dx, 2.75 + dy, BK + th(2.75) + 0.003), rot=(atan2(0.14, TOP - BEV), 0, 0), plane='xy', lift=0.004)
         # the back (ura): ground flat and polished round a shallow hollow, the urasuki
         w2 = hw(TOP) - 0.012
         t.plate([(-1.19, 0.0), (1.19, 0.0), (w2, TOP), (-w2, TOP)], 0.004, 'steel', plane='xy', at=(0, 0, BK - 0.003), grain='y')
@@ -357,22 +407,39 @@ def nomi(t):
                         (-0.9, 0.8), (-0.72, 0.36)], 3, closed=True), 0.004, 'steel_dark', plane='xy', at=(0, 0, BK - 0.008), grain='y')
         with t.at((0, 0, ZC)):
             t.lathe([(0.37, 6.15), (0.35, 6.9), (0.36, 7.7), (0.41, 8.5), (0.5, 9.1), (0.58, 9.42)], 'steel_dark', n=20, smooth=3)        # the round neck
-            t.lathe([(0.55, 9.32), (0.62, 9.36), (0.64, 9.44), (1.04, 11.92), (1.06, 12.02), (1.03, 12.06)], 'steel_dark', n=24, sharp=40)   # kuchigane
-            t.lathe([(1.02, 11.98), (1.06, 12.15), (1.09, 13.5), (1.13, 16.0), (1.16, 18.6), (1.16, 19.7), (1.12, 19.85)], 'wood_oak', n=24, smooth=3)
-            t.lathe([(1.12, 19.78), (1.22, 19.8), (1.28, 19.9), (1.3, 20.25), (1.28, 20.62), (1.22, 20.72), (1.14, 20.74)], 'steel', n=24, smooth=2, sharp=50)   # katsura
-            top = t.lathe([(1.1, 20.5), (1.18, 20.66), (1.27, 20.76), (1.34, 20.84), (1.35, 20.91), (1.28, 20.99), (1.05, 21.06), (0.7, 21.1), (0.35, 21.13), (0, 21.14)],
-                          'wood_oak', n=32, smooth=3, sharp=80)
+            # kuchigane: a cone of dull steel, its two rims rubbed bright
+            t.lathe([(0.55, 9.32), (0.62, 9.36), (0.645, 9.46)], 'steel', n=24, sharp=40)
+            t.lathe([(0.645, 9.46), (1.03, 11.86)], 'steel_old_f', n=24, sharp=40)
+            t.lathe([(1.03, 11.86), (1.06, 11.95), (1.06, 12.02), (1.03, 12.06)], 'steel', n=24, sharp=40)
+            h = t.lathe([(1.02, 11.98), (1.06, 12.15), (1.09, 13.5), (1.13, 16.0), (1.16, 18.6), (1.16, 19.7), (1.12, 19.85)], 'wood_oak_oiled', n=24, smooth=3)
+            t.dense(h, 0.6)
+            t.dent(h, 16, 0.4, 0.06, seed=4)                                                                                             # knocks in the bench drawer
+            t.rough(h, 0.012, 0.9, seed=3.0)
+            # katsura: the hoop, dull steel, its rims bright
+            t.lathe([(1.12, 19.78), (1.22, 19.8), (1.28, 19.9), (1.3, 20.0)], 'steel', n=24, sharp=50)
+            t.lathe([(1.3, 20.0), (1.3, 20.5)], 'steel_old_f', n=24, sharp=50)
+            t.lathe([(1.3, 20.5), (1.28, 20.62), (1.22, 20.72), (1.14, 20.74)], 'steel', n=24, sharp=50)
+            # the end grain, mushroomed over the hoop by the gennō and battered
+            top = t.lathe([(1.1, 20.5), (1.18, 20.66), (1.27, 20.76), (1.34, 20.84), (1.36, 20.91), (1.29, 20.99), (1.05, 21.06), (0.7, 21.1), (0.35, 21.13), (0, 21.14)],
+                          'wood_oak_oiled', n=32, smooth=3, sharp=80)
+            t.dense(top, 0.2)
             bt = lambda p: (0.06 * wob(p.x * 6, p.z * 6, 0, 2) + 0.03 * wob(p.x * 13, p.z * 11, 1, 7)) * min(1.0, hypot(p.x, p.z) / 0.7)
-            jitter(t, top, lambda p: (p.x * (1 + (0.035 * wob(p.x * 5, p.z * 5, 0, 1) if p.y > 20.7 else 0)), p.y + (bt(p) * min(1.0, (p.y - 20.8) / 0.15) if p.y > 20.8 else 0),
-                                      p.z * (1 + (0.035 * wob(p.z * 5, p.x * 5, 0, 3) if p.y > 20.7 else 0))))   # mushroomed over the hoop, battered
+            jitter(t, top, lambda p: (p.x * (1 + (0.04 * wob(p.x * 5, p.z * 5, 0, 1) if p.y > 20.7 else 0)), p.y + (bt(p) * min(1.0, (p.y - 20.8) / 0.15) if p.y > 20.8 else 0),
+                                      p.z * (1 + (0.04 * wob(p.z * 5, p.x * 5, 0, 3) if p.y > 20.7 else 0))))
+            t.dent(top, 14, 0.2, 0.05, seed=6)
+
+
+lib.MATS['iron_forged'] = dict(c=0x989a9e, m=1, r=1, col='old_c', orm='old_r', nor='cork_n', tile=(6, 6), ns=0.7)   # forged iron, grey-black and pitted
 
 
 @tool('zao')
 def zao(t):
-    """凿: Chinese mortise chisel, 12 mm, 26 cm: a blade nearly square in section with one bevel, drawn out into a conical socket; the handle driven in.
-    The edge at the origin, the bevel toward the viewer."""
+    """凿: Chinese mortise chisel, 12 mm, 26 cm, long in use: a blade nearly square in section with one bevel, ground bright, the rest dark from the
+    forge with its arrises rubbed bright and the back flattened behind the edge; drawn down into a neck and out into a conical socket whose seam
+    shows; the rosewood handle driven in, dented and grimy, its end grain battered over by the mallet. The edge at the origin, the bevel toward the viewer."""
+    t.wear = dict(rust=0.6, grime=0.8)
     with t.tilt(-0.55):
-        BK, BEV, C, L = -0.62, 2.2, 0.08, 11.0
+        BK, BEV, C, L = -0.62, 2.2, 0.08, 10.8
         hw = lambda y: 0.6 - 0.025 * y / L
         th = lambda y: 1.2 + 0.14 * max(0.0, y - BEV) / (L - BEV)
 
@@ -383,24 +450,43 @@ def zao(t):
             c = min(C, (zt - BK) * 0.3)
             return [(-w + c, BK), (w - c, BK), (w, BK + c), (w, zt - c), (w - c, zt), (-w + c, zt), (-w, zt - c), (-w, BK + c)]
         t.loft([lift(sec(y), y) for y in (0, BEV)], 'steel', grain='x', sharp=30)                                         # the single ground bevel
-        hammered = lambda p: (p.x + 0.01 * wob(0, p.y * 2, p.z * 3, 1) * (p.y > 2.4), p.y, p.z + 0.01 * wob(p.x * 3, p.y * 2, 0, 2) * (p.y > 2.4))
-        body = t.loft([lift(dense(sec(y), 3), y) for y in (BEV, 4.5, 7.0, 9.5, L)], 'iron_pitted', grain='y', sharp=30)   # the blade, grey and pitted
+        FLAT = lambda y: y < 3.6 + 0.5 * nz(y * 0.1, 7.0, 1.0)                                                              # the back, flattened on the stone behind the edge
+
+        def sec2(y):                                                                       # the section with a ragged bright band along each arris
+            w, zt, c = hw(y), BK + th(y), C
+            b = [0.025 + 0.05 * max(0.0, nz(k * 2.9, y * 1.1, 3.0)) + 0.025 * max(0.0, nz(k * 4.7, y * 3.3, 6.0)) for k in range(8)]
+            return lift([(-w + c, BK), (-w + c + b[0], BK), (w - c - b[1], BK), (w - c, BK), (w, BK + c), (w, BK + c + b[2]), (w, zt - c - b[3]), (w, zt - c),
+                         (w - c, zt), (w - c - b[4], zt), (-w + c + b[5], zt), (-w + c, zt), (-w, zt - c), (-w, zt - c - b[6]), (-w, BK + c + b[7]), (-w, BK + c)], y)
+        YS = [BEV + (L - BEV) * i / 24 for i in range(25)]
+        DARK = (5, 9, 13)
+
+        def pick(b, i):
+            y = (YS[b] + YS[b + 1]) / 2
+            if i == 1: return 1 if FLAT(y) else 0
+            return 0 if i in DARK else 1
+        body = skin(t, [sec2(y) for y in YS], ('iron_forged', 'steel'), pick, grain='y', sharp=30)                         # the blade, dark and pitted, its arrises bright
+        hammered = lambda p: (p.x + 0.012 * wob(0, p.y * 2, p.z * 3, 1) * (p.y > 2.4), p.y, p.z + 0.012 * wob(p.x * 3, p.y * 2, 0, 2) * (p.y > 2.4))
         jitter(t, body, hammered)
         ZC = BK + 0.67
 
         def nk(y, k, r=0.6):
             p = dense(sec(L), 3)
             return lift(blend(p, radial(p, 0, ZC, r), k), y)
-        neck = t.loft([nk(L, 0), nk(11.35, 0.3, 0.62), nk(11.7, 0.7, 0.6), nk(12.05, 1, 0.6)], 'steel_dark', grain='y', sharp=30)   # drawn down round, black from the fire
+        neck = t.loft([nk(L, 0), nk(11.15, 0.2, 0.6), nk(11.5, 0.5, 0.58), nk(11.85, 0.8, 0.56), nk(12.2, 1, 0.55), nk(12.45, 1, 0.56)], 'steel_dark', grain='y', sharp=30)   # drawn down round, black from the fire
         jitter(t, neck, hammered)
         with t.at((0, 0, ZC)):
-            t.lathe([(0.6, 11.95), (0.6, 12.2), (0.64, 12.45)], 'steel_dark', n=24)
-            # the socket: a sheet forged round into a cone, its seam left open down one side
-            t.lathe([(0.64, 12.4), (0.82, 13.3), (1.16, 15.6), (1.28, 16.5), (1.32, 16.62), (1.26, 16.66), (1.2, 16.6), (1.08, 15.6), (0.74, 13.3), (0.58, 12.4), (0.64, 12.4)],
-                    'steel_dark', n=28, arc=340, rot=(0, -radians(45), 0), sharp=40)
-            hd = t.lathe([(0.6, 12.5), (0.76, 13.4), (1.12, 15.7), (1.22, 16.6), (1.25, 16.9), (1.3, 17.8), (1.38, 19.6), (1.42, 21.2), (1.4, 22.8), (1.34, 24.6),
-                          (1.33, 25.3), (1.38, 25.6), (1.44, 25.8), (1.46, 25.92), (1.4, 26.04), (1.2, 26.14), (0.8, 26.2), (0.4, 26.23), (0, 26.24)],
-                          'wood_rose', n=32, smooth=3, sharp=80)                                                          # plain handle, driven in
-            bt = lambda p: (0.06 * wob(p.x * 6, p.z * 6, 0, 5) + 0.03 * wob(p.x * 13, p.z * 11, 1, 8)) * min(1.0, hypot(p.x, p.z) / 0.7)
-            jitter(t, hd, lambda p: (p.x * (1 + (0.035 * wob(p.x * 5, p.z * 5, 0, 4) if p.y > 25.5 else 0)), p.y + (bt(p) * min(1.0, (p.y - 25.9) / 0.15) if p.y > 25.9 else 0),
-                                     p.z * (1 + (0.035 * wob(p.z * 5, p.x * 5, 0, 6) if p.y > 25.5 else 0))))                    # its end mushroomed and battered
+            t.lathe([(0.56, 12.4), (0.58, 12.55), (0.64, 12.75)], 'steel_dark', n=24)
+            # the socket: a sheet forged round into a cone, its seam still showing as a narrow gap down the side toward the viewer, its lip rubbed bright
+            seam = (0, -radians(64), 0)
+            t.lathe([(0.64, 12.7), (0.82, 13.5), (1.16, 15.6), (1.28, 16.5), (1.32, 16.62), (1.26, 16.66), (1.2, 16.6), (1.08, 15.6), (0.74, 13.5), (0.58, 12.7), (0.64, 12.7)],
+                    'steel_dark', n=28, arc=352, rot=seam, sharp=40)
+            hd = t.lathe([(0.6, 12.8), (0.76, 13.6), (1.12, 15.7), (1.22, 16.6), (1.25, 16.9), (1.3, 17.8), (1.38, 19.6), (1.42, 21.2), (1.4, 22.8), (1.34, 24.6),
+                          (1.33, 25.3), (1.38, 25.6), (1.45, 25.8), (1.47, 25.92), (1.41, 26.04), (1.2, 26.14), (0.8, 26.2), (0.4, 26.23), (0, 26.24)],
+                          'wood_rose', n=24, smooth=2, sharp=80)                                                          # plain handle, driven in
+            t.dense(hd, 0.45)
+            bt = lambda p: (0.07 * wob(p.x * 6, p.z * 6, 0, 5) + 0.035 * wob(p.x * 13, p.z * 11, 1, 8)) * min(1.0, hypot(p.x, p.z) / 0.7)
+            jitter(t, hd, lambda p: (p.x * (1 + (0.04 * wob(p.x * 5, p.z * 5, 0, 4) if p.y > 25.5 else 0)), p.y + (bt(p) * min(1.0, (p.y - 25.9) / 0.15) if p.y > 25.9 else 0),
+                                     p.z * (1 + (0.04 * wob(p.z * 5, p.x * 5, 0, 6) if p.y > 25.5 else 0))))                    # its end mushroomed and battered
+            t.dent(hd, 10, 0.35, 0.05, seed=3)
+            t.dent(hd, 10, 0.2, 0.05, seed=11, where=lambda x, y, z: x * sin(0.55) + y * cos(0.55) > 25.5)                    # the mallet's blows round the top
+            t.rough(hd, 0.012, 0.8, seed=2.0)

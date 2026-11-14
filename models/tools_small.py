@@ -345,37 +345,103 @@ def glue(t):
 
 
 # ---------------------------------------------------------------------------------------------- letter punch
+def _skin(t, rings, mats, pick, caps=(None, None), grain='y', sharp=38, uv='box', axis='y'):
+    """Skin closed rings as loft() does, but give each face its own material: pick(band, side) is an index into mats (mats[0] is the piece's own).
+    caps: the material index of the first and the last ring's cap, or None to leave that end open."""
+    bm = bmesh.new()
+    R = [[bm.verts.new(p) for p in ring] for ring in rings]
+    m = len(R[0])
+    for b, (A, B) in enumerate(zip(R, R[1:])):
+        for i in range(m):
+            j = (i + 1) % m
+            try: bm.faces.new((A[i], A[j], B[j], B[i])).material_index = pick(b, i)
+            except ValueError: pass
+    if caps[0] is not None: bm.faces.new(R[0]).material_index = caps[0]
+    if caps[1] is not None: bm.faces.new(list(reversed(R[-1]))).material_index = caps[1]
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return t._finish(bm, mats[0], (0, 0, 0), (0, 0, 0), grain, uv, sharp, axis, more=tuple(mats[1:]))
+
+
+def _repaint(t, ob, fn):
+    """Choose each face's material again after dense(): fn(x, y, z, index) -> index, with (x, y, z) the face's middle in the frame we are in
+    (the upright tool). For wear that follows the shape: oxide rubbed off along the arrises in a ragged band, not a ruled line."""
+    Mi = t._stack[-1].inverted()
+    for p in ob.data.polygons:
+        c = Mi @ p.center
+        p.material_index = fn(c.x, c.y, c.z, p.material_index)
+    return ob
+
+
 @tool('letters')
 def letters(t):
-    """Steel letter punch (a K, 4 mm): a square black bar with chamfered corners, ground on four sides to the raised letter, the struck end mushroomed bright."""
-    with t.tilt(-0.55):
-        h, c, y0, y1 = 0.45, 0.09, 0.06, 6.9
-        sq = lambda y, hh, cc: [(hh, y, hh - cc), (hh - cc, y, hh), (-hh + cc, y, hh), (-hh, y, hh - cc), (-hh, y, -hh + cc), (-hh + cc, y, -hh),
-                                (hh - cc, y, -hh), (hh, y, -hh + cc)]
-        bar = solid([sq(y0, h, c), sq(y1, h, c)], tags=(1, 0))
-        k, f = 0.15, 0.25                                       # the taper: 0.15 in per cm on each face, down to a 5 mm face
-        P = []
-        for (sx, sz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            P.append(((sx * f, y0, sz * f), (sx, -k, sz), 0))
-        for (sx, sz) in ((1, 1), (-1, 1), (-1, -1), (1, -1)):  # the chamfers carry on down the taper
-            P.append(((sx * (f - 0.06), y0, sz * (f - 0.06)), (sx, -2 * k, sz), 0))
-        clip(bar, P)
-        body = bar.copy(); lay = body.faces.layers.int['cut']
-        for fc in body.faces: fc[lay] = 0
-        bmesh.ops.translate(bar, vec=(0, -0.002, 0), verts=bar.verts[:])
-        emit(t, bar, {1: 'steel'}, grain='y', sharp=30)                          # the ground face round the letter, bright
-        dark = emit(t, body, {0: 'steel_dark'}, grain='y', sharp=30)[0]
-        # the maker's stamp on the side: the letter again, struck into the face that looks at you
-        # (it reads along the bar, as the punch lies in its box: up the letter is -X, along it +Y)
-        for (x, yy, sx, sy, ang) in ((0.0, 4.39, 0.3, 0.036, 0), (-0.075, 4.5, 0.036, 0.27, atan2(0.15, 0.22)), (0.075, 4.5, 0.036, 0.27, atan2(-0.15, 0.22))):
-            t.cut(dark, t.box((sx, sy, 0.05), 'steel_dark', at=(x, yy, 0.45), rot=(0, 0, ang), bevel=0))
-        # the letter in relief (as it will read in the wood when the punch stands on it, seen from above: stem at -X, top of the letter at -Z)
-        sw, lh, y = 0.065, 0.4, 0.04
-        t.box((sw, 0.08, lh), 'steel', at=(-0.12, y, 0), bevel=0)
-        for (z1, ang) in ((-lh / 2, atan2(0.25, -0.2)), (lh / 2, atan2(0.25, 0.2))):
-            t.box((sw, 0.08, hypot(0.25, 0.2) + 0.02), 'steel', at=(0.005, y, z1 / 2), rot=(0, ang, 0), bevel=0)
-        # the struck end: spread by the hammer into a rounded lip, the face domed a little and bright
-        # (the hammer has battered the face a little off square: each ring tips a hair toward +X)
-        M = [(6.885, 0.449, 0.09), (6.93, 0.46, 0.1), (6.965, 0.485, 0.13), (6.99, 0.498, 0.16), (7.01, 0.49, 0.18), (7.025, 0.462, 0.18), (7.035, 0.41, 0.17),
-             (7.042, 0.3, 0.15), (7.046, 0.15, 0.1)]
-        t.loft([[(x, yy + 0.012 * x * (yy - 6.885) / 0.16, z) for (x, _, z) in rr(yy, hh, hh, rr_, k=3)] for (yy, hh, rr_) in M], 'steel', grain='y', sharp=50)
+    """Steel letter punch (a K), long in use: a 10 mm square shank 7.6 cm long, black oxide worn bright on every arris, a grooved grip band, the letter
+    struck into its side, the four-sided taper ground down to the small face that carries the letter reversed, the struck end spread by years of hammering."""
+    from mathutils import noise
+    t.wear = dict(rust=0.55, grime=0.55)
+    TZ = -0.55
+    up = lambda x, y, z: x * sin(-TZ) + y * cos(-TZ)                                # how far up the punch a point of the tool lies
+    nz = lambda x, y, z, f, s=0.0: noise.noise(Vector((x / f + s, y / f, z / f - s)))
+    with t.tilt(TZ):
+        H, C = 0.5, 0.06                                                             # half the shank, the arris
+        SH, BAND0, BAND1, TOP = 1.35, 4.1, 5.9, 7.15                                 # where the taper meets the shank, the grip band, the start of the struck end
+        wob = lambda y, s: 0.004 * sin(y * 2.3 + s) + 0.003 * sin(y * 6.1 + 2 * s)  # forged and ground by hand: no face is ruler-flat
+
+        def band(y, q, e, grip):                                                     # how far in from arris e of side q the oxide is rubbed off
+            n = 0.6 * nz(q * 2.7 + e * 1.3, y, 0.0, 0.45) + 0.4 * nz(q * 2.7 + e * 1.3, y, 5.0, 0.16)
+            return max(0.004, 0.022 + 0.05 * n + 0.035 * grip)
+
+        def sq(y, h, c, d=0.0, grip=0.0, worn=True):                                 # the square: each side its arris, a bright strip, the black face, a bright strip
+            h1 = h - d; out = []
+            for q in range(4):                                                       # the +Z side, then turned a quarter at a time: -X, -Z, +X
+                wa = band(y, q, 0, grip) if worn else 0.004; wb = band(y, q, 1, grip) if worn else 0.004
+                side = [(h1, h1 - c), (h1 - c, h1), (h1 - c - wa, h1), (0.0, h1), (-h1 + c + wb, h1)]
+                ca, sa = cos(q * pi / 2), sin(q * pi / 2)
+                out += [(x * ca - z * sa, x * sa + z * ca) for (x, z) in side]
+            return [(x + wob(y, k), y, z + wob(y, k + 3)) for k, (x, z) in enumerate(out)]
+        gr = lambda y: max(0.0, min(1.0, (y - BAND0 + 0.8) / 0.6, (BAND1 + 0.6 - y) / 0.6))   # the hand holds it here
+        rings, kind = [], []                                                         # kind of the band below each ring: 0 shank, 1 taper, 2 groove
+        for k in range(6):                                                           # the taper, from the face up: ground, a hair concave
+            f = k / 5
+            h = 0.26 + (H - 0.26) * (f + 0.12 * f * (1 - f))
+            rings.append(sq(SH * f, h, 0.02 + (C - 0.02) * f, worn=False)); kind.append(1)
+        for yy in [SH + (BAND0 - SH) * i / 14 for i in range(1, 15)]:
+            rings.append(sq(yy, H, C, grip=gr(yy))); kind.append(0)
+        P, n = 0.15, int((BAND1 - BAND0) / 0.15)                                     # the grip band: V grooves rolled across all four faces
+        for i in range(n):
+            y0 = BAND0 + i * P
+            rings.append(sq(y0 + P * 0.5, H, C, 0.03, worn=False)); kind.append(2)
+            rings.append(sq(y0 + P, H, C, worn=False)); kind.append(2)
+        for yy in [BAND1 + (TOP - BAND1) * i / 6 for i in range(1, 7)]:
+            rings.append(sq(yy, H, C, grip=gr(yy))); kind.append(0)
+        mats = ('steel_dark', 'steel', 'steel_old')                                  # black oxide · bright steel · the ground taper, gone grey
+
+        def pick(b, i):
+            k = kind[b + 1]; s_ = i % 5
+            if k == 1: return 1 if s_ == 0 else 2                                    # the taper: ground grey, its arrises bright
+            if k == 2: return 1 if s_ in (0, 1, 4) else 0                            # the grooves: black in the bottoms, the crests' ends bright
+            return 1 if s_ in (0, 1, 4) else 0
+        body = _skin(t, rings, mats, pick, caps=(1, None), sharp=30)
+        t.rough(body, 0.004, 0.6, seed=1.3)
+        t.dent(body, 10, 0.14, 0.025, seed=3, where=lambda x, y, z: 1.6 < up(x, y, z) < 7.0)     # knocks from the other punches in the box
+        t.mark('letter', 0.6, 'mark_etch', at=(0, 2.75, H + 0.008), plane='xy', lift=0.004)          # the letter struck into the side, upright
+        t.mark('letter', 0.6, 'mark_etch', at=(H + 0.008, 2.75, 0), rot=(0, pi / 2, 0), plane='xy', lift=0.004)   # and on the next face
+        # the face: the letter stands on it reversed, as it will read in the wood
+        t.mark('letter_rev', 0.44, 'mark_etch', at=(0, 0, 0), rot=(pi / 2, 0, 0), plane='xy', lift=0.006)
+        # the struck end: the steel spread by the hammer into a ragged lip that hangs over the shank; the face nearly flat, dinged and bright
+        lob = lambda a: 0.06 * sin(2 * a + 0.4) + 0.05 * sin(5 * a + 2.1) + 0.035 * sin(9 * a + 1.0) + 0.02 * sin(14 * a + 3.0)
+        M = [(TOP - 0.06, 0.5, 0.06, 0), (TOP + 0.02, 0.5, 0.06, 0.1), (TOP + 0.09, 0.515, 0.08, 0.5), (TOP + 0.13, 0.555, 0.1, 1.0), (TOP + 0.17, 0.575, 0.12, 1.0),
+             (TOP + 0.21, 0.565, 0.13, 1.0), (TOP + 0.25, 0.52, 0.13, 0.9), (TOP + 0.27, 0.45, 0.12, 0.7), (TOP + 0.285, 0.3, 0.1, 0.4), (TOP + 0.29, 0.12, 0.05, 0.1)]
+
+        def hring(y, h, r_, k):
+            out = []
+            for (x, _, z) in rr(y, h, h, r_, k=4):
+                a = atan2(z, x); f = 1 + lob(a) * k
+                out.append((x * f, y + 0.02 * x + 0.012 * k * sin(3 * a + 1.0), z * f))
+            return out
+        hm = ('steel', 'steel_old')
+        head = _skin(t, [hring(*m) for m in M], hm, lambda b, i: 0 if b >= 5 else 1, caps=(None, 0), grain='x', sharp=60)
+        t.dense(head, 0.08)
+        t.dent(head, 14, 0.09, 0.03, seed=8, where=lambda x, y, z: up(x, y, z) > TOP + 0.24)       # dings in the face
+        t.dent(head, 8, 0.07, 0.025, seed=9, where=lambda x, y, z: TOP + 0.08 < up(x, y, z) < TOP + 0.24)   # and round the lip
+        t.rough(head, 0.01, 0.12, seed=2)

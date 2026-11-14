@@ -120,6 +120,7 @@ def bake_ao():
     for n, (ob, _) in built.items():
         fam = [ob] + list(ob.children)
         for o in every: o.hide_render = o not in fam
+        recipe = dict(rust=0.2, grime=0.3, seed=sum(map(ord, n)) % 97); recipe.update(json.loads(ob.get('wear', '{}')))
         for o in fam:
             me = o.data
             ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = me.color_attributes.find('Col')
@@ -131,7 +132,43 @@ def bake_ao():
             k = float(opt.get('aostrength', 0.85))
             for d in ca.data:
                 v = min(1.0, max(0.0, d.color[0])); v = 1 - k * (1 - v ** 1.2); d.color = (v, v, v, 1)
+            wear(o, recipe)
     for o in every: o.hide_render = False
+
+
+def wear(o, recipe):
+    """Years of use, as colour in the points, multiplied into the shade already there: rust and tarnish creeping over steel from its corners,
+    brass gone brown, wood darkened where hands and dirt have been. How much is the tool's own t.wear = dict(rust=, grime=), 0 to 1;
+    where it falls is noise in space, the same every build, heavier in the hollows. Fine only where the mesh is: see Tool.dense()."""
+    from mathutils import noise
+    me = o.data; col = me.color_attributes['Col'].data
+    names = [m.name for m in me.materials]; mat = [''] * len(me.vertices)
+    for p in me.polygons:
+        for vi in p.vertices: mat[vi] = mat[vi] or names[p.material_index]
+    rust, grime, seed = recipe.get('rust', 0.2), recipe.get('grime', 0.3), recipe.get('seed', 0)
+    off = Vector((seed * 3.1, seed * 1.7, -seed * 5.3))
+    nz = lambda p, f: 0.5 + 0.5 * noise.noise(p / f + off)
+    ss = lambda a, b, x: 0.0 if x <= a else 1.0 if x >= b else ((x - a) / (b - a)) ** 2 * (3 - 2 * (x - a) / (b - a))
+    mix = lambda c, t: (1 + (c[0] - 1) * t, 1 + (c[1] - 1) * t, 1 + (c[2] - 1) * t)
+    kind = {}
+    for i, v in enumerate(me.vertices):
+        n = mat[i]; ao = col[i].color[0]; p = v.co
+        f = nz(p, 5.5) * 0.55 + nz(p, 1.2) * 0.45 + (1 - ao) * 0.9
+        k = kind.get(n)
+        if k is None:                                           # what the material is, from its entry in lib.MATS: tools add materials of their own
+            d = lib.MATS.get(n, {}); cc = d.get('c', 0x808080); lum = ((cc >> 16 & 255) + (cc >> 8 & 255) + (cc & 255)) / 765; tx = d.get('col') or ''
+            k = kind[n] = ('none' if d.get('alpha') else 'brass' if tx == 'brass_c' else 'plate' if n == 'chrome' else
+                           'dark' if d.get('m', 0) >= 0.5 and (tx in ('dark_c', 'japan_c') or lum < 0.4) else 'steel' if d.get('m', 0) >= 0.5 else
+                           'soft' if tx in ('beech_c', 'oak_c', 'rose_c', 'bamboo_c', 'end_c', 'cork_c', 'sand_c', 'rattan_c', 'cord_c', 'bristle_c') else 'paint')
+        if k == 'none': c = (1, 1, 1)
+        elif k == 'steel':
+            c = mix((0.58, 0.38, 0.24), ss(0.52, 0.86, f) * rust * 0.95); t = ss(0.4, 0.8, nz(p, 9.0)) * rust * 0.3; c = (c[0] * (1 - t), c[1] * (1 - t), c[2] * (1 - t * 0.8))
+        elif k == 'dark': c = mix((0.95, 0.66, 0.46), ss(0.56, 0.9, f) * rust * 0.7)
+        elif k == 'plate': c = mix((0.8, 0.72, 0.6), ss(0.62, 0.92, f) * rust * 0.6)
+        elif k == 'brass': c = mix((0.62, 0.5, 0.36), ss(0.45, 0.85, f) * max(rust, grime) * 0.85)
+        elif k == 'soft': c = mix((0.6, 0.5, 0.42), ss(0.5, 0.9, f) * grime * 0.9)
+        else: c = mix((0.74, 0.7, 0.66), ss(0.5, 0.9, f) * grime * 0.6)
+        col[i].color = (ao * c[0], ao * c[1], ao * c[2], 1)
 
 
 # ---------------------------------------------------------------------------------------------- the GLB (metres, Y up as modelled)
