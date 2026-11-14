@@ -200,14 +200,24 @@ function worldFaces(p) {                                     // those of them th
     out.push({ ax, sg: n.getComponent(ax) > 0 ? 1 : -1, c: VB.set(f.at[0], f.at[1], f.at[2]).applyMatrix4(m).getComponent(ax), lo, hi }); }
   return out;
 }
-function dowelSnap(p, ps) {                                  // seat a dowel in a hole of its own size
+function dowelSnap(p, ps, dr, mx, mz) {                      // seat a dowel in a hole of its own size. mx, mz: how far the hand has just moved. A dowel being pulled out along its hole is let go
   if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), c = p.mesh.position;
   for (const q of SB.pieces) { if (q.grp === p.grp) continue; for (const h of q.holes) {
     if (Math.abs(h.d - p.st.r * 2) > 0.11 || h.depth < 0.2) continue;
     const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion), dot = a.dot(n); if (Math.abs(dot) < 0.995) continue;
     const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(c), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax); if (lat.length() > 1.3) continue;
-    const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end; if (Math.abs(shift) > 6) continue;
+    const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end, ins = p.hx + ax * dot;   /* ins: how far the dowel's end is inside the mouth of the hole */
+    if (h.through ? ins < -6 || ins > [q.hx, q.hy, q.hz][h.ax] * 2 + p.hx * 2 + 6 : Math.abs(shift) > 6) { if (dr && dr.pull === h) dr.pull = null; continue; }
+    if (dr) { dr.acc = Math.max(0, (dr.accH === h ? dr.acc : 0) + n.x * mx + n.z * mz); dr.accH = h; if (ins > 0.05 && dr.acc > 0.3) dr.pull = h; if (dr.pull === h) continue; }   /* the hand has drawn back 3 mm along the hole: it is taking the dowel out */
     moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
+  return false;
+}
+function dowelIn(p) {                                         // is this dowel standing in a hole of another part, with some of its length inside?
+  if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
+  for (const q of SB.pieces) { if (q.grp === p.grp || !inHole(p, q)) continue; for (const h of q.holes) {
+    const dot = a.dot(V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(p.mesh.position), ax = rel.dot(a), ins = p.hx + ax * dot; if (rel.addScaledVector(a, -ax).length() > 0.13) continue;
+    if (ins > 0.05 && ins < (h.through ? [q.hx, q.hy, q.hz][h.ax] * 2 : h.depth) + p.hx * 2) return true; } }
   return false;
 }
 function turn(ps, axis, ang) {

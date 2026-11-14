@@ -3,7 +3,7 @@
 /* ---------- input */
 function sbDown() {
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
-  if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: false }; } return; }
+  if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
   if (k === 'dist') { const pt = snapPt(pk); if (!pt) return; if (!SB.meas || SB.meas.ang || SB.meas.b) SB.meas = { a: pt, b: null, unit: t.unit }; else SB.meas.b = pt; clack(); return; }
   if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
   if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
@@ -67,10 +67,11 @@ function sbMove(dx, dy, dtm) {
       if (!dr.lift) { dr.lift = true; dr.y0 = gbox(ps).min.y; dr.my0 = mouse.cy; }
       sweep(ps, 0, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y, 0); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
     }
-    if (dr.lift) { dr.lift = false; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
+    if (dr.lift) { dr.lift = false; dr.tx = null; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
     const q = pointOnY(dr.y); if (!q) return; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
-    slide(ps, clamp(cx + q.x + dr.off.x - p.mesh.position.x, -118, 118) - cx, clamp(cz + q.z + dr.off.z - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
-    if (dowelSnap(p, ps)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } if (!p.float) fall(ps); }
+    const tx = q.x + dr.off.x, tz = q.z + dr.off.z, hx = dr.tx == null ? 0 : tx - dr.tx, hz = dr.tx == null ? 0 : tz - dr.tz; dr.tx = tx; dr.tz = tz;
+    slide(ps, clamp(cx + tx - p.mesh.position.x, -118, 118) - cx, clamp(cz + tz - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
+    if (dowelSnap(p, ps, dr, hx, hz)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } if (!p.float) fall(ps); }
   } else if (k === 'saw' && SB.cut && S.down) {
     const c = SB.cut, z = clamp(c.z + dy * 0.11, -15, 15), moved = Math.abs(z - c.z) / 0.11; c.z = z; if (moved < 0.5) return;
     S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1;

@@ -156,7 +156,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Look closely at a part, or see the whole bench | Z, H |
 | Show or hide the plan model | V |
 
-Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is lifted out. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
+Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is pulled out along the hole: lifted out of a hole in a top face, dragged out of one in a side. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
 
 ## Joints
 
