@@ -122,7 +122,7 @@ function newPiece(o) {
   const mesh = p.mesh = new THREE.Mesh(build(p), box ? [end, end, long, long, long, long] : [long, end, end]);
   mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); mesh.userData.p = p; shaded(p); SB.pieces.push(p); SB.meshes.push(mesh); applyLook(p); touch(p); return p;
 }
-function removePiece(p) { if (rule.parent === p.mesh) { scene.add(rule); rule.visible = false; } for (const k in p.art) { const L = p.art[k]; L.tex.dispose(); L.mesh.material.dispose(); L.mesh.geometry.dispose(); } scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); p.gone = true; SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
+function removePiece(p) { if (rule.parent === p.mesh) { scene.add(rule); rule.visible = false; } for (const k in p.art) { const L = p.art[k]; L.tex.dispose(); L.mesh.material.dispose(); L.mesh.geometry.dispose(); } scene.remove(p.mesh); p.mesh.geometry.dispose(); p.long.dispose(); p.end.dispose(); p.gone = true; GLUE.dirty = true; SB.pieces.splice(SB.pieces.indexOf(p), 1); SB.meshes.splice(SB.meshes.indexOf(p.mesh), 1); if (SB.sel === p) SB.sel = null; }
 const groupOf = p => SB.pieces.filter(q => q.grp === p.grp);
 const loose = p => !SB.pieces.some(q => q !== p && q.grp === p.grp);
 function gbox(ps) { B1.makeEmpty(); for (const p of ps) B1.union(p.box); return B1; }
@@ -321,7 +321,7 @@ function remake(p, o) {                                      // a new part stand
     if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
   for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w });
   for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
-  if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); return o.asIs || !q.cells ? q : tighten(q);
+  if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); glueCarry(p, q); return o.asIs || !q.cells ? q : tighten(q);
 }
 function recut(p, b, extra) {                                // p made again from timber that just fills the box b (in p's own frame), with every cut it has and those in extra. A mitred end or a rounded corner becomes a cut like any other
   const size = [0, 1, 2].map(i => b.hi[i] - b.lo[i]), c = [0, 1, 2].map(i => (b.hi[i] + b.lo[i]) / 2), cuts = p.cuts.concat(extra || []), half = [p.hx, p.hy, p.hz];
@@ -355,16 +355,17 @@ function sunder(p) {                                         // a part in severa
   if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; for (const q of made) q.float = p.float; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
 }
 function sbGlue(p) {
-  const mine = groupOf(p), found = new Set();
-  for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => obbHit(a, q, -0.25))) found.add(q.grp);
-  if (!found.size) { toast('Nothing is touching it. Bring the parts together first.'); return; }
-  for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
-  hit(0, 0.3, 0.25, 500); toast('Glued. ' + all.length + ' parts are now one piece.'); settleAll(); sbRefresh();
+  const mine = groupOf(p), found = new Set(), pairs = [];
+  for (const q of SB.pieces) if (q.grp !== p.grp) for (const a of mine) if (obbHit(a, q, -0.25)) { found.add(q.grp); pairs.push([a, q]); }
+  const dry = mine.filter(q => q !== p && obbHit(p, q, -0.25) && !SB.glued.has(glueKey(p, q)));              // a joint that was only driven home, or nailed, can be glued as well
+  if (!found.size && !dry.length) { toast(mine.length > 1 ? 'It is glued to everything it touches already.' : 'Nothing is touching it. Bring the parts together first.'); return; }
+  for (const q of dry) pairs.push([p, q]); for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
+  glueOn(pairs); SB.swing = 0.5; hit(0, 0.3, 0.25, 500); toast(found.size ? 'Glued. ' + all.length + ' parts are now one piece.' : 'Glued into its joint.'); settleAll(); sbRefresh();   // the glue is squeezed out along every seam it holds (07b-glue.js)
 }
 function knock(p) {
   if (loose(p)) return; const mates = groupOf(p).filter(q => q !== p);
   for (const n of p.nails.slice()) { const got = nailReach(p, n); if (mates.some(q => got.has(q))) pullNail(p, n); } for (const q of mates) for (const n of q.nails.slice()) if (nailReach(q, n).has(p)) pullNail(q, n);
-  p.grp = ++SB.n; toast(p.st.kind !== 'round' && pegOf([p]) ? 'Knocked loose, but a peg still runs through it: it moves only along the peg until the peg is out.' : 'Knocked loose.'); thunk(); settleAll(); sbRefresh();
+  glueOff(p); p.grp = ++SB.n; toast(p.st.kind !== 'round' && pegOf([p]) ? 'Knocked loose, but a peg still runs through it: it moves only along the peg until the peg is out.' : 'Knocked loose.'); thunk(); settleAll(); sbRefresh();
 }
 const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm2(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · joined, ' + n + ' parts' : ''); };
 

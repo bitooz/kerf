@@ -28,10 +28,12 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 | `05b-rest.js` | What holds a part up: where its weight is, what it lies on, and what becomes of it when that is not enough |
 | `06-work.js` | What the mouse and the keys do in the workshop: hand, marks, saws, drills, planes |
 | `07-joinery.js` | Chisels, fret saws, rasps, nails, joints that are driven home |
+| `07b-glue.js` | Glue that can be seen: which parts are glued to which, and the bead along every seam, wet and dry |
 | `08-bench.js` | What happens every frame, the plans |
 | `09-examples.js` | The two examples in the gallery |
 | `10-interface.js` | Toolbar, tool chest, timber rack, gallery |
 | `11-keep.js` | Saving: on the device, online, in a file, behind a link |
+| `11b-undo.js` | Undo and redo: the bench as it stood before each thing done to it |
 | `12-export.js` | GLB, OBJ and FBX |
 | `13-start.js` | The start screen, the first frame, and `window.__shop`, a handle for testing from the console |
 
@@ -137,6 +139,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Pick up a joined piece | Hand: double-click it, then drag. The second press of the double-click can carry it off at once. One click on a joined piece selects only the part under the pointer, and a drag from it turns the view about that spot. A piece stays picked up until something else is clicked |
 | Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
 | Take one part out of a joined piece | With the Hand, click the part once and press U, or the button "Knock this part loose" above the toolbar; a click on it with the mallet does the same. A dowel then comes out when it is dragged along its hole |
+| Take back the last thing done | Cmd+Z (Ctrl+Z), or the Undo button at the top right; as many as sixty steps. Shift+Cmd+Z, Ctrl+Y or Redo does it again. One drag, one cut, one drilled hole, one recess, one stroke of paint is one step, and clearing the bench is one too |
 | Turn a part, or lay it down | With the Hand and a part picked out, the buttons above the toolbar lay it over to the left or the right, toward you or away, as you are looking at it: a quarter turn, 15° with Shift. R, T, F do the same about each axis of the bench. A joined piece has to be picked up whole first (double-click, or the button that is offered) |
 | Hold a tool your own way | , and . turn the tool in your hand about the face it is on, 15° at a time; Shift with them (< and >) tips it toward you or away. The same as buttons under Hold. Each tool keeps its own hold; As it comes puts it back. It changes how the tool is held, not what it cuts |
 | Drop, glue, drive a joint home, knock loose, scrap | X, G, J, U, Delete |
@@ -158,7 +161,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Look closely at a part, or see the whole bench | Z, H |
 | Show or hide the plan model | V |
 
-Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is pulled out along the hole: lifted out of a hole in a top face, dragged out of one in a side. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
+Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is pulled out along the hole: lifted out of a hole in a top face, dragged out of one in a side. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The glue shows: a white bead is squeezed out along every seam it holds and round a dowel where it enters its hole, and over eighteen seconds it dries to a thin pale line that stays, so what is glued can be told from what is only driven home. A joint that was driven home can be glued afterwards. Knocking a part loose breaks its glue lines. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
 
 ### Solid wood
 
@@ -214,6 +217,8 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - What lies on a part does not ride along when that part is dragged: it stays in the air until the mouse is let go, and then drops.
 - There is no friction: a roof board that is not joined slides down its rafters, and a piece on a slope goes to the bottom of it.
 - The weight of a piece takes every timber to be as heavy as every other.
+- Glue joins parts whose boxes come within 2.5 mm, as it always has, but a bead is drawn only where two flat faces really lie against each other or a dowel sits in a hole of its own size. Parts glued across a small gap are glued with nothing to show for it, and a copy made with N has no glue lines.
+- Undo keeps the bench, not the view, the tool in hand or how a tool is held; and it starts afresh when the page is loaded again.
 - Tools are not solid. A tool follows the pointer and is laid against the face pointed at, but a long one can pass through a part beside it.
 - Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
 - Faces of joints snap to each other only when they lie square to the bench. A rafter at 60° has to be placed by eye and by the arrow keys.

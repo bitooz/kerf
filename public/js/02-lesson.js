@@ -58,6 +58,8 @@ canvas.addEventListener('wheel', e => {
 }, { passive: false });
 window.addEventListener('keydown', e => {
   if (e.target && e.target.tagName === 'INPUT') { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY' || /^[zy]$/i.test(e.key))) {             // undo and redo, by the key itself, so that they work in any alphabet
+    if (SB.on && $('chest').hidden && $('timber').hidden && $('save').hidden && $('gallery').hidden && $('report').hidden) { e.preventDefault(); if (e.shiftKey || e.code === 'KeyY' || /^y$/i.test(e.key)) redo(); else undo(); } return; }
   const k = (/^Key[A-Z]$/.test(e.code || '') && !/^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey ? e.code.slice(3) : e.key).toLowerCase();   /* a letter key means its letter whatever alphabet the keyboard is set to */
   if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) e.preventDefault();
   if (SB.on) { if (!$('chest').hidden || !$('timber').hidden) { if (k === 'tab' || k === 'escape' || k === '0') { $('chest').hidden = $('timber').hidden = true; e.preventDefault(); } else if (!$('chest').hidden) chestKey(k); return; } if (!$('save').hidden) { if (k === 'escape') { $('save').hidden = true; e.preventDefault(); } return; } if (!$('gallery').hidden || !$('report').hidden) return; SB.held[k] = true; if (sbKey(k, e)) { e.preventDefault(); return; } }
