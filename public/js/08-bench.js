@@ -27,7 +27,9 @@ function sbUpdate(dt) {
       meter('Stroke speed', S.spd > FAST ? (t.bind ? 'too fast' : 'fast') : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, t.bind ? 1 / 1.5 : 1, t.bind && S.spd > FAST);
       aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
     } else if (p) {
-      if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (rip && p.st.kind !== 'box') text = 'A dowel cannot be ripped.';
+      const fl = flushAt(p, pk.point);
+      if (fl) { const x = fl.sg * (p.hx - fl.proud + t.kerf / 2); showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, p.hz * 2 + 0.05); sawPose(m, p, x, 0, false, faceSign(p), p.hy + 1.2, 0, 22); posed = true; text = 'Saw it off flush: ' + mm2(fl.proud) + ' mm stands proud'; }
+      else if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (rip && p.st.kind !== 'box') text = 'A dowel cannot be ripped.';
       else { const x = rip ? aimZ(p, pk.point) : aimX(p, pk.point, a);
         if (x == null) text = 'Too small to cut that way.'; else if (blocked(p, x, a, rip)) text = 'Something is lying in the way of the saw.';
         else if (rip) { showPrev(kerfPrev, p, 0, 0, x, p.ext * 2 + 0.05, p.hy * 2 + 0.05, t.kerf); sawPose(m, p, x, 0, true, faceSign(p), p.hy + 1.2, clamp(SB.hl, -p.hx + 6, p.hx - 6), 22); posed = true; text = mm2(x + p.hz - t.kerf / 2) + ' mm | ' + mm2(p.hz - x - t.kerf / 2) + ' mm wide'; }
