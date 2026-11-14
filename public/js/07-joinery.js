@@ -182,11 +182,11 @@ function joinTo(p, list) { for (const q of list) if (q.grp !== p.grp) { const g 
 function nailDown(pk, p, t) {
   const nl = SB.nailing; if (nl && nl.p.gone) SB.nailing = null;
   if (SB.nailing && pk) { const n = SB.nailing.n, q = SB.nailing.p, up = n.len - n.sunk, w = q.mesh.localToWorld(V3(n.p[0] + n.n[0] * up, n.p[1] + n.n[1] * up, n.p[2] + n.n[2] * up)); if (w.distanceTo(pk.point) > n.len + 2.5) { pullNail(q, n); SB.nailing = null; } }
-  if (SB.nailing) { const n = SB.nailing.n, q = SB.nailing.p; n.sunk = Math.min(n.len, n.sunk + n.len * 0.3 / SPECIES[q.sp].hard); seatNail(n); SB.swing = 0.09; hit(n.t === 2 ? 240 : 760, 0.4, 0.06, n.t === 2 ? 1100 : 3000);
+  if (SB.nailing) { const n = SB.nailing.n, q = SB.nailing.p; n.sunk = Math.min(n.len, n.sunk + n.len * 0.3 / SPECIES[q.sp].hard); seatNail(n); SB.swing = 0.15; hit(n.t === 2 ? 240 : 760, 0.4, 0.06, n.t === 2 ? 1100 : 3000);
     if (n.sunk >= n.len - 1e-4) { SB.nailing = null; const got = [...nailReach(q, n)].filter(x => x[1] >= 0.3).map(x => x[0]); thunk();
       if (got.length) { const all = joinTo(q, got); toast('Nailed. ' + all.length + ' parts are now one piece.'); settleAll(); sbRefresh(); } else toast('Driven in. It reaches no other part, so it holds nothing.'); }
     return; }
-  if (!p) return; SB.sel = p; const g = nailSpot(p, pk), len = t.lens[lenI(t)]; SB.nailing = { p, n: addNail(p, { p: g.l, n: g.n, len, t: t.nt, sunk: len * 0.25 }) }; SB.swing = 0.09; hit(t.nt === 2 ? 240 : 760, 0.3, 0.05, t.nt === 2 ? 1100 : 3000);
+  if (!p) return; SB.sel = p; const g = nailSpot(p, pk), len = t.lens[lenI(t)]; SB.nailing = { p, n: addNail(p, { p: g.l, n: g.n, len, t: t.nt, sunk: len * 0.25 }) }; SB.swing = 0.15; hit(t.nt === 2 ? 240 : 760, 0.3, 0.05, t.nt === 2 ? 1100 : 3000);
 }
 function nailFrame(dt, t, pk, p, m) {
   let nl = SB.nailing, text = null; if (nl && nl.p.gone) nl = SB.nailing = null; const len = t.lens[lenI(t)];
@@ -198,6 +198,13 @@ function nailFrame(dt, t, pk, p, m) {
 
 /* ---- joints that hold by their shape: a part sitting in a mortise, a notch or a hole of another can be driven home, and the two then move as one */
 const housed = (a, q) => inHole(a, q) || inHole(q, a) || ((a.cells || q.cells) && obbHit(a, q, 0.1) && !solidHit(a, q, EPS));
+/* ---- the mallet's blow: drawn back, brought down, left lying on the wood for a moment, lifted again. The knock, the dust and what becomes of the joint all come as it lands, not at the click. */
+const BLOW = [0.11, 0.18, 0.36, 0.62];                      // seconds from the click: drawn back by, lands at, lifts from, over at
+function blowRaise(t) { const e = x => x * x * (3 - 2 * x); return t < BLOW[0] ? 0.3 + 0.5 * e(t / BLOW[0]) : t < BLOW[1] ? 0.8 * (1 - Math.pow((t - BLOW[0]) / (BLOW[1] - BLOW[0]), 2)) : t < BLOW[2] ? 0 : 0.3 * e(Math.min(1, (t - BLOW[2]) / (BLOW[3] - BLOW[2]))); }
+function blowLands(b) {
+  const p = b.p; if (p.gone) return; dust(b.at.x, b.at.y + 0.2, b.at.z, 9, 2.5, 6, 0);
+  if (!sbFit(p, true)) { if (loose(p)) { hit(150, 0.4, 0.1, 600); toast('Nothing holds it, and it sits in no joint.'); } else knock(p); }
+}
 function fitMates(p) { const mine = groupOf(p), found = new Set(); for (const q of SB.pieces) if (q.grp !== p.grp && !found.has(q) && mine.some(a => housed(a, q))) found.add(q); return [...found]; }
 function sbFit(p, quiet) {
   const got = fitMates(p); if (!got.length) { if (!quiet) toast('No joint here to drive home. One part has to sit in a mortise, a notch or a hole of another.'); return false; }

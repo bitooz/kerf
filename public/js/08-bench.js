@@ -9,6 +9,7 @@ function sbUpdate(dt) {
   if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
   for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible);
   let posed = false;
+  if (SB.blow) { const b = SB.blow; b.t += dt; if (k !== 'mallet') SB.blow = null; else { if (!b.hit && b.t >= BLOW[1]) { b.hit = true; blowLands(b); } strikePose(m, b.at, b.n, blowRaise(b.t), 200); posed = true; if (b.t >= BLOW[3]) SB.blow = null; } }
   if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
   else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolTo(m, pt.x, pt.y + 0.3, pt.z, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
@@ -58,7 +59,7 @@ function sbUpdate(dt) {
       else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
   } else if (k === 'paint' || k === 'carve' || k === 'letters') {
     if (p) { toolTo(m, pk.point.x, pk.point.y + 0.05, pk.point.z, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
-  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') strikePose(m, pk.point, pickN(pk), SB.swing > 0 ? 0 : 0.3, SB.swing > 0 ? 80 : 20); else toolTo(m, pk.point.x, pk.point.y + 0.1, pk.point.z, 0, 0.4, 0, 24); posed = true; }
+  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') { if (!SB.blow) strikePose(m, pk.point, pickN(pk), 0.3, 20); } else toolTo(m, pk.point.x, pk.point.y + 0.1, pk.point.z, 0, 0.4, 0, 24); posed = true; }
   if (!posed && k !== 'hand') idle(m, k);
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
   aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
