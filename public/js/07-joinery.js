@@ -123,11 +123,11 @@ function fretFrame(dt, t, pk, p, m) {
     text = f.shape === 'free' ? 'Draw the line to saw along' : mm2(Math.abs(f.u1 - f.u0)) + ' × ' + mm2(Math.abs(f.v1 - f.v0)) + ' mm'; }
   else if (f) { showOutline(outLine, f.p, f.ax, f.s + f.sg * 0.012, f.show, f.out.closed); showOutline(doneLine, f.p, f.ax, f.s + f.sg * 0.014, f.show, f.out.closed, f.prog);
     let left = f.prog, at = f.show[0]; const P = f.show, n = P.length + (f.out.closed ? 1 : 0); for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i % P.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= left) { at = [a[0] + (b[0] - a[0]) * left / (d || 1), a[1] + (b[1] - a[1]) * left / (d || 1)]; break; } left -= d; at = b; }
-    const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = f.s; l[iu] = at[0]; l[iv] = at[1]; const w = f.p.mesh.localToWorld(V3(l[0], l[1], l[2])); toolTo(m, w.x, w.y + 0.2 + Math.sin(S.time * 18) * (S.down ? 0.5 : 0), w.z, 0, cam.caz, 0, 40);
+    const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = f.s; l[iu] = at[0]; l[iv] = at[1]; const w = f.p.mesh.localToWorld(V3(l[0], l[1], l[2])); fretPose(m, w, VE.copy(AXV[f.ax]).multiplyScalar(f.sg).applyQuaternion(f.p.mesh.quaternion), Math.sin(S.time * 18) * (S.down ? 0.9 : 0), 40);
     meter('Sawn', Math.round(f.prog / f.len * 100) + '%', f.prog / f.len, 0, 0, false); sawOn = true; aSet('sawBP', 'frequency', S.sawDir > 0 ? 2600 : 1900, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.3 * (S.down ? 1 : 0)); return [mm2(f.len - f.prog) + ' mm to go', true, false, true]; }
   else if (p) { const fc = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = 'A dowel cannot be sawn to a shape.'; else if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.';
     else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[fc.ax].map(i => mm2(h[i] - Math.abs(snap(fc.l[i]))) + ' mm from the ' + nm[i]).join(' · ') + ' · ' + FSHAPES[SB.fshape][1].toLowerCase(); } }
-  if (pk) toolTo(m, pk.point.x, pk.point.y + 0.2, pk.point.z, 0, cam.caz, 0, 30); return [text, !!pk, false, sawOn];
+  if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [text, !!pk, false, sawOn];
 }
 
 /* ---- rasp, knife, drawknife: take the corner off an edge. The new corners can be taken off in turn, which is how a square block becomes a round shape */
@@ -153,7 +153,9 @@ function raspFrame(dt, t, pk, p, m) {
     if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
       if (outLine.parent !== p.mesh) p.mesh.add(outLine); const g = outLine.geometry.attributes.position; g.setXYZ(0, a[0], a[1], a[2]); g.setXYZ(1, b[0], b[1], b[2]); g.needsUpdate = true; outLine.geometry.setDrawRange(0, 2); outLine.visible = true;
       text = 'takes ' + mm2(t.sizes[sizeI(t)]) + ' mm off this corner'; rub = S.down; } }
-    toolTo(m, pk.point.x, pk.point.y + (S.down ? 0.1 : 0.8), pk.point.z, 0, cam.caz + 0.6, 0, 34); }
+    if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : VD.copy(pickN(pk));
+      raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
+    else toolTo(m, pk.point.x, pk.point.y + (S.down ? 0.1 : 0.8), pk.point.z, 0, cam.caz + 0.6, 0, 34); }
   return [text, !!p, rub];
 }
 
@@ -188,8 +190,8 @@ function nailDown(pk, p, t) {
 }
 function nailFrame(dt, t, pk, p, m) {
   let nl = SB.nailing, text = null; if (nl && nl.p.gone) nl = SB.nailing = null; const len = t.lens[lenI(t)];
-  if (nl) { const n = nl.n, up = n.len - n.sunk + 0.15, w = nl.p.mesh.localToWorld(V3(n.p[0] + n.n[0] * up, n.p[1] + n.n[1] * up, n.p[2] + n.n[2] * up)); toolTo(m, w.x, w.y + (SB.swing > 0 ? 0 : 3.5), w.z, 0, 0.4, 0, SB.swing > 0 ? 90 : 16); return ['Strike again · ' + mm2(n.len - n.sunk) + ' mm still standing', true]; }
-  if (p) { const g = nailSpot(p, pk), r = [...nailReach(p, { p: g.l, n: g.n, len })].sort((a, b) => b[1] - a[1])[0]; toolTo(m, pk.point.x, pk.point.y + 2.5, pk.point.z, 0, 0.4, 0, 26);
+  if (nl) { const n = nl.n, up = n.len - n.sunk + 0.15, w = nl.p.mesh.localToWorld(V3(n.p[0] + n.n[0] * up, n.p[1] + n.n[1] * up, n.p[2] + n.n[2] * up)); strikePose(m, w, VE.set(n.n[0], n.n[1], n.n[2]).applyQuaternion(nl.p.mesh.quaternion), SB.swing > 0 ? 0 : 0.3, SB.swing > 0 ? 90 : 16); return ['Strike again · ' + mm2(n.len - n.sunk) + ' mm still standing', true]; }
+  if (p) { const g = nailSpot(p, pk), r = [...nailReach(p, { p: g.l, n: g.n, len })].sort((a, b) => b[1] - a[1])[0]; strikePose(m, pk.point, VE.set(g.n[0], g.n[1], g.n[2]).applyQuaternion(p.mesh.quaternion), 0.3, 26);
     text = NAILN[t.nt] + ', ' + dim(len) + ' mm · ' + (r && r[1] >= 0.3 ? 'goes ' + mm2(r[1]) + ' mm into the part behind' : 'reaches no other part from here'); }
   return [text, !!p];
 }

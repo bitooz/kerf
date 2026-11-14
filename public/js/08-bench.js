@@ -58,7 +58,7 @@ function sbUpdate(dt) {
       else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
   } else if (k === 'paint' || k === 'carve' || k === 'letters') {
     if (p) { toolTo(m, pk.point.x, pk.point.y + 0.05, pk.point.z, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
-  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; toolTo(m, pk.point.x, pk.point.y + (k === 'mallet' ? 3 : 0.1), pk.point.z, 0, 0.4, 0, 24); posed = true; }
+  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? (fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') strikePose(m, pk.point, pickN(pk), SB.swing > 0 ? 0 : 0.3, SB.swing > 0 ? 80 : 20); else toolTo(m, pk.point.x, pk.point.y + 0.1, pk.point.z, 0, 0.4, 0, 24); posed = true; }
   if (!posed && k !== 'hand') idle(m, k);
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
   aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
@@ -137,6 +137,7 @@ function thumbs() { const out = {}, s = snapper(); if (!s) return out; const mat
 function toolThumbs() {                                      // each tool as it sits in the chest. The models' metal is given this renderer's own reflections for as long as it takes
   const out = {}; if (!MODEL.ready) return out; const s = snapper(); if (!s) return out; const env = roomEnv(s.r); for (const m of MODEL.mats) m.envMap = env;
   for (const t of TOOLS) { const g = tools[t.m]; if (!g) continue; const pos = g.position.clone(), q = g.quaternion.clone(), vis = g.visible, bit = g.userData.bit; if (bit) bit.scale.set(1, 1, 1);
-    g.position.set(0, 0, 0); g.quaternion.identity(); g.visible = true; out[t.id] = s.shoot(g, t.kind === 'saw' ? V3(1, 0.3, 0.55) : V3(0.55, 0.6, 1)); scene.add(g); g.position.copy(pos); g.quaternion.copy(q); g.visible = vis; }
+    g.position.set(0, 0, 0); g.quaternion.identity(); g.visible = true; for (const c of g.children) if (c.userData.loose) c.visible = true;
+    out[t.id] = s.shoot(g, t.kind === 'saw' ? V3(1, 0.3, 0.55) : V3(0.55, 0.6, 1)); for (const c of g.children) if (c.userData.loose) c.visible = false; scene.add(g); g.position.copy(pos); g.quaternion.copy(q); g.visible = vis; }
   for (const m of MODEL.mats) m.envMap = MODEL.env; env.dispose(); s.done(); return out;
 }

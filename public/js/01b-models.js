@@ -52,7 +52,8 @@ const PACK = 'toolpack.js';                                 // build.mjs adds th
 /* A tool's meshes, hung in a group: its own (and its bit's, when it is a drill), or a new one for a copy that hangs on the wall. */
 function dress(name, into) {
   const parts = MODEL.tools[name]; if (!parts) return null; const g = into || new THREE.Group();
-  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = !p.mat.transparent; m.receiveShadow = true; ((p.bit && g.userData.bit) || g).add(m); }
+  for (const p of parts) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = !p.mat.transparent; m.receiveShadow = true; ((p.bit && g.userData.bit) || g).add(m);
+    if (into && name === 'zhuding' && /^bamboo/.test(p.mat.name)) { m.userData.loose = true; m.visible = false; } }       // the pegs lying beside the little mallet are for its picture in the chest: in the hand it is the mallet alone
   return g;
 }
 const modelBox = name => { const b = new THREE.Box3(); for (const p of MODEL.tools[name] || []) { b.expandByPoint(VM.set(p.lo[0], p.lo[1], p.lo[2])); b.expandByPoint(VM.set(p.hi[0], p.hi[1], p.hi[2])); } return b; }, VM = new THREE.Vector3();
