@@ -61,7 +61,7 @@ Every tool in the chest, the lesson's saw, drill, sanding block, pencil and rule
 | `textures.py`, `tex/` | The shared maps, drawn with numpy: brushed steel, blued steel, old patinated steel, chipped japanning, brass, three woods with their end grain, bamboo, rattan, cord, cork, bristle, rasp and file teeth, the engraved scales of the rules, the calipers, the tape and the Lu Ban ruler, and the makers' marks |
 | `build.py` | Run by Blender: builds the tools, renders them with Cycles for review, bakes shade into the hollows and each tool's rust, tarnish and grime over it (kept in the vertices as colour), writes `tools.glb` |
 | `tools.glb`, `tools.json` | What Blender wrote: one GLB of all the tools, each a node named as in the game, in metres, with PBR materials and the maps inside; and each tool's size and triangle count |
-| `pack.mjs` | Turns `tools.glb` into `public/toolpack.js`: the same meshes in 16 and 8 bits, written as differences so that they gzip small, with the same pictures |
+| `pack.mjs` | Turns `tools.glb` into `public/toolpack.js`: the same meshes in 16 and 8 bits, written as differences so that they gzip small, with the same pictures. A bruise, which is modelled as faces of a darker wood, is turned back into the wood round it here, with the darkening spread softly into the vertices: as faces it showed in the game as hard-edged patches |
 | `run.sh`, `final.sh`, `sheet.py` | Run Blender on a rented GPU machine over SSH: a few tools for review, or the whole pass |
 | `refs/` | A photograph of each real tool from Wikimedia Commons, with `credits.json` |
 | `review/tiles/` | Blender's four renders of each tool from the last whole pass |
@@ -71,6 +71,8 @@ Every tool in the chest, the lesson's saw, drill, sanding block, pencil and rule
 To change a tool: edit its function, rent a machine (Blender 5.1 with a GPU; the scripts expect the SSH alias `vast-kerf`), `models/run.sh review tools_saws ryoba` to look at it beside its photograph, then `models/final.sh`, which rebuilds everything and the pack. The game needs nothing else changed: a tool's model is found by its name.
 
 In the game, `01b-models.js` asks for the pack as the page starts, unpacks it, and hangs each tool's meshes in the group the game already moves about. Until the pack is there the tools are invisible and everything else works; the pictures in the chest are taken when it arrives. Steel and brass reflect a small workshop made of a few lit panels, which is drawn once into an environment map; only the tools use it.
+
+The game holds each tool as it is used (`05-parts.js`). A mallet or a hammer has a face of its head turned to the wood, square to whichever face is pointed at, and is raised and brought down about the hand; a fret saw stands in its cut, leaning toward the hand; a rasp or a file lies along the corner it is taking off. The pegs modelled beside the bamboo-nail mallet are for its picture in the chest, and are left out when it is in the hand.
 
 ## Keeping, sharing, exporting
 

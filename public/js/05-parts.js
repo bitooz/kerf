@@ -296,6 +296,33 @@ function sawPose(name, p, x, a, rip, s, y, off, rate) {
   toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate);
 }
 function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate); }
+/* A hammer or a mallet in the hand: one face of its head turned to the wood and square to it, the handle out toward the right hand of whoever is looking.
+   It is raised by turning it about the hand, as an arm does. STRIKE: where that face is along the head, how high the head's middle is in the model, how far down the handle the hand has it. */
+const STRIKE = { mallet: [6.1, 6, 25], hammer: [5.3, 2.6, 22], genno: [3.85, 2.2, 25], zhuding: [-4.5, 4, 19] }, SQ = new THREE.Quaternion(), SR = new THREE.Quaternion(), SV = [0, 1, 2, 3, 4, 5, 6].map(() => V3(0, 0, 0));
+const level = (v, yaw, n) => { v.set(Math.sin(yaw), 0, Math.cos(yaw)); v.addScaledVector(n, -v.dot(n)); if (v.lengthSq() < 0.01) v.set(n.y, n.z, n.x).cross(n); return v.normalize(); };   // toward the viewer, turned by yaw, laid in the face that looks along n
+const pickN = pk => pk && pk.face ? SV[6].copy(pk.face.normal).applyQuaternion(pk.object.quaternion).normalize() : SV[6].set(0, 1, 0);       // which way the wood looks where it was pointed at
+function strikePose(name, at, n, raise, rate) {              // at: the point struck. n: which way the wood's face looks there. raise: how far the head is lifted, as an angle at the hand
+  const [fx, yc, grip] = STRIKE[name], [X, Y, Z, A, H, P] = SV; level(Z, cam.caz + 0.55, n);
+  X.copy(n).multiplyScalar(fx > 0 ? -1 : 1); Y.crossVectors(Z, X); SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z));
+  P.set(fx, yc, 0).applyQuaternion(SQ).multiplyScalar(-1).add(at); H.set(0, yc, grip).applyQuaternion(SQ).add(P);           // where the tool's origin and the hand are with the face on the wood
+  SR.setFromAxisAngle(A.crossVectors(n, Z).normalize(), raise).multiply(SQ);
+  toolPose(name, P.set(0, yc, grip).applyQuaternion(SR).multiplyScalar(-1).add(H), SR, rate);
+}
+/* A fret saw standing in its cut: the blade through the wood and leaning toward the hand, its frame turned so that it is seen from the side. FRET: how far the blade runs beyond the model's origin. */
+const FRET = { coping: 8, mawashi: 12.2, gangsi: 13.8 };
+function fretPose(name, at, n, bob, rate) {                  // bob: how far along its blade the stroke has it just now
+  const [X, Y, Z, A, H, P] = SV; level(A, cam.caz + 0.7, n); Z.copy(n).multiplyScalar(Math.cos(0.5)).addScaledVector(A, Math.sin(0.5));
+  X.set(Math.sin(cam.caz), 0.5, Math.cos(cam.caz)); X.addScaledVector(Z, -X.dot(Z)).normalize(); Y.crossVectors(Z, X);
+  toolPose(name, P.copy(at).addScaledVector(Z, (FRET[name] || 8) - 1.6 + bob), SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z)), rate);
+}
+/* A rasp or a file laid to the wood: along the corner it is taking off (or over the face, when it is at no corner), its flat on the wood, the far end low and the handle out toward the hand.
+   The models stand leaning on their tips, 0.55 from upright, flat face to the back: RASPU undoes that. */
+const RASPU = new THREE.Matrix4().makeBasis(V3(Math.sin(0.55), Math.cos(0.55), 0), V3(-Math.cos(0.55), Math.sin(0.55), 0), V3(0, 0, 1)).transpose(), RASPW = new THREE.Matrix4();
+function raspPose(name, at, along, out, slide, rate) {      // along: the corner's direction, or null. out: the way the corner, or the face, looks. slide: how far the stroke has it along itself
+  const [X, Y, Z, A, H, P] = SV; level(A, cam.caz + 0.6, out); if (along) { H.copy(along).normalize(); if (H.dot(A) < 0) H.multiplyScalar(-1); } else H.copy(A);
+  H.multiplyScalar(Math.cos(0.26)).addScaledVector(out, Math.sin(0.26)).normalize(); Z.copy(out).addScaledVector(H, -out.dot(H)).normalize(); Y.crossVectors(Z, H);
+  toolPose(name, P.copy(at).addScaledVector(H, slide - 9), SQ.setFromRotationMatrix(RASPW.makeBasis(H, Y, Z).multiply(RASPU)), rate);
+}
 function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain
   const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]), z = V3(0, 0, 0).crossVectors(x, y);
   const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30);
