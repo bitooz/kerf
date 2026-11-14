@@ -29,8 +29,7 @@ function sbDown() {
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } h.live = true; if (p.skin) regeo(p); SB.drill = { p, h, thick: g.thick };
   }
   else if (k === 'glue') sbGlue(p);
-  else if (k === 'mallet') { SB.swing = 0.14; dust(pk.point.x, pk.point.y + 0.2, pk.point.z, 7, 2.5, 6, 0);      // the blow is seen and heard whatever comes of it
-    if (!sbFit(p, true)) { if (loose(p)) { hit(150, 0.35, 0.1, 600); toast('Nothing holds it, and it sits in no joint.'); } else knock(p); } }
+  else if (k === 'mallet') { if (!SB.blow) SB.blow = { t: 0, p, at: pk.point.clone(), n: pickN(pk).clone(), hit: false }; }      // the mallet is swung: what the blow does, it does as it lands (blowLands)
   else if (k === 'brush') { if (SB.face) faceFinish(p, pk); else { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); } }
   else if (k === 'paint' || k === 'carve') { SB.stroke = { p, t, last: null }; strokeAt(pk, 0); }
   else if (k === 'letters') inscribe(p, pk, t);
