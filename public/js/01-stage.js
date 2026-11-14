@@ -117,8 +117,8 @@ function makePiece(kind, len, off, skL, skR) {
 const bm = woodMat(BEECH, 3);
 const std = (hex, rough, metal) => new THREE.MeshStandardMaterial({ color: C(hex), roughness: rough == null ? 0.8 : rough, metalness: metal || 0 });
 const add = (geo, mat, x, y, z, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (shadow !== false) { m.castShadow = true; m.receiveShadow = true; } scene.add(m); return m; };
-const steel = std(0xb6bcc2, 0.38, 0.55), darkSteel = std(0x3a3d41, 0.5, 0.5), toolRed = std(0xb8412b, 0.55), cork = std(0xb58c5c, 0.95);
-let mat, rule, stop;
+const steel = std(0xb6bcc2, 0.38, 0.55);
+let mat, rule, stop, ruleT;
 const backWall = [];                                        // the pegboard, what hangs on it and the skirting: put out of sight when the view goes round behind them
 (() => {
   const floorT = canvasTex(1024, 1024, (g, W, H) => {
@@ -132,14 +132,7 @@ const backWall = [];                                        // the pegboard, wha
   backWall.push(add(new THREE.BoxGeometry(1400, 14, 3), std(0x3b2c1f, 0.8), 0, -83, -60));                   // skirting
   const peg = canvasTex(512, 256, (g, W, H) => { g.fillStyle = '#b89668'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(50,32,14,.75)'; for (let y = 8; y < H; y += 16) for (let x = 8; x < W; x += 16) { g.beginPath(); g.arc(x, y, 1.7, 0, 6.283); g.fill(); } });
   backWall.push(add(new THREE.BoxGeometry(250, 96, 1.5), new THREE.MeshStandardMaterial({ map: peg, roughness: 0.9 }), 0, 78, -60.5));
-  // tools hanging on the board
-  const hang = (geo, mat, x, y, rz) => { const m = add(geo, mat, x, y, -58.6); m.rotation.z = rz || 0; backWall.push(m); return m; };
-  hang(new THREE.BoxGeometry(46, 9, 0.3), steel, -70, 92, -0.12); hang(new THREE.BoxGeometry(9, 12, 1.8), bm.long, -43, 96, -0.12);        // panel saw
-  hang(new THREE.BoxGeometry(30, 3, 0.4), steel, -20, 100); hang(new THREE.BoxGeometry(3, 20, 1.2), bm.long, -33.5, 91.5);               // try square
-  for (let i = 0; i < 5; i++) { hang(new THREE.BoxGeometry(1.2 + i * 0.35, 13, 0.5), steel, 6 + i * 7, 90); hang(new THREE.CylinderGeometry(1.3, 1.5, 9, 10), toolRed, 6 + i * 7, 101); }   // chisels
-  hang(new THREE.BoxGeometry(14, 9, 7), bm.long, 60, 100); hang(new THREE.CylinderGeometry(1.4, 1.4, 26, 10), bm.long, 60, 84);            // mallet
-  hang(new THREE.BoxGeometry(3, 34, 1.5), darkSteel, 86, 88); hang(new THREE.BoxGeometry(12, 3, 2.5), toolRed, 90, 104); hang(new THREE.BoxGeometry(12, 3, 2.5), toolRed, 90, 78);   // clamp
-  hang(new THREE.BoxGeometry(3, 34, 1.5), darkSteel, 104, 88); hang(new THREE.BoxGeometry(12, 3, 2.5), toolRed, 108, 104); hang(new THREE.BoxGeometry(12, 3, 2.5), toolRed, 108, 82);
+  // the tools that hang on the board are models: see hangTools in 01b-models.js
   // bench
   add(boxGeo(230, 84, 8, 0, 0, 0), [bm.end, bm.end, bm.long, bm.long, bm.long, bm.long], -115, -8, 0);
   add(new THREE.BoxGeometry(222, 14, 3.5), bm.long, 0, -15, 39.5);
@@ -150,7 +143,7 @@ const backWall = [];                                        // the pegboard, wha
   // sacrificial board, end stop and steel rule
   mat = add(new THREE.BoxGeometry(162, MAT, 44), std(0x4a4138, 0.96), X0 + 76, MAT / 2, 1.5);
   stop = add(new THREE.BoxGeometry(3, 7, 36), std(0x6b4a2e, 0.8), X0 - 1.5, 3.5, 0);
-  const ruleT = canvasTex(4096, 128, (g, W, H) => {
+  ruleT = canvasTex(4096, 128, (g, W, H) => {
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#d3d6da'); gr.addColorStop(1, '#a9adb3'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.fillStyle = '#16171a'; g.font = '500 24px "IBM Plex Mono", monospace'; g.textBaseline = 'top';
     for (let i = 0; i <= 1000; i++) { const x = i * 4.096, ten = i % 10 === 0; g.fillRect(x - (ten ? 1 : 0.6), 0, ten ? 2.2 : 1.2, ten ? 60 : i % 5 === 0 ? 42 : 26); if (i % 20 === 0 && i) g.fillText(String(i), x + 5, 66); }
@@ -160,33 +153,23 @@ const backWall = [];                                        // the pegboard, wha
 })();
 
 /* ------------------------------------------------------------ tools */
+// A tool is an empty group here, with a place where it rests and a place it is going to. Its shape is a model made in Blender,
+// which 01b-models.js hangs in the group when the pack of models has arrived.
 const tools = {};
-function addTool(name, g, hx, hy, hz, rx, ry, rz) {
-  g.userData = { home: [hx, hy, hz, rx, ry, rz], t: [hx, hy, hz, rx, ry, rz], rate: 14 };
-  g.position.set(hx, hy, hz); g.rotation.set(rx, ry, rz); g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); tools[name] = g; return g;
+function addTool(name, hx, hy, hz, rx, ry, rz) {
+  const g = new THREE.Group(); g.userData = { home: [hx, hy, hz, rx, ry, rz], t: [hx, hy, hz, rx, ry, rz], rate: 14 };
+  g.position.set(hx, hy, hz); g.rotation.set(rx, ry, rz); scene.add(g); tools[name] = g; return g;
 }
 const toolTo = (name, x, y, z, rx, ry, rz, rate) => { const u = tools[name].userData; u.t = [x, y, z, rx || 0, ry || 0, rz || 0]; u.rate = rate || 14; u.q = null; };
 const toolHome = name => { const u = tools[name].userData; u.t = u.home.slice(); u.rate = 7; u.q = null; };
 const part = (g, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
-{ // hand saw: origin at the middle of the cutting edge, blade in the YZ plane
-  const g = new THREE.Group(); part(g, new THREE.BoxGeometry(0.12, 10, 48), steel, 0, 5, 0);
-  part(g, new THREE.BoxGeometry(2.3, 12, 3.2), bm.long, 0, 7, 32); part(g, new THREE.BoxGeometry(2.3, 3.2, 9), bm.long, 0, 11.4, 27.5); part(g, new THREE.BoxGeometry(2.3, 3.2, 9), bm.long, 0, 2.6, 27.5);
-  addTool('saw', g, 78, 1.2, 31, 0, Math.PI / 2, Math.PI / 2);
-}
-{ // cordless drill with a 38 mm Forstner bit: origin at the tip of the bit
-  const g = new THREE.Group(), bit = new THREE.Group(); g.add(bit);
-  part(bit, new THREE.CylinderGeometry(PLAN.legR, PLAN.legR, 1.1, 28), steel, 0, 0.55, 0); part(bit, new THREE.BoxGeometry(3.4, 0.5, 0.5), darkSteel, 0, 0.3, 0);
-  part(bit, new THREE.CylinderGeometry(0.42, 0.42, 7, 12), steel, 0, 4.5, 0);
-  part(g, new THREE.CylinderGeometry(1.2, 1.9, 3.6, 16), darkSteel, 0, 9.6, 0); part(g, new THREE.CylinderGeometry(3, 3, 13, 20), toolRed, 0, 17.8, 0);
-  const h = part(g, new THREE.BoxGeometry(13, 4.2, 4.6), darkSteel, 8, 19.5, 0); h.rotation.z = 0.2; part(g, new THREE.BoxGeometry(6, 7.5, 8), toolRed, 15.5, 21, 0);
-  g.userData.bit = bit; addTool('drill', g, 96, 2.6, 30, Math.PI / 2, 0.5, 0); g.userData.bit = bit;
-}
-{ const g = new THREE.Group(); part(g, new THREE.BoxGeometry(11, 3.4, 6.6), cork, 0, 1.9, 0); part(g, new THREE.BoxGeometry(11.2, 0.25, 6.8), std(0x8a5a34, 1), 0, 0.12, 0); addTool('block', g, 52, 0, 31, 0, 0.3, 0); }
-{ // carpenter's pencil: origin at the point
-  const g = new THREE.Group(), s = new THREE.Group(); g.add(s); s.rotation.z = -0.6;
-  part(s, new THREE.ConeGeometry(0.42, 1.4, 6), std(0xd9b98c, 0.9), 0, 0.7, 0).rotation.x = Math.PI; part(s, new THREE.CylinderGeometry(0.42, 0.42, 13, 6), toolRed, 0, 7.9, 0);
-  addTool('pencil', g, 34, 0.45, 33, 0, 0, Math.PI / 2 + 0.6);
-}
+// The lesson's four, on the bench in front of the board: saw and pencil lying flat, the drill standing on its battery.
+// Saw: origin at the middle of the cutting edge, blade in the YZ plane. Drill: origin at the tip of the bit, which is a group of its own so that it can spin.
+// Pencil: origin at the point. How high each rests is set from its model's size when the models arrive (restTools in 01b-models.js).
+addTool('saw', 66, 1.2, 24.4, 0, Math.PI / 2, Math.PI / 2);
+{ const g = addTool('drill', 88, 19.5, 34, 0, 0.35, -Math.PI / 2); g.userData.bit = new THREE.Group(); g.add(g.userData.bit); }
+addTool('block', 30, 0, 32, 0, 0.3, 0);
+addTool('pencil', 14, 0.45, 34, Math.PI / 2, 0, Math.PI / 2 + 0.6);
 
 /* ------------------------------------------------------------ dust */
 const PN = 320, pPos = new Float32Array(PN * 3).fill(-999), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN), pGnd = new Float32Array(PN); let pI = 0;

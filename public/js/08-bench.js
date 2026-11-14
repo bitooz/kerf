@@ -124,7 +124,7 @@ function snapper() {                                         // a small second r
   const W = 640, H = 480; r.setSize(W, H, false); r.outputEncoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cm = new THREE.PerspectiveCamera(28, 4 / 3, 0.5, 3000);
   sc.add(new THREE.HemisphereLight(0xffffff, 0xa39078, 1.15)); const d = new THREE.DirectionalLight(0xffffff, 1); d.position.set(-1, 2, 1.5); sc.add(d);
   const flat = document.createElement('canvas'), out = document.createElement('canvas'); flat.width = W; flat.height = H; out.width = 320; out.height = 240; const f = flat.getContext('2d'), o = out.getContext('2d');
-  return { shoot(g, dir) {
+  return { r, shoot(g, dir) {
       sc.add(g); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(V3(0, 0, 0)), rad = Math.max(2, b.getSize(V3(0, 0, 0)).length() / 2); cm.position.copy(c).add(dir.normalize().multiplyScalar(rad * 4.3)); cm.lookAt(c); r.render(sc, cm); sc.remove(g);
       // crop to the object so that small and thin things fill the picture, then give it a pale rim so that dark things show on a dark ground
       f.clearRect(0, 0, W, H); f.drawImage(r.domElement, 0, 0); const px = f.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
@@ -134,9 +134,9 @@ function snapper() {                                         // a small second r
     done() { r.dispose(); try { r.forceContextLoss(); } catch (e) {} } };
 }
 function thumbs() { const out = {}, s = snapper(); if (!s) return out; const mat = new THREE.MeshStandardMaterial({ color: C(0xd9a968), roughness: 0.85 }); for (const pl of PLANS) out[pl.id] = s.shoot(planGroup(pl, mat), V3(0.8, 0.62, 1)); s.done(); return out; }
-function toolThumbs() {
-  const out = {}, s = snapper(); if (!s) return out;
+function toolThumbs() {                                      // each tool as it sits in the chest. The models' metal is given this renderer's own reflections for as long as it takes
+  const out = {}; if (!MODEL.ready) return out; const s = snapper(); if (!s) return out; const env = roomEnv(s.r); for (const m of MODEL.mats) m.envMap = env;
   for (const t of TOOLS) { const g = tools[t.m]; if (!g) continue; const pos = g.position.clone(), q = g.quaternion.clone(), vis = g.visible, bit = g.userData.bit; if (bit) bit.scale.set(1, 1, 1);
     g.position.set(0, 0, 0); g.quaternion.identity(); g.visible = true; out[t.id] = s.shoot(g, t.kind === 'saw' ? V3(1, 0.3, 0.55) : V3(0.55, 0.6, 1)); scene.add(g); g.position.copy(pos); g.quaternion.copy(q); g.visible = vis; }
-  s.done(); return out;
+  for (const m of MODEL.mats) m.envMap = MODEL.env; env.dispose(); s.done(); return out;
 }

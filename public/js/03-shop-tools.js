@@ -91,62 +91,9 @@ measLine.frustumCulled = false; measLine.renderOrder = 20; measLine.visible = fa
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const addRow = (tb, cells, cls) => { const tr = mk('tr'); cells.forEach((c, i) => { const td = mk('td', i === cells.length - 1 ? cls : '', c); tr.appendChild(td); }); tb.appendChild(tr); };
 
-/* ---------- the tools themselves. Saws: origin on the cutting edge, blade in the YZ plane. Drills: origin at the tip, pointing down. Planes: origin under the sole, length along X. The rest: origin at the working point. */
-const cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 14), bx = (x, y, z) => new THREE.BoxGeometry(x, y, z), rot = (m, x, y, z) => { m.rotation.set(x, y, z); return m; };
-const brass = std(0xb08d3c, 0.35, 0.7), oakM = std(0xcbb083, 0.75), rose = std(0x6b3a2a, 0.6), blackM = std(0x1d1b1a, 0.6), yellowM = std(0xe0b223, 0.5), bamboo = std(0xc7ae6a, 0.7), whiteM = std(0xe8e4da, 0.5);
-function mkTool(name, build) { const g = new THREE.Group(), extra = build(g) || {}; addTool(name, g, 0, 8, 0, 0, 0, 0); g.visible = false; Object.assign(g.userData, extra); return g; }
-tools.drill.userData.r0 = PLAN.legR;
-mkTool('ryoba', g => { part(g, bx(0.06, 9, 30), steel, 0, 4.5, 0); part(g, bx(0.06, 3.2, 7), steel, 0, 4.5, 18); rot(part(g, cyl(1.1, 1.25, 26, 10), bamboo, 0, 4.5, 34), Math.PI / 2, 0, 0); });
-mkTool('dozuki', g => { part(g, bx(0.05, 5.5, 24), steel, 0, 2.75, 0); part(g, bx(0.5, 1.1, 24.4), darkSteel, 0, 5.6, 0); rot(part(g, cyl(1, 1.15, 24, 10), bamboo, 0, 4.8, 24), Math.PI / 2, 0, 0); });
-mkTool('frame', g => { part(g, bx(0.08, 3.4, 62), steel, 0, 1.7, 0); for (const z of [-31, 31]) part(g, bx(1.8, 30, 2.4), rose, 0, 14, z); part(g, bx(1.6, 2.2, 60), rose, 0, 15, 0);
-  rot(part(g, cyl(0.18, 0.18, 62, 6), blackM, 0, 27.5, 0), Math.PI / 2, 0, 0); rot(part(g, bx(1, 13, 0.6), rose, 0, 21.5, 4), 0.25, 0, 0); });
-mkTool('brace', g => { const bit = new THREE.Group(); g.add(bit); part(bit, cyl(0.5, 0.5, 8, 12), steel, 0, 4, 0); part(bit, bx(1.3, 0.4, 0.3), darkSteel, 0, 0.3, 0);
-  part(g, cyl(1.2, 0.8, 3), darkSteel, 0, 9.5, 0); part(g, cyl(0.45, 0.45, 4), steel, 0, 13, 0); part(g, bx(7.6, 0.9, 0.9), steel, 3.5, 15, 0); part(g, cyl(1.1, 1.1, 7, 10), bm.long, 7, 18.5, 0);
-  part(g, bx(7.6, 0.9, 0.9), steel, 3.5, 22, 0); part(g, cyl(0.45, 0.45, 4), steel, 0, 24, 0); part(g, cyl(3, 2.4, 1.8, 18), bm.long, 0, 26.6, 0); return { bit, r0: 0.5 }; });
-mkTool('kiri', g => { const bit = new THREE.Group(); g.add(bit); part(bit, cyl(0.15, 0.03, 6, 8), steel, 0, 3, 0); part(g, cyl(0.75, 0.3, 24, 10), oakM, 0, 18, 0); return { bit, r0: 0.15 }; });
-mkTool('wuzuan', g => { const bit = new THREE.Group(); g.add(bit); part(bit, cyl(0.3, 0.05, 4, 8), steel, 0, 2, 0); part(g, cyl(0.55, 0.55, 30, 10), rose, 0, 19, 0); part(g, cyl(4.2, 4.2, 1.6, 20), rose, 0, 7, 0); part(g, bx(20, 1.3, 1.8), oakM, 0, 20, 0);
-  for (const s of [-1, 1]) rot(part(g, cyl(0.1, 0.1, 17, 5), blackM, s * 4.8, 27, 0), 0, 0, s * 0.6); return { bit, r0: 0.3 }; });
-mkTool('no4', g => { part(g, bx(24, 1, 6), darkSteel, 0, 0.5, 0); for (const z of [-2.8, 2.8]) part(g, bx(20, 3, 0.4), darkSteel, 0, 2, z); rot(part(g, bx(0.4, 7, 4.8), steel, 1, 4, 0), 0, 0, 0.8);
-  rot(part(g, bx(1.8, 8, 2.6), bm.long, -8, 5.5, 0), 0, 0, -0.35); part(g, cyl(1.5, 1.1, 4.5), bm.long, 8.5, 3.3, 0); part(g, cyl(0.9, 0.9, 0.8), brass, -3.5, 4.4, 0); });
-mkTool('kanna', g => { part(g, bx(27, 3.6, 8), oakM, 0, 1.8, 0); rot(part(g, bx(0.7, 8, 6.4), steel, 3, 4.6, 0), 0, 0, 0.65); rot(part(g, bx(0.5, 5, 6), darkSteel, 2.2, 4.4, 0), 0, 0, 0.65); });
-mkTool('baozi', g => { part(g, bx(30, 4.6, 6.4), rose, 0, 2.3, 0); rot(part(g, cyl(0.95, 0.95, 22, 10), rose, -4, 5, 0), Math.PI / 2, 0, 0); rot(part(g, bx(0.6, 9, 4.6), steel, 3, 6, 0), 0, 0, 0.75); rot(part(g, bx(1.4, 6, 4.4), oakM, 1.4, 6.2, 0), 0, 0, 0.75); });
-mkTool('shirabiki', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.6; part(s, bx(0.25, 5, 1.7), steel, 0, 2.5, 0); part(s, bx(0.5, 11, 1.7), darkSteel, 0, 10.5, 0); });
-mkTool('kebiki', g => { part(g, bx(0.2, 1.2, 0.5), steel, 0, 0.6, 0); part(g, bx(1.8, 1.8, 20), oakM, 0, 2.1, 9); part(g, bx(9, 7, 2.6), oakM, 0, 2.4, 7); part(g, bx(1.2, 4, 1.2), rose, 0, 5, 7); });
-mkTool('modou', g => { part(g, bx(6, 4.2, 13), rose, 0, 2.6, 12); part(g, cyl(2, 2, 1.2, 16), blackM, 0, 4.9, 9); rot(part(g, cyl(2.6, 2.6, 1.6, 16), oakM, 0, 5.6, 15), 0, 0, Math.PI / 2);
-  rot(part(g, cyl(0.06, 0.06, 6, 4), blackM, 0, 1.3, 3), Math.PI / 2 - 0.3, 0, 0); part(g, cyl(0.25, 0.02, 2.4, 6), steel, 0, 1.2, 0); });
-mkTool('tape', g => { part(g, bx(7.5, 7, 3.6), yellowM, -4, 3.5, 0); part(g, bx(7.7, 2.2, 3.7), blackM, -4, 3.5, 0); part(g, bx(14, 0.08, 1.9), std(0xf0d86a, 0.5), 7, 0.25, 0); part(g, bx(0.15, 1.1, 2), steel, 14, -0.2, 0); });
-mkTool('sashigane', g => { part(g, bx(50, 0.12, 1.5), steel, 25, 0.1, 0.75); part(g, bx(1.5, 0.12, 25), steel, 0.75, 0.1, 12.5); });
-mkTool('luban', g => { part(g, bx(42.9, 0.3, 5), yellowM, 21.45, 0.15, 0); for (let i = 0; i < 8; i++) part(g, bx(4.9, 0.06, 2), LUBAN[i][3] ? toolRed : blackM, 2.68 + i * 5.3625, 0.33, -1.2); });
-mkTool('caliper', g => { part(g, bx(24, 0.3, 1.6), steel, 12, 0.15, 0); part(g, bx(0.9, 0.3, 6), steel, 0.45, 0.15, 3); part(g, bx(0.9, 0.3, 6), steel, 5.5, 0.15, 3); part(g, bx(5, 0.5, 2.6), darkSteel, 7.5, 0.25, 0); });
-mkTool('bevel', g => { part(g, bx(15, 1.4, 2.4), rose, 7.5, 0.7, 0); rot(part(g, bx(24, 0.14, 2), steel, 9, 1.5, -5), 0, 0.55, 0); part(g, cyl(0.7, 0.7, 0.5, 12), brass, 1.5, 1.6, 0); });
-mkTool('rulet', g => { const m = rule.clone(); m.visible = true; m.position.set(0, 0.06, 0); g.add(m); });
-mkTool('glue', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.5; part(s, cyl(0.9, 0.12, 3, 10), toolRed, 0, 1.5, 0); part(s, cyl(2.3, 2.3, 9, 16), whiteM, 0, 7.5, 0); part(s, cyl(2.36, 2.36, 4, 16), std(0x2c5d8a, 0.6), 0, 7.5, 0); });
-mkTool('mallet', g => { part(g, bx(12, 7, 6.5), bm.long, 0, 6, 0); rot(part(g, cyl(1, 1.2, 26, 10), bm.long, 0, 6, 16), Math.PI / 2, 0, 0); });
-mkTool('brush', g => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.5; part(s, bx(4.4, 4.5, 1), std(0x2a211a, 0.9), 0, 2.25, 0); part(s, bx(4.8, 2.4, 1.3), steel, 0, 5.7, 0); part(s, bx(1.8, 12, 1), bm.long, 0, 12.9, 0); });
-
-const tilt = (g, f) => { const s = new THREE.Group(); g.add(s); s.rotation.z = -0.55; f(s); };
-mkTool('chisel', g => tilt(g, s => { part(s, bx(1.9, 7, 0.4), steel, 0, 3.5, 0); part(s, cyl(0.5, 0.7, 2, 10), steel, 0, 8, 0); part(s, cyl(1, 0.8, 9, 12), yellowM, 0, 13.5, 0); part(s, cyl(1.05, 1.05, 0.8, 12), steel, 0, 18.3, 0); }));
-mkTool('nomi', g => tilt(g, s => { part(s, bx(2.4, 5, 0.7), steel, 0, 2.5, 0); part(s, bx(1.2, 5, 0.8), darkSteel, 0, 7.5, 0); part(s, cyl(1.15, 0.9, 10, 12), oakM, 0, 15, 0); part(s, cyl(1.25, 1.25, 1, 12), darkSteel, 0, 19.6, 0); }));
-mkTool('zao', g => tilt(g, s => { part(s, bx(1.3, 8, 1.3), darkSteel, 0, 4, 0); part(s, cyl(1.1, 0.75, 4, 10), darkSteel, 0, 10, 0); part(s, cyl(1.2, 1.1, 9, 12), rose, 0, 16.5, 0); }));
-mkTool('coping', g => { part(g, bx(0.06, 0.25, 16), steel, 0, 0.12, 0); for (const z of [-8, 8]) part(g, bx(0.5, 12, 0.5), steel, 0, 6, z); part(g, bx(0.5, 0.5, 16.5), steel, 0, 12, 0); rot(part(g, cyl(1, 0.8, 9, 10), bm.long, 0, 0.2, 13), Math.PI / 2, 0, 0); });
-mkTool('mawashi', g => { const b = part(g, bx(0.08, 2.2, 22), steel, 0, 1.1, 0); const a = b.geometry.attributes.position; for (let i = 0; i < a.count; i++) if (a.getZ(i) < 0 && a.getY(i) > 0) a.setY(i, -0.6); rot(part(g, cyl(1.1, 1.25, 20, 10), bamboo, 0, 1.6, 21), Math.PI / 2, 0, 0); });
-mkTool('gangsi', g => { rot(part(g, cyl(0.035, 0.035, 26, 5), darkSteel, 0, 0.05, 0), Math.PI / 2, 0, 0); for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI, m = part(g, cyl(0.45, 0.45, 3.7, 8), bamboo, 0, Math.sin(a) * 9 + 0.05, Math.cos(a) * 13); m.rotation.x = Math.PI / 2 - Math.atan2(Math.cos(a) * 9, -Math.sin(a) * 13); } });
-mkTool('rasp', g => tilt(g, s => { part(s, bx(2.2, 20, 0.5), darkSteel, 0, 10, 0); part(s, cyl(1, 0.9, 9, 12), bm.long, 0, 24.5, 0); }));
-mkTool('kiridashi', g => tilt(g, s => { const b = part(s, bx(1.8, 16, 0.3), darkSteel, 0, 8, 0), a = b.geometry.attributes.position; for (let i = 0; i < a.count; i++) if (a.getY(i) < 0 && a.getX(i) > 0) a.setY(i, -3.5); part(s, bx(1.84, 4, 0.1), steel, 0, 2.6, 0.14); }));
-mkTool('mucuo', g => tilt(g, s => { part(s, bx(3, 26, 0.7), darkSteel, 0, 13, 0); part(s, cyl(1.2, 1, 10, 12), rose, 0, 31, 0); }));
-mkTool('drawknife', g => { part(g, bx(1.6, 0.3, 26), steel, 0, 0.6, 0); for (const z of [-14, 14]) { part(g, bx(0.6, 0.6, 2.6), darkSteel, 0, 0.6, z); rot(part(g, cyl(1, 0.8, 9, 10), bm.long, 5, 0.6, z + Math.sign(z) * 1), 0, 0, Math.PI / 2); } });
-mkTool('hammer', g => { part(g, bx(8, 2.6, 2.6), darkSteel, 0, 2.6, 0); part(g, bx(3.4, 2.2, 0.7), darkSteel, -5.2, 3.3, 0); rot(part(g, cyl(0.95, 1.15, 26, 10), bm.long, 0, 2.6, 14), Math.PI / 2, 0, 0); });
-mkTool('genno', g => { rot(part(g, cyl(1.5, 1.5, 7.5, 8), darkSteel, 0, 2.2, 0), 0, 0, Math.PI / 2); rot(part(g, cyl(0.8, 1, 30, 10), oakM, 0, 2.2, 15.5), Math.PI / 2, 0, 0); });
-mkTool('zhuding', g => { part(g, bx(9, 5, 5), rose, 0, 4, 0); rot(part(g, cyl(0.9, 1.05, 22, 10), rose, 0, 4, 13), Math.PI / 2, 0, 0); for (let i = 0; i < 3; i++) rot(part(g, cyl(0.3, 0.18, 4.5, 8), bamboo, 6 + i * 1.3, 0.3, -1 + i * 1.5), Math.PI / 2, 0, 0.5 + i * 0.3); });
-mkTool('flat', g => tilt(g, s => { part(s, bx(1.3, 2, 0.4), std(0x2a211a, 0.9), 0, 1, 0); part(s, bx(1.45, 1.3, 0.55), steel, 0, 2.6, 0); part(s, bx(0.8, 12, 0.5), toolRed, 0, 9.2, 0); }));
-mkTool('roundb', g => tilt(g, s => { part(s, cyl(0.32, 0.04, 2.2, 10), std(0x2a211a, 0.9), 0, 1.1, 0); part(s, cyl(0.34, 0.34, 1.6, 10), steel, 0, 3, 0); part(s, cyl(0.24, 0.32, 13, 10), std(0x2c5d8a, 0.5), 0, 10.3, 0); }));
-mkTool('liner', g => tilt(g, s => { part(s, cyl(0.12, 0.02, 2, 8), std(0x2a211a, 0.9), 0, 1, 0); part(s, cyl(0.16, 0.16, 1.4, 8), brass, 0, 2.7, 0); part(s, cyl(0.12, 0.18, 15, 8), blackM, 0, 10.9, 0); }));
-mkTool('maobi', g => tilt(g, s => { part(s, cyl(0.6, 0.02, 3.4, 12), std(0x241c18, 0.9), 0, 1.7, 0); part(s, cyl(0.55, 0.55, 15, 12), bamboo, 0, 10.9, 0); part(s, cyl(0.6, 0.6, 0.6, 12), blackM, 0, 3.6, 0); }));
-mkTool('hake', g => tilt(g, s => { part(s, bx(6, 2.6, 0.5), whiteM, 0, 1.3, 0); part(s, bx(6.3, 2.2, 0.8), oakM, 0, 3.7, 0); part(s, bx(2.4, 9, 0.7), oakM, 0, 9.3, 0); }));
-mkTool('vtool', g => tilt(g, s => { part(s, bx(0.5, 7, 0.5), steel, 0, 3.5, 0); part(s, cyl(0.7, 0.95, 9, 12), bm.long, 0, 11.5, 0); part(s, cyl(0.75, 0.75, 0.8, 12), brass, 0, 7.2, 0); }));
-mkTool('maruto', g => tilt(g, s => { part(s, bx(0.9, 5, 0.35), steel, 0, 2.5, 0); part(s, bx(1.1, 11, 0.9), oakM, 0, 10.5, 0); }));
-mkTool('kedao', g => tilt(g, s => { part(s, bx(0.7, 14, 0.7), darkSteel, 0, 7, 0); part(s, cyl(0.62, 0.62, 6, 10), std(0x8a2a22, 0.8), 0, 9, 0); }));
-mkTool('pyro', g => tilt(g, s => { part(s, cyl(0.14, 0.04, 3, 8), brass, 0, 1.5, 0); part(s, cyl(0.5, 0.3, 2, 10), steel, 0, 4, 0); part(s, cyl(0.7, 0.6, 10, 12), blackM, 0, 10, 0); part(s, cyl(0.18, 0.18, 7, 6), blackM, 0, 18.5, 0); }));
-mkTool('letters', g => tilt(g, s => { part(s, bx(1, 7, 1), steel, 0, 3.5, 0); part(s, bx(1.2, 1, 1.2), darkSteel, 0, 7.4, 0); }));
-mkTool('shave', g => { part(g, bx(2.4, 1.6, 7), darkSteel, 0, 0.8, 0); part(g, bx(0.3, 2.4, 5), steel, 0.4, 1.4, 0); for (const z of [-8, 8]) rot(part(g, cyl(0.8, 0.6, 9, 10), darkSteel, 0, 1.4, z), Math.PI / 2 * Math.sign(z), 0, 0); });
-mkTool('nankin', g => { part(g, bx(2.8, 2, 9), oakM, 0, 1, 0); part(g, bx(0.3, 1.6, 5), steel, 0.5, 1.2, 0); for (const z of [-9.5, 9.5]) rot(part(g, cyl(0.9, 0.55, 10, 10), oakM, 0, 1.3, z), Math.PI / 2 * Math.sign(z), 0, 0); });
+/* ---------- the tools themselves are models made in Blender (models/tools_*.py), which 01b-models.js hangs in these groups.
+   Saws: origin on the cutting edge, blade in the YZ plane. Drills: origin at the tip, pointing down. Planes: origin under the sole, length along X. The rest: origin at the working point. */
+const cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 14), bx = (x, y, z) => new THREE.BoxGeometry(x, y, z), bamboo = std(0xc7ae6a, 0.7);
+const BITR = { drill: PLAN.legR, brace: 0.5, kiri: 0.15, wuzuan: 0.3 };       // the radius each drill's bit is modelled at: the game scales it to the size chosen
+for (const t of TOOLS) if (t.id !== 'hand' && !tools[t.m]) addTool(t.m, 0, 8, 0, 0, 0, 0).visible = false;
+for (const n in BITR) { const g = tools[n], u = g.userData; if (!u.bit) { u.bit = new THREE.Group(); g.add(u.bit); } u.r0 = BITR[n]; }

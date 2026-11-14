@@ -1,0 +1,537 @@
+{
+ "baozi": {
+  "file": "baozi.jpg",
+  "title": "File:Traditional Hand Plane, China.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Traditional_Hand_Plane,_China.jpg",
+  "author": "Rod Waddington",
+  "licence": "CC BY-SA 2.0",
+  "shows": "a traditional Chinese wooden hand plane lying among timber and shavings",
+  "note": "Stand-in: a traditional Chinese hand plane (not a Japanese kanna)."
+ },
+ "bevel": {
+  "file": "bevel.jpg",
+  "title": "File:Bevel gauge.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bevel_gauge.jpg",
+  "author": "Luke Milburn",
+  "licence": "CC BY 2.0",
+  "shows": "a hand holding a sliding bevel with a dark wooden stock and brass-tipped end against a board"
+ },
+ "block": {
+  "file": "block.jpg",
+  "title": "File:Schleifklotz.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Schleifklotz.jpg",
+  "author": "Simon A. Eugster",
+  "licence": "CC BY-SA 3.0",
+  "shows": "two sanding blocks, one wrapped in sandpaper and one bare cork-like block"
+ },
+ "brace": {
+  "file": "brace.jpg",
+  "title": "File:Bit and brace.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Bit_and_brace.JPG",
+  "author": "User Securiger on en.wikipedia",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a vintage bit-and-brace hand drill with a wooden handle, lying on a speckled surface"
+ },
+ "brace_2": {
+  "file": "brace_2.jpg",
+  "title": "File:1960s 1980s YORK hand brace drill made in Czechoslovakia view 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:1960s_1980s_YORK_hand_brace_drill_made_in_Czechoslovakia_view_1.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "a nickel-plated hand brace with a blue handle standing on a rock by reeds"
+ },
+ "brush": {
+  "file": "brush.jpg",
+  "title": "File:2000s Wistoba Chinex Plus professional trade paintbrush model 1508 50 mm width stainless steel ferrule.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2000s_Wistoba_Chinex_Plus_professional_trade_paintbrush_model_1508_50_mm_width_stainless_steel_ferrule.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "a wide flat paintbrush with a wooden handle, blue ferrule and pale bristles, seen from the side"
+ },
+ "caliper": {
+  "file": "caliper.jpg",
+  "title": "File:Vernier caliper 2016.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Vernier_caliper_2016.jpg",
+  "author": "Santeri Viinamäki",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a vernier caliper lying on a wooden table"
+ },
+ "caliper_2": {
+  "file": "caliper_2.jpg",
+  "title": "File:Mahr MarCal 16 N vernier caliper.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Mahr_MarCal_16_N_vernier_caliper.png",
+  "author": "Lucasbosch",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a close-up of the jaws and scale of a vernier caliper"
+ },
+ "chisel": {
+  "file": "chisel.jpg",
+  "title": "File:Bevel-Edge Chisel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bevel-Edge_Chisel.jpg",
+  "author": "Luke Milburn",
+  "licence": "CC BY 2.0",
+  "shows": "a bevel-edge chisel with a blue handle resting on a wooden board"
+ },
+ "clamp": {
+  "file": "clamp.jpg",
+  "title": "File:Early 20th century metal F clamp marked G S V F 31.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Early_20th_century_metal_F_clamp_marked_G_S_V_F_31.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "an old F-clamp with a wooden handle, gripping a rock outdoors"
+ },
+ "coping": {
+  "file": "coping.jpg",
+  "title": "File:Coping saw 2.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coping_saw_2.jpg",
+  "author": "Pitoutom",
+  "licence": "Public domain",
+  "shows": "a coping saw with an orange wooden handle on white"
+ },
+ "coping_2": {
+  "file": "coping_2.jpg",
+  "title": "File:Coping saw.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Coping_saw.jpg",
+  "author": "K. Murray",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a coping saw with a black handle on grey"
+ },
+ "dozuki": {
+  "file": "dozuki.jpg",
+  "title": "File:Jap saw Dozuki P2100025a.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Jap_saw_Dozuki_P2100025a.jpg",
+  "author": "Joachim Müllerchen",
+  "licence": "CC BY 2.5",
+  "shows": "a Japanese dozuki back saw with a wrapped handle, side view"
+ },
+ "drawknife": {
+  "file": "drawknife.jpg",
+  "title": "File:ZiehmesserTop.jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:ZiehmesserTop.jpeg",
+  "author": "Simon A. Eugster",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a drawknife with two black handles and a curved blade on white"
+ },
+ "drill": {
+  "file": "drill.jpg",
+  "title": "File:Cordless Drill (8559707469).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Cordless_Drill_(8559707469).jpg",
+  "author": "HomeSpot HQ",
+  "licence": "CC BY 2.0",
+  "shows": "a cordless drill with a black and orange body and a battery pack"
+ },
+ "flat": {
+  "file": "flat.jpg",
+  "title": "File:Aquarellkasten Pinsel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Aquarellkasten_Pinsel.jpg",
+  "author": "100wass",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a flat artist's brush with a green handle and silver ferrule lying on an open watercolour tin",
+  "note": "Brush lies on top of a watercolour tin rather than on its own."
+ },
+ "frame": {
+  "file": "frame.jpg",
+  "title": "File:Rammesav barn.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Rammesav_barn.jpg",
+  "author": "Hchristophersen at da.wikipedia",
+  "licence": "Public domain",
+  "shows": "a hand holding a wooden frame saw with a tensioned blade",
+  "note": "Stand-in: a western wooden frame saw."
+ },
+ "gangsi": {
+  "file": "gangsi.jpg",
+  "title": "File:Laubsäge auf grauem Untergrund.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Laubs%C3%A4ge_auf_grauem_Untergrund.jpg",
+  "author": "Gerd Fahrenhorst",
+  "licence": "CC BY 4.0",
+  "shows": "a fret (jig) saw with a deep black frame and a red handle",
+  "note": "Stand-in: a western fret saw."
+ },
+ "genno": {
+  "file": "genno.jpg",
+  "title": "File:Fäustel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:F%C3%A4ustel.jpg",
+  "author": "Björn Bornhöft",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a club hammer with a black head and a wooden handle with an orange grip end",
+  "note": "Stand-in: a German club hammer (Faeustel), a close relative of the Japanese genno."
+ },
+ "glue": {
+  "file": "glue.jpg",
+  "title": "File:Wood glue (6612809401).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Wood_glue_(6612809401).jpg",
+  "author": "The Finishing Company Richmond Va from Richmond,Virginia, United States",
+  "licence": "CC BY 2.0",
+  "shows": "a hand holding a bottle of Gorilla Wood Glue (PVA), white bottle with an orange label",
+  "note": "A hand holds the bottle; the lower edge of the bottle is cropped."
+ },
+ "hake": {
+  "file": "hake.jpg",
+  "title": "File:Brushes 1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Brushes_1.jpg",
+  "author": "Hans Bernhard (Schnobby)",
+  "licence": "CC BY-SA 3.0",
+  "shows": "four flat bristle brushes of different sizes, some with wooden handles, on white",
+  "note": "Stand-in: western flat bristle brushes."
+ },
+ "hammer": {
+  "file": "hammer.jpg",
+  "title": "File:Hammer.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Hammer.JPG",
+  "author": "Tjcase2",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a claw hammer with a wooden handle lying on a wooden table"
+ },
+ "kanna": {
+  "file": "kanna.jpg",
+  "title": "File:Japanese handplane (kanna) with wood shavings.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Japanese_handplane_(kanna)_with_wood_shavings.jpg",
+  "author": "Terasaface",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a Japanese plane (kanna) with a wooden body surrounded by curled shavings"
+ },
+ "kebiki": {
+  "file": "kebiki.jpg",
+  "title": "File:Small walnut marking Gauge.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Small_walnut_marking_Gauge.jpg",
+  "author": "J Jongsma",
+  "licence": "CC BY-SA 2.0",
+  "shows": "a wooden marking gauge with a dark stock and a brass screw"
+ },
+ "kebiki_2": {
+  "file": "kebiki_2.jpg",
+  "title": "File:Streichmaß.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Streichma%C3%9F.jpg",
+  "author": "Dmitry Makeev",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a wooden marking gauge with two parallel beams and a black stock"
+ },
+ "kedao": {
+  "file": "kedao.jpg",
+  "title": "File:2018迎新春志愿服务活动 篆刻 03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2018%E8%BF%8E%E6%96%B0%E6%98%A5%E5%BF%97%E6%84%BF%E6%9C%8D%E5%8A%A1%E6%B4%BB%E5%8A%A8_%E7%AF%86%E5%88%BB_03.jpg",
+  "author": "Cyclohexane233",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a student carving a seal stone, held in a small wooden vise, with a seal-carving knife; the knife is seen mostly as a thin black shaft",
+  "note": "Closest real relative: no clear photo of a kedao on its own was found on Commons; this shows a seal-carving knife in use on a seal stone."
+ },
+ "kiri": {
+  "file": "kiri.jpg",
+  "title": "File:Bradawl with wood handle ca 1900 by B and O Libergs Fabriks AB Rosenfors Sweden.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bradawl_with_wood_handle_ca_1900_by_B_and_O_Libergs_Fabriks_AB_Rosenfors_Sweden.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "a bradawl with a round wooden handle and a pointed steel shank"
+ },
+ "kiri_2": {
+  "file": "kiri_2.jpg",
+  "title": "File:Gimlet - tool.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gimlet_-_tool.jpg",
+  "author": "Wikipedia user Saintswithin",
+  "licence": "Public domain",
+  "shows": "a gimlet with a looped iron handle and a screw tip"
+ },
+ "kiridashi": {
+  "file": "kiridashi.jpg",
+  "title": "File:Kiridashi-Kogatana.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Kiridashi-Kogatana.JPG",
+  "author": "sleepytomcat (Jens Kraglund)",
+  "licence": "CC BY-SA 3.0",
+  "shows": "two kiridashi marking knives with cord-wrapped handles and a matchstick for scale"
+ },
+ "letters": {
+  "file": "letters.jpg",
+  "title": "File:Schlagstempel aus der DDR (Buchstaben).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Schlagstempel_aus_der_DDR_(Buchstaben).jpg",
+  "author": "Wolfemood",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a set of steel letter punches in a box beside a metal block"
+ },
+ "letters_2": {
+  "file": "letters_2.jpg",
+  "title": "File:LetterStamps.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:LetterStamps.jpg",
+  "author": "The original uploader was Graibeard at English Wikipedia.",
+  "licence": "CC BY-SA 2.0",
+  "shows": "a box of steel letter stamps with a small instruction card and a punch"
+ },
+ "liner": {
+  "file": "liner.jpg",
+  "title": "File:Pinceaux de miniaturiste à Udaipur.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Pinceaux_de_miniaturiste_%C3%A0_Udaipur.jpg",
+  "author": "Ji-Elle",
+  "licence": "CC BY-SA 4.0",
+  "shows": "two fine, thin miniature-painter brushes with yellowish handles on a dark cloth",
+  "note": "Stand-in: miniature-painter's fine brushes."
+ },
+ "luban": {
+  "file": "luban.jpg",
+  "title": "File:木製魯班曲尺.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%E6%9C%A8%E8%A3%BD%E9%AD%AF%E7%8F%AD%E6%9B%B2%E5%B0%BA.jpg",
+  "author": "氏子",
+  "licence": "CC0",
+  "shows": "a wooden Lu Ban (Chinese carpenter's) square with a graduated scale, displayed in a museum case"
+ },
+ "mallet": {
+  "file": "mallet.jpg",
+  "title": "File:Mallet menuisier.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mallet_menuisier.jpg",
+  "author": "Za",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a wooden carpenter's mallet with a rectangular head and a flat handle"
+ },
+ "maobi": {
+  "file": "maobi.jpg",
+  "title": "File:Schreibpinsel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Schreibpinsel.jpg",
+  "author": "Immanuel Giel at German Wikipedia",
+  "licence": "CC BY-SA 3.0",
+  "shows": "two Chinese calligraphy brushes with bamboo handles, one tip pointing up, on a blue cloth"
+ },
+ "maobi_2": {
+  "file": "maobi_2.jpg",
+  "title": "File:Chinese Brush for Writing Calligraphy.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chinese_Brush_for_Writing_Calligraphy.jpg",
+  "author": "epSos .de",
+  "licence": "CC BY 2.0",
+  "shows": "a Chinese calligraphy brush resting on a ceramic brush rest on a wooden surface"
+ },
+ "maruto": {
+  "file": "maruto.jpg",
+  "title": "File:Chisel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chisel.jpg",
+  "author": "Tomomarusan",
+  "licence": "CC BY 2.5",
+  "shows": "a set of wood-carving tools, small knives and gouges with wooden handles, beside a sharpening stone",
+  "note": "Stand-in: a set of wood-carving tools."
+ },
+ "mawashi": {
+  "file": "mawashi.jpg",
+  "title": "File:Keyhole-saw.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Keyhole-saw.jpg",
+  "author": "Pitoutom",
+  "licence": "Public domain",
+  "shows": "a keyhole (compass) saw with a yellow wooden handle and a long narrow blade on white",
+  "note": "Stand-in: a western keyhole saw."
+ },
+ "modou": {
+  "file": "modou.jpg",
+  "title": "File:北投文物館內展示的墨斗.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%E5%8C%97%E6%8A%95%E6%96%87%E7%89%A9%E9%A4%A8%E5%85%A7%E5%B1%95%E7%A4%BA%E7%9A%84%E5%A2%A8%E6%96%97.jpg",
+  "author": "寺人孟子",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a carved wooden Chinese ink-line marker (modou) with a spool wheel, in a museum display"
+ },
+ "modou_2": {
+  "file": "modou_2.jpg",
+  "title": "File:Sumitsubo, Japanese Cultural Center, Honolulu.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Sumitsubo,_Japanese_Cultural_Center,_Honolulu.JPG",
+  "author": "Haa900",
+  "licence": "CC0",
+  "shows": "a dark wooden Japanese ink pot (sumitsubo) with a spool wheel, in a display"
+ },
+ "mucuo": {
+  "file": "mucuo.jpg",
+  "title": "File:Circa 1960 Pferd Tools August Ruggeberg GmbH and Co KG flat smooth file cut 3 Marienheide Germany.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Circa_1960_Pferd_Tools_August_Ruggeberg_GmbH_and_Co_KG_flat_smooth_file_cut_3_Marienheide_Germany.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "a flat file with a wooden handle lying on a rock with a lake and forest behind",
+  "note": "Stand-in: a flat wood file (Chinese mucuo is a wood rasp/file)."
+ },
+ "nankin": {
+  "file": "nankin.jpg",
+  "title": "File:Bugthøvl af træ.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bugth%C3%B8vl_af_tr%C3%A6.jpg",
+  "author": "Dansker",
+  "licence": "CC BY 3.0",
+  "shows": "a wooden bench plane with a long stock, on white",
+  "note": "Stand-in: a wooden bench plane of western make."
+ },
+ "no4": {
+  "file": "no4.jpg",
+  "title": "File:Stalen Stanley blokschaaf no.4 met schaafbeitel en keerbeitel voor het plat en glad schaven van vlak hout, objectnr 76512-19.JPG",
+  "page": "https://commons.wikimedia.org/wiki/File:Stalen_Stanley_blokschaaf_no.4_met_schaafbeitel_en_keerbeitel_voor_het_plat_en_glad_schaven_van_vlak_hout,_objectnr_76512-19.JPG",
+  "author": "Museum Rotterdam",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a Stanley No. 4 steel bench plane with a wooden knob and tote"
+ },
+ "nomi": {
+  "file": "nomi.jpg",
+  "title": "File:Japanese chisels.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Japanese_chisels.jpg",
+  "author": "Rosewoman",
+  "licence": "CC BY 2.0",
+  "shows": "a row of Japanese chisels (nomi) with wooden handles and steel hoops"
+ },
+ "pencil": {
+  "file": "pencil.jpg",
+  "title": "File:Timmermanspotlood.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Timmermanspotlood.jpg",
+  "author": "Martink at Dutch Wikipedia",
+  "licence": "Public domain",
+  "shows": "a red flat carpenter's pencil with a sharpened chisel tip on a green background"
+ },
+ "pencil_2": {
+  "file": "pencil_2.jpg",
+  "title": "File:Red carpenter pencil.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Red_carpenter_pencil.jpg",
+  "author": "Santeri Viinamäki",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a red flat carpenter's pencil lying on a painted wooden board"
+ },
+ "pyro": {
+  "file": "pyro.jpg",
+  "title": "File:'Resolute' warrior burns his mark during deployment DVIDS448982.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:%27Resolute%27_warrior_burns_his_mark_during_deployment_DVIDS448982.jpg",
+  "author": "Sgt. Edwin Rodriguez",
+  "licence": "Public domain",
+  "shows": "a soldier burning a design into a wooden disc with a black pyrography pen; the tip glows red and the power unit sits beside",
+  "note": "Photo shows the pen in use rather than on its own."
+ },
+ "rasp": {
+  "file": "rasp.jpg",
+  "title": "File:Rasp with wooden handle.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Rasp_with_wooden_handle.jpg",
+  "author": "Luke Milburn",
+  "licence": "CC BY 2.0",
+  "shows": "a wood rasp with a dark handle resting on a board"
+ },
+ "roundb": {
+  "file": "roundb.jpg",
+  "title": "File:Zobelhaarpinsel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Zobelhaarpinsel.jpg",
+  "author": "Phrontis",
+  "licence": "CC BY-SA 3.0",
+  "shows": "two round brushes with dark hair tips and pale handles on white"
+ },
+ "roundb_2": {
+  "file": "roundb_2.jpg",
+  "title": "File:Kolinsky Sable Art Brushes.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Kolinsky_Sable_Art_Brushes.jpg",
+  "author": "Matter of Fact",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a group of artist's brushes with black handles, mostly flat plus a fan brush, standing upright"
+ },
+ "rulet": {
+  "file": "rulet.jpg",
+  "title": "File:All Millimetre Rule.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:All_Millimetre_Rule.jpg",
+  "author": "Fredquint",
+  "licence": "CC BY-SA 4.0",
+  "shows": "a steel rule marked in millimetres"
+ },
+ "ryoba": {
+  "file": "ryoba.jpg",
+  "title": "File:Japanese Saw Ryoba.jpeg",
+  "page": "https://commons.wikimedia.org/wiki/File:Japanese_Saw_Ryoba.jpeg",
+  "author": "Simon A. Eugster",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a Japanese ryoba double-edged saw with a wrapped handle"
+ },
+ "sashigane": {
+  "file": "sashigane.jpg",
+  "title": "File:Steel Square-1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Steel_Square-1.jpg",
+  "author": "Shakespeare at English Wikipedia",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a steel framing (carpenter's) square lying on a grey surface"
+ },
+ "saw": {
+  "file": "saw.jpg",
+  "title": "File:Swedish hand saw No 315 by AB Stridsberg and Bioerck second half of 20th century.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Swedish_hand_saw_No_315_by_AB_Stridsberg_and_Bioerck_second_half_of_20th_century.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "a Swedish hand saw with a wooden handle lying on a rock in a forest"
+ },
+ "shave": {
+  "file": "shave.jpg",
+  "title": "File:Spokeshave Kunz 51 A.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Spokeshave_Kunz_51_A.jpg",
+  "author": "Simon A. Eugster",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a spokeshave with a red body and green handles on white"
+ },
+ "shirabiki": {
+  "file": "shirabiki.jpg",
+  "title": "File:Shirabiki.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Shirabiki.jpg",
+  "author": "Sleepytomcat (Jens Kraglund)",
+  "licence": "Public domain",
+  "shows": "a Japanese marking knife (shirabiki) lying above a yellow tape measure on a wooden board"
+ },
+ "tape": {
+  "file": "tape.jpg",
+  "title": "File:Stanley dynagrip 5 m × 19 mm 33-684 01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Stanley_dynagrip_5_m_%C3%97_19_mm_33-684_01.jpg",
+  "author": "Coyau",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a yellow and black Stanley tape measure with the tape partly extended"
+ },
+ "tape_2": {
+  "file": "tape_2.jpg",
+  "title": "File:Stanley dynagrip 5 m × 19 mm 33-684 03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Stanley_dynagrip_5_m_%C3%97_19_mm_33-684_03.jpg",
+  "author": "Coyau",
+  "licence": "CC BY-SA 3.0",
+  "shows": "the face of a yellow and black Stanley 5 m tape measure"
+ },
+ "trysquare": {
+  "file": "trysquare.jpg",
+  "title": "File:Trysquare.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Trysquare.jpg",
+  "author": "Luigi Zanasi",
+  "licence": "CC BY-SA 2.0 ca",
+  "shows": "a try square with a wooden stock and steel blade lying on a workbench"
+ },
+ "trysquare_2": {
+  "file": "trysquare_2.jpg",
+  "title": "File:Try Square.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Try_Square.jpg",
+  "author": "Luke Milburn",
+  "licence": "CC BY 2.0",
+  "shows": "a hand holding a try square against a board"
+ },
+ "vtool": {
+  "file": "vtool.jpg",
+  "title": "File:1990s Henry Taylor Tools Sheffield England V gouge number 49.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:1990s_Henry_Taylor_Tools_Sheffield_England_V_gouge_number_49.jpg",
+  "author": "R. Henrik Nilsson",
+  "licence": "CC BY 4.0",
+  "shows": "a V-parting gouge with a pale wooden handle lying on a stone in sunlight"
+ },
+ "wuzuan": {
+  "file": "wuzuan.jpg",
+  "title": "File:Drille.png",
+  "page": "https://commons.wikimedia.org/wiki/File:Drille.png",
+  "author": "The original uploader was Dominique grassigli at French Wikipedia.",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a pump drill with a cross-bar, flywheel and strings, on white"
+ },
+ "wuzuan_2": {
+  "file": "wuzuan_2.jpg",
+  "title": "File:Early drill 01.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Early_drill_01.jpg",
+  "author": "Yannick Trottier",
+  "licence": "CC BY 2.5",
+  "shows": "an early hand-made pump drill with a bar, flywheel and string on a burlap cloth"
+ },
+ "zao": {
+  "file": "zao.jpg",
+  "title": "File:Mortising chisel.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Mortising_chisel.jpg",
+  "author": "David Numan",
+  "licence": "CC BY 2.0",
+  "shows": "a mortising chisel with a dark wooden handle and a thick blade on a white surface"
+ },
+ "zhuding": {
+  "file": "zhuding.jpg",
+  "title": "File:Bamboo Skewers.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bamboo_Skewers.jpg",
+  "author": "Stilfehler",
+  "licence": "CC BY-SA 3.0",
+  "shows": "a fan of pointed bamboo skewers lying on a table, with fruit at the top edge",
+  "note": "Fallback: no photo of bamboo nails (zhuding) was found; bamboo skewers show the same thin pointed bamboo pegs."
+ }
+}

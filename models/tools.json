@@ -1,0 +1,1038 @@
+{
+ "vtool": {
+  "tris": 3870,
+  "lo": [
+   -0.35,
+   -0.21,
+   -0.96
+  ],
+  "hi": [
+   13.03,
+   20.6,
+   1.5
+  ],
+  "mats": [
+   "chrome",
+   "steel",
+   "brass",
+   "wood_beech"
+  ],
+  "bit": false
+ },
+ "maruto": {
+  "tris": 2110,
+  "lo": [
+   -0.24,
+   -0.14,
+   -0.38
+  ],
+  "hi": [
+   10.37,
+   16.48,
+   0.68
+  ],
+  "mats": [
+   "chrome",
+   "steel",
+   "iron",
+   "steel_dark",
+   "wood_pale"
+  ],
+  "bit": false
+ },
+ "kedao": {
+  "tris": 4532,
+  "lo": [
+   -0.34,
+   -0.21,
+   -0.6
+  ],
+  "hi": [
+   8.1,
+   12.94,
+   0.6
+  ],
+  "mats": [
+   "steel_dark",
+   "steel",
+   "cord_red_wrap"
+  ],
+  "bit": false
+ },
+ "pyro": {
+  "tris": 6640,
+  "lo": [
+   -0.02,
+   -0.0,
+   -5.08
+  ],
+  "hi": [
+   17.66,
+   21.26,
+   1.06
+  ],
+  "mats": [
+   "brass",
+   "steel",
+   "ink",
+   "cork",
+   "plastic_black",
+   "rubber"
+  ],
+  "bit": false
+ },
+ "rasp": {
+  "tris": 2272,
+  "lo": [
+   -0.32,
+   -0.16,
+   -1.27
+  ],
+  "hi": [
+   18.29,
+   29.15,
+   1.27
+  ],
+  "mats": [
+   "rasp",
+   "steel_dark",
+   "steel",
+   "wood_beech"
+  ],
+  "bit": false
+ },
+ "kiridashi": {
+  "tris": 1209,
+  "lo": [
+   0.0,
+   0.0,
+   -0.24
+  ],
+  "hi": [
+   11.68,
+   16.33,
+   0.24
+  ],
+  "mats": [
+   "chrome",
+   "steel",
+   "steel_dark"
+  ],
+  "bit": false
+ },
+ "mucuo": {
+  "tris": 2596,
+  "lo": [
+   -1.04,
+   -0.64,
+   -1.26
+  ],
+  "hi": [
+   21.37,
+   34.05,
+   1.26
+  ],
+  "mats": [
+   "steel",
+   "file",
+   "brass",
+   "wood_rose"
+  ],
+  "bit": false
+ },
+ "nomi": {
+  "tris": 4806,
+  "lo": [
+   -1.02,
+   -0.63,
+   -1.29
+  ],
+  "hi": [
+   12.1,
+   18.58,
+   1.43
+  ],
+  "mats": [
+   "chrome",
+   "iron",
+   "steel_dark",
+   "steel",
+   "wood_oak"
+  ],
+  "bit": false
+ },
+ "zao": {
+  "tris": 4606,
+  "lo": [
+   -0.51,
+   -0.31,
+   -1.41
+  ],
+  "hi": [
+   14.83,
+   22.95,
+   1.51
+  ],
+  "mats": [
+   "steel",
+   "iron_pitted",
+   "steel_dark",
+   "wood_rose"
+  ],
+  "bit": false
+ },
+ "saw": {
+  "tris": 6216,
+  "lo": [
+   -1.36,
+   -0.41,
+   -24.0
+  ],
+  "hi": [
+   1.36,
+   16.2,
+   36.6
+  ],
+  "mats": [
+   "steel",
+   "wood_fruit",
+   "brass"
+  ],
+  "bit": false
+ },
+ "chisel": {
+  "tris": 2266,
+  "lo": [
+   -0.81,
+   -0.5,
+   -1.51
+  ],
+  "hi": [
+   12.91,
+   20.09,
+   1.61
+  ],
+  "mats": [
+   "steel",
+   "brass",
+   "wood_beech",
+   "steel_dark"
+  ],
+  "bit": false
+ },
+ "no4": {
+  "tris": 6952,
+  "lo": [
+   -13.3,
+   -0.85,
+   -3.15
+  ],
+  "hi": [
+   12.35,
+   15.0,
+   3.15
+  ],
+  "mats": [
+   "iron",
+   "japan",
+   "steel",
+   "steel_dark",
+   "chrome",
+   "brass",
+   "wood_rose"
+  ],
+  "bit": false
+ },
+ "tape": {
+  "tris": 7096,
+  "lo": [
+   -7.48,
+   -0.64,
+   -2.41
+  ],
+  "hi": [
+   14.13,
+   7.38,
+   1.92
+  ],
+  "mats": [
+   "plastic_yellow",
+   "rubber",
+   "plastic_black",
+   "chrome",
+   "paint_yellow",
+   "paint_red",
+   "plastic_white",
+   "steel_dark",
+   "decal_tape"
+  ],
+  "bit": false
+ },
+ "sashigane": {
+  "tris": 64,
+  "lo": [
+   0.0,
+   -0.0,
+   0.0
+  ],
+  "hi": [
+   50.0,
+   0.13,
+   25.0
+  ],
+  "mats": [
+   "steel",
+   "decal_sashi",
+   "steel_dark"
+  ],
+  "bit": false
+ },
+ "luban": {
+  "tris": 1648,
+  "lo": [
+   -0.08,
+   -0.04,
+   -2.58
+  ],
+  "hi": [
+   42.98,
+   0.57,
+   2.58
+  ],
+  "mats": [
+   "wood_lacq",
+   "decal_luban",
+   "brass"
+  ],
+  "bit": false
+ },
+ "rulet": {
+  "tris": 256,
+  "lo": [
+   -50.0,
+   0.0,
+   -1.6
+  ],
+  "hi": [
+   50.0,
+   0.1,
+   1.6
+  ],
+  "mats": [
+   "steel",
+   "decal_rule"
+  ],
+  "bit": false
+ },
+ "caliper": {
+  "tris": 2534,
+  "lo": [
+   -0.01,
+   0.0,
+   -2.9
+  ],
+  "hi": [
+   27.0,
+   0.7,
+   5.18
+  ],
+  "mats": [
+   "steel",
+   "decal_caliper",
+   "decal_vernier"
+  ],
+  "bit": false
+ },
+ "bevel": {
+  "tris": 3108,
+  "lo": [
+   -1.76,
+   -0.12,
+   -11.72
+  ],
+  "hi": [
+   18.41,
+   2.49,
+   2.2
+  ],
+  "mats": [
+   "wood_rose",
+   "brass",
+   "steel_dark"
+  ],
+  "bit": false
+ },
+ "modou": {
+  "tris": 9130,
+  "lo": [
+   -3.07,
+   0.0,
+   -0.31
+  ],
+  "hi": [
+   3.46,
+   5.94,
+   19.71
+  ],
+  "mats": [
+   "wood_rose",
+   "ink",
+   "brass",
+   "cord_black",
+   "steel_dark",
+   "steel"
+  ],
+  "bit": false
+ },
+ "kebiki": {
+  "tris": 1164,
+  "lo": [
+   -4.74,
+   -1.54,
+   -0.62
+  ],
+  "hi": [
+   4.74,
+   4.44,
+   19.4
+  ],
+  "mats": [
+   "wood_oak",
+   "steel",
+   "steel_dark",
+   "wood_rose",
+   "burn"
+  ],
+  "bit": false
+ },
+ "trysquare": {
+  "tris": 1608,
+  "lo": [
+   -5.12,
+   -13.62,
+   -0.99
+  ],
+  "hi": [
+   30.0,
+   4.62,
+   0.99
+  ],
+  "mats": [
+   "steel",
+   "decal_sashi",
+   "wood_rose",
+   "brass"
+  ],
+  "bit": false
+ },
+ "ryoba": {
+  "tris": 3662,
+  "lo": [
+   -1.17,
+   -0.24,
+   -15.0
+  ],
+  "hi": [
+   1.17,
+   10.75,
+   47.03
+  ],
+  "mats": [
+   "steel",
+   "steel_dark",
+   "cord_black",
+   "rattan",
+   "wood_pale"
+  ],
+  "bit": false
+ },
+ "dozuki": {
+  "tris": 3288,
+  "lo": [
+   -0.99,
+   -0.11,
+   -12.0
+  ],
+  "hi": [
+   0.99,
+   6.53,
+   38.52
+  ],
+  "mats": [
+   "steel",
+   "steel_dark",
+   "horn",
+   "rattan",
+   "wood_pale"
+  ],
+  "bit": false
+ },
+ "mawashi": {
+  "tris": 2206,
+  "lo": [
+   -0.91,
+   -0.21,
+   -12.25
+  ],
+  "hi": [
+   0.91,
+   3.37,
+   32.34
+  ],
+  "mats": [
+   "steel",
+   "steel_dark",
+   "wood_pale"
+  ],
+  "bit": false
+ },
+ "frame": {
+  "tris": 10348,
+  "lo": [
+   -1.1,
+   -3.3,
+   -36.06
+  ],
+  "hi": [
+   1.3,
+   30.5,
+   36.06
+  ],
+  "mats": [
+   "steel",
+   "wood_rose",
+   "wood_fruit",
+   "steel_dark",
+   "cord",
+   "bamboo"
+  ],
+  "bit": false
+ },
+ "coping": {
+  "tris": 3490,
+  "lo": [
+   -1.21,
+   -1.06,
+   -9.93
+  ],
+  "hi": [
+   1.21,
+   13.08,
+   21.33
+  ],
+  "mats": [
+   "steel_dark",
+   "steel",
+   "chrome",
+   "wood_beech"
+  ],
+  "bit": false
+ },
+ "gangsi": {
+  "tris": 5512,
+  "lo": [
+   -1.06,
+   -1.64,
+   -13.81
+  ],
+  "hi": [
+   1.11,
+   9.76,
+   13.81
+  ],
+  "mats": [
+   "bamboo",
+   "bamboo_node",
+   "steel_dark",
+   "cord"
+  ],
+  "bit": false
+ },
+ "drill": {
+  "tris": 11913,
+  "lo": [
+   -3.45,
+   0.0,
+   -3.84
+  ],
+  "hi": [
+   19.55,
+   27.52,
+   3.84
+  ],
+  "mats": [
+   "steel",
+   "steel_dark",
+   "plastic_black",
+   "plastic_white",
+   "plastic_red",
+   "rubber",
+   "paint_green"
+  ],
+  "bit": true
+ },
+ "brace": {
+  "tris": 6028,
+  "lo": [
+   -2.81,
+   0.0,
+   -2.79
+  ],
+  "hi": [
+   9.3,
+   33.77,
+   2.79
+  ],
+  "mats": [
+   "chrome",
+   "steel_dark",
+   "steel",
+   "wood_rose"
+  ],
+  "bit": true
+ },
+ "kiri": {
+  "tris": 1874,
+  "lo": [
+   -0.64,
+   0.0,
+   -0.64
+  ],
+  "hi": [
+   0.64,
+   35.66,
+   0.64
+  ],
+  "mats": [
+   "steel_dark",
+   "wood_pale"
+  ],
+  "bit": true
+ },
+ "wuzuan": {
+  "tris": 3250,
+  "lo": [
+   -11.2,
+   0.0,
+   -4.55
+  ],
+  "hi": [
+   11.2,
+   35.55,
+   4.55
+  ],
+  "mats": [
+   "steel_dark",
+   "wood_rose",
+   "wood_fruit",
+   "cord"
+  ],
+  "bit": true
+ },
+ "block": {
+  "tris": 1968,
+  "lo": [
+   -5.51,
+   -0.0,
+   -3.36
+  ],
+  "hi": [
+   5.51,
+   3.86,
+   3.36
+  ],
+  "mats": [
+   "cork_fine",
+   "sandpaper"
+  ],
+  "bit": false
+ },
+ "kanna": {
+  "tris": 480,
+  "lo": [
+   -13.75,
+   -0.42,
+   -4.0
+  ],
+  "hi": [
+   13.75,
+   6.87,
+   4.0
+  ],
+  "mats": [
+   "wood_oak",
+   "burn",
+   "steel_dark",
+   "steel",
+   "iron"
+  ],
+  "bit": false
+ },
+ "baozi": {
+  "tris": 1776,
+  "lo": [
+   -15.36,
+   -0.32,
+   -11.4
+  ],
+  "hi": [
+   15.37,
+   8.94,
+   11.39
+  ],
+  "mats": [
+   "wood_rose",
+   "steel_dark",
+   "steel"
+  ],
+  "bit": false
+ },
+ "shave": {
+  "tris": 4942,
+  "lo": [
+   -3.9,
+   -0.07,
+   -12.81
+  ],
+  "hi": [
+   1.49,
+   3.31,
+   12.81
+  ],
+  "mats": [
+   "japan",
+   "iron",
+   "steel",
+   "brass"
+  ],
+  "bit": false
+ },
+ "nankin": {
+  "tris": 818,
+  "lo": [
+   -1.6,
+   -0.07,
+   -14.76
+  ],
+  "hi": [
+   1.41,
+   1.72,
+   14.76
+  ],
+  "mats": [
+   "wood_oak",
+   "steel_dark",
+   "steel"
+  ],
+  "bit": false
+ },
+ "mallet": {
+  "tris": 560,
+  "lo": [
+   -6.85,
+   2.48,
+   -3.33
+  ],
+  "hi": [
+   6.84,
+   9.52,
+   29.06
+  ],
+  "mats": [
+   "wood_beech"
+  ],
+  "bit": false
+ },
+ "hammer": {
+  "tris": 3574,
+  "lo": [
+   -7.77,
+   1.03,
+   -1.57
+  ],
+  "hi": [
+   5.38,
+   4.17,
+   28.46
+  ],
+  "mats": [
+   "steel_dark",
+   "steel",
+   "wood_ash",
+   "wood_rose"
+  ],
+  "bit": false
+ },
+ "genno": {
+  "tris": 1430,
+  "lo": [
+   -4.09,
+   0.57,
+   -1.61
+  ],
+  "hi": [
+   3.9,
+   3.83,
+   30.32
+  ],
+  "mats": [
+   "steel_dark",
+   "steel",
+   "wood_oak"
+  ],
+  "bit": false
+ },
+ "zhuding": {
+  "tris": 1158,
+  "lo": [
+   -4.51,
+   -0.01,
+   -2.99
+  ],
+  "hi": [
+   11.83,
+   6.58,
+   24.2
+  ],
+  "mats": [
+   "wood_rose",
+   "wood_beech",
+   "bamboo",
+   "bamboo_skin"
+  ],
+  "bit": false
+ },
+ "drawknife": {
+  "tris": 4014,
+  "lo": [
+   -1.8,
+   0.14,
+   -16.96
+  ],
+  "hi": [
+   10.32,
+   2.26,
+   16.96
+  ],
+  "mats": [
+   "steel_dark",
+   "steel",
+   "brass",
+   "wood_fruit"
+  ],
+  "bit": false
+ },
+ "clamp": {
+  "tris": 7464,
+  "lo": [
+   -2.07,
+   -0.04,
+   -1.32
+  ],
+  "hi": [
+   9.26,
+   34.96,
+   1.32
+  ],
+  "mats": [
+   "steel_dark",
+   "paint_red",
+   "steel",
+   "wood_beech"
+  ],
+  "bit": false
+ },
+ "brush": {
+  "tris": 4020,
+  "lo": [
+   -2.39,
+   -1.23,
+   -0.85
+  ],
+  "hi": [
+   11.58,
+   20.04,
+   0.85
+  ],
+  "mats": [
+   "bristle",
+   "chrome",
+   "steel",
+   "wood_beech"
+  ],
+  "bit": false
+ },
+ "flat": {
+  "tris": 3078,
+  "lo": [
+   -0.58,
+   -0.34,
+   -0.44
+  ],
+  "hi": [
+   10.45,
+   16.99,
+   0.44
+  ],
+  "mats": [
+   "bristle_tan",
+   "chrome",
+   "paint_red",
+   "wood_pale"
+  ],
+  "bit": false
+ },
+ "roundb": {
+  "tris": 2618,
+  "lo": [
+   -0.0,
+   -0.0,
+   -0.47
+  ],
+  "hi": [
+   10.34,
+   16.8,
+   0.47
+  ],
+  "mats": [
+   "bristle_tan",
+   "chrome",
+   "paint_blue"
+  ],
+  "bit": false
+ },
+ "liner": {
+  "tris": 1610,
+  "lo": [
+   -0.0,
+   -0.0,
+   -0.27
+  ],
+  "hi": [
+   10.1,
+   16.45,
+   0.27
+  ],
+  "mats": [
+   "bristle_tan",
+   "brass",
+   "paint_black"
+  ],
+  "bit": false
+ },
+ "maobi": {
+  "tris": 4174,
+  "lo": [
+   -0.0,
+   -0.0,
+   -0.6
+  ],
+  "hi": [
+   12.96,
+   20.94,
+   0.6
+  ],
+  "mats": [
+   "bristle_ink",
+   "bristle_pale",
+   "horn",
+   "bamboo",
+   "cord_red"
+  ],
+  "bit": false
+ },
+ "hake": {
+  "tris": 5350,
+  "lo": [
+   -2.63,
+   -1.61,
+   -0.49
+  ],
+  "hi": [
+   8.6,
+   13.26,
+   0.49
+  ],
+  "mats": [
+   "bristle_pale",
+   "wood_pale",
+   "cord"
+  ],
+  "bit": false
+ },
+ "pencil": {
+  "tris": 172,
+  "lo": [
+   -0.17,
+   -0.11,
+   -0.35
+  ],
+  "hi": [
+   10.5,
+   14.87,
+   0.35
+  ],
+  "mats": [
+   "paint_red",
+   "wood_pale",
+   "graphite",
+   "ink"
+  ],
+  "bit": false
+ },
+ "shirabiki": {
+  "tris": 128,
+  "lo": [
+   -0.0,
+   -0.0,
+   -0.85
+  ],
+  "hi": [
+   9.6,
+   14.2,
+   0.85
+  ],
+  "mats": [
+   "iron",
+   "chrome"
+  ],
+  "bit": false
+ },
+ "glue": {
+  "tris": 4348,
+  "lo": [
+   -0.11,
+   -0.06,
+   -2.0
+  ],
+  "hi": [
+   8.51,
+   12.83,
+   2.01
+  ],
+  "mats": [
+   "plastic_red",
+   "plastic_white",
+   "decal_glue"
+  ],
+  "bit": false
+ },
+ "letters": {
+  "tris": 452,
+  "lo": [
+   -0.18,
+   -0.08,
+   -0.5
+  ],
+  "hi": [
+   4.08,
+   6.23,
+   0.5
+  ],
+  "mats": [
+   "steel",
+   "steel_dark"
+  ],
+  "bit": false
+ }
+}

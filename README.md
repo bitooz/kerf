@@ -7,21 +7,22 @@ A hand-tool woodworking bench for the desktop browser, in three.js. It has two p
 - **The lesson** (optional). You build a four-legged stool from one board and one round bar, step by step: mark with a pencil against a steel rule, saw, sand, drill four sockets, glue in the legs and choose a finish. The finished stool is tested on the bench, and a report lists every measurement against the plan.
 - **The workshop.** A timber rack, a chest of 50 tools and an empty bench, with no steps and no prompts. Pick one of 13 plans from the gallery (cutting board, stool, crate, picture frame, coat rack, toy car, bench, bookshelf, ladder, shoe rack, birdhouse, chair, table) and you get its cut list and a see-through model on the bench, or choose free build and make anything. Two finished examples are in the gallery too, to look at and take apart: four joints ready to go together, and a small timber-framed house with a dragon on each bargeboard. The start screen has a button that skips the lesson.
 
-The timber, the workshop and the tools are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
+The timber and the workshop are built in code, the wood grain is drawn on a canvas, and the sound is synthesised with Web Audio. The tools are models made in Blender (see “The tools' models” below). three.js r128 loads from cdnjs, so the page needs an internet connection the first time.
 
 ## Run it
 
-Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build.
+Open `public/index.html` in a current desktop Chrome, Edge, Firefox or Safari. Nothing to install or build. The tools' models are in `public/toolpack.js`, beside the page, and arrive a moment after it.
 
 ## The files
 
-The page is `public/index.html`, its looks are `public/style.css`, and the game is thirteen scripts in `public/js/`, loaded in order. They are plain scripts that share their names, not modules, so the page opens straight from the folder.
+The page is `public/index.html`, its looks are `public/style.css`, and the game is fourteen scripts in `public/js/`, loaded in order. They are plain scripts that share their names, not modules, so the page opens straight from the folder.
 
 | File | What is in it |
 |---|---|
-| `01-stage.js` | The room, the light, the wood grain, the tools of the lesson, sound, the camera |
+| `01-stage.js` | The room, the light, the wood grain, where the lesson's tools rest, sound, the camera |
+| `01b-models.js` | The tools' models: unpacking `toolpack.js`, their materials, what their metal reflects, the tools on the pegboard |
 | `02-lesson.js` | The stool lesson |
-| `03-shop-tools.js` | The timber on the rack, every tool in the chest and what it does, the models of the tools |
+| `03-shop-tools.js` | The timber on the rack, every tool in the chest and what it does |
 | `04-solid.js` | Solid wood: a cut part as a set of convex cells, the cuts, the mesh they make, collisions between real shapes |
 | `05-parts.js` | Paint and carving, making and moving parts, snapping, pointing at them |
 | `06-work.js` | What the mouse and the keys do in the workshop: hand, marks, saws, drills, planes |
@@ -33,13 +34,13 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 | `12-export.js` | GLB, OBJ and FBX |
 | `13-start.js` | The start screen, the first frame, and `window.__shop`, a handle for testing from the console |
 
-`npm run build` (`node build.mjs`, no dependencies) writes all of it into one page, `dist/index.html`, with the scripts inside a function of their own. That page is what goes online.
+`npm run build` (`node build.mjs`, no dependencies) writes all of it into one page, `dist/index.html`, with the scripts inside a function of their own, and copies the tools' models to `dist/assets/toolpack.js`. The page and that one file are what go online.
 
 ## Online
 
 https://kerf.bekr.uz is the address to give out. The game also answers at https://carpenter.bekr.uz and https://measure-twice.filo.im (and https://measure-twice.bekhruzbek-rakh.workers.dev). They are the same Worker and the same shared links. A browser keeps a player's own bench under the address it was made at, so a bench autosaved at one address does not appear at the other; that is why the older address stays.
 
-One Worker, `src/worker.js`. It returns `dist/index.html`, which is built into it as text, with a card written into its head for wherever the link is posted, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
+One Worker, `src/worker.js`, and one static file. The file is `dist/assets/toolpack.js`, the tools' models, which Cloudflare serves by itself (`assets` in `wrangler.jsonc`); the page asks for it under a name that carries its fingerprint, so browsers keep it. The Worker returns `dist/index.html`, which is built into it as text, with a card written into its head for wherever the link is posted, keeps shared benches in a KV namespace behind `/api/share`, and backs up each browser's own bench in an R2 bucket behind `/api/bench`.
 
 ```sh
 cd measure-twice
@@ -48,6 +49,28 @@ npm run deploy     # builds dist/index.html, then the same Worker, from this fol
 ```
 
 Earlier versions were put online through the Cloudflare API, with a minified copy of the page, because the sessions that built them had no wrangler login. Since 13 November 2026 it goes online with `npx wrangler deploy` from this folder, which sends `dist/index.html` as it is built, not minified.
+
+## The tools' models
+
+Every tool in the chest, the lesson's saw, drill, sanding block, pencil and rule, and what hangs on the pegboard, is a model made in Blender: 52 of them, 180,388 triangles together, 1.26 MB to load with all their maps. Each is a short Python function that builds the tool from real measurements: `models/tools_*.py`, on the helpers in `models/lib.py` (turned shapes, shapes carved round from a board, swept ovals, blades with a ground bevel, slotted screws, knurling). They are written in the game's own coordinates and centimetres, with the origin where the game holds the tool: on the cutting edge of a saw, at the tip of a bit, under the sole of a plane.
+
+| In `models/` | |
+|---|---|
+| `lib.py` | The helpers, the list of materials, UVs at true scale (the maps repeat, so nothing is unwrapped) |
+| `tools_core.py`, `tools_measure.py`, `tools_saws.py`, `tools_shape.py`, `tools_carve.py`, `tools_small.py` | The tools, by family |
+| `textures.py`, `tex/` | The shared maps, drawn with numpy: brushed steel, blued steel, brass, three woods, bamboo, rattan, cord, cork, bristle, rasp and file teeth, and the engraved scales of the rules, the calipers, the tape and the Lu Ban ruler |
+| `build.py` | Run by Blender: builds the tools, renders them with Cycles for review, bakes shade into the hollows (kept in the vertices), writes `tools.glb` |
+| `tools.glb`, `tools.json` | What Blender wrote: one GLB of all the tools, each a node named as in the game, in metres, with PBR materials and the maps inside; and each tool's size and triangle count |
+| `pack.mjs` | Turns `tools.glb` into `public/toolpack.js`: the same meshes in 16 and 8 bits, written as differences so that they gzip small, with the same pictures |
+| `run.sh`, `final.sh`, `sheet.py` | Run Blender on a rented GPU machine over SSH: a few tools for review, or the whole pass |
+| `refs/` | A photograph of each real tool from Wikimedia Commons, with `credits.json` |
+| `review/tiles/` | Blender's four renders of each tool from the last whole pass |
+| `capture.js`, `contact.mjs`, `verdicts.json`, `contact-sheet.html` | The contact sheet: each tool's photograph beside its Blender render and the game's own picture of it, with what was judged of each |
+| `smoke.js` | A check to run with Playwright after any change: every tool is picked up and used on a board, a board is sawn in two, a hole is drilled |
+
+To change a tool: edit its function, rent a machine (Blender 5.1 with a GPU; the scripts expect the SSH alias `vast-kerf`), `models/run.sh review tools_saws ryoba` to look at it beside its photograph, then `models/final.sh`, which rebuilds everything and the pack. The game needs nothing else changed: a tool's model is found by its name.
+
+In the game, `01b-models.js` asks for the pack as the page starts, unpacks it, and hangs each tool's meshes in the group the game already moves about. Until the pack is there the tools are invisible and everything else works; the pictures in the chest are taken when it arrives. Steel and brass reflect a small workshop made of a few lit panels, which is drawn once into an environment map; only the tools use it.
 
 ## Keeping, sharing, exporting
 
@@ -161,6 +184,8 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 
 ## Not done yet
 
+- The tools' models are clean and new: their wear is a few shared maps and shade baked into the hollows, with no dents, rust, chipped paint or makers' names of their own. Wood has no end grain. The teeth of the rasp and the file, the windings of rattan and all bristles are maps on smooth shapes. `models/contact-sheet.html` says what was judged of each tool, beside its photograph.
+- The models have been looked at only in pictures taken by scripts (Blender's renders, and the game in a headless Chrome), not on a screen during play.
 - The straight saws cut across a part at up to 45°, or along it. A bevel through the thickness of a board cannot be sawn.
 - The fret saws cut straight through, square to the face. There is no curved cut that stops part-way, and a recess is always a four-sided shape with a flat floor.
 - The chisel cuts square, leaning or dovetailed recesses. A sloping floor, such as the seat of a rafter, cannot be cut. Dowels cannot be chiselled, sawn to a shape or rasped.

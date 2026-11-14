@@ -29,8 +29,11 @@ function stepOpt(d, big) {
 }
 function setTool(id) {
   if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
-  for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === t.slot); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && im.dataset.t !== cur.id) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }
+  barPics(t.slot);
   step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely at a part'); renderOpts(); meter(null);
+}
+function barPics(on, again) {                                // the toolbar shows, in each slot, the tool that slot holds now
+  for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === on); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && (again || im.dataset.t !== cur.id)) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }
 }
 function selectSlot(s) { if (s === 'hand') return setTool('hand'); const t = tool(); if (t.slot !== s) return setTool(SB.slot[s]); const list = TOOLS.filter(x => x.slot === s); setTool(list[(list.indexOf(t) + 1) % list.length].id); }
 function fillChest(slot) {                                   // the tool chest shows one kind of tool at a time, chosen on the left
@@ -63,6 +66,7 @@ function openTimber() { if (!SB.cut) $('timber').hidden = false; }
 let shopBuilt = false, galleryBuilt = false, clearT = 0;
 function buildShop() {
   shopBuilt = true; SB.timg = toolThumbs(); const bar = $('tools');
+  if (!MODEL.ready) whenModels(() => { SB.timg = toolThumbs(); barPics(tool().slot, true); if (SB.cat) fillChest(SB.cat); });       // the pictures of the tools are taken when their models are here
   SLOTS.forEach(([slot, label], i) => { const b = mk('button'); b.type = 'button'; b.dataset.s = slot; b.title = label + ' (press ' + SLOTKEYS[i] + ' again for the next one)'; if (slot !== 'hand') { const im = new Image(); im.alt = ''; b.appendChild(im); } else b.appendChild(mk('i', 'palm', '☞'));
     b.append(mk('span', '', label), mk('kbd', '', SLOTKEYS[i])); b.addEventListener('click', () => { b.blur(); selectSlot(slot); }); bar.appendChild(b); });
   const cb = mk('button', 'chestb', 'Tool chest'); cb.type = 'button'; cb.appendChild(mk('kbd', '', 'Tab')); cb.addEventListener('click', () => { cb.blur(); openChest(); }); bar.appendChild(cb);
