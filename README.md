@@ -169,7 +169,7 @@ A part that has been chiselled, pierced, drilled or rasped is real wood with rea
 | A half lap, a cross lap, a housing | Chisel: a recess that runs out over the edges, half the thickness deep. Lean it for timbers that cross at an angle |
 | A dovetail lap | Chisel with C pressed: the recess is narrow where it meets the edge and wider inside. On the tail, cut the two waste pieces the same way, starting at the end of the beam |
 | A window, a door, a lattice, a profile | Fret saw: a ready shape, or a line drawn by hand |
-| A pinned joint | Drill through the assembled joint (the bit goes on from one part into the next), push a dowel through, then drive it home with the mallet |
+| A pinned joint | Drill through the assembled joint (the bit goes on from one part into the next), push a dowel through, then drive it home with the mallet. While the dowel is through, the parts cannot be lifted apart or turned out of the joint, only slid along the dowel: knock the dowel loose and slide it out first |
 | A figure in the round | Saw its outline from the side and again from above with a fret saw, then take the corners off with rasp and knife |
 
 To put a joint together, hold the part over its place: its cheeks snap to the walls of the mortise when they come within 7 mm, and when it is let go it drops in as far as its shoulders. Then J, or a click with the mallet, drives it home.
@@ -195,7 +195,7 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - A rasp takes a flat off a corner, so a carved shape is made of small flats. There is no gouge that hollows a surface, and no smoothing of the flats into one curve.
 - A carved line from the gouges is still shaded to look cut, in the colour of the timber, on a surface that stays flat. It is kept apart from paint, so sanding takes paint and scorch marks off quickly and wears a groove down only slowly. Under an oil or a stain it stays the colour of bare wood.
 - Paint and carving sit on the flat outside faces of the timber. The floor of a recess, the wall of an opening, a rounded corner and a rasped flat cannot be painted. Mitred ends cannot be painted.
-- Pencil lines run across the whole part, over any recess in it. They are left out of an exported model.
+- Pencil lines lie on the faces the part had when it was stock, and on a corner eased since: wood cut away takes its line with it, and a face laid bare by a cut carries none. They are left out of an exported model.
 - Holes in dowels are still dark discs on the surface, in the game and in an exported model.
 - Collisions treat a dowel as a square bar and take no account of rounded corners, and parts never tip over: a part hanging off an edge stays level.
 - Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
