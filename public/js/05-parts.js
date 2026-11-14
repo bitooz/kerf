@@ -172,7 +172,8 @@ function settleAll() {                                       // everything that 
 function stepUp(ps, mx, mz) {                                // hop onto a low obstacle, as a hand would
   const b = gbox(ps), g = ps[0].grp, y0 = b.min.y; let up = 0;
   for (const q of SB.pieces) { const c = q.box; if (q.grp !== g && c.max.y > y0 + 0.02 && c.max.y <= y0 + STEP && b.min.x + mx < c.max.x + 0.5 && b.max.x + mx > c.min.x - 0.5 && b.min.z + mz < c.max.z + 0.5 && b.max.z + mz > c.min.z - 0.5) up = Math.max(up, c.max.y - y0); }
-  if (!up) return; moveGroup(ps, mx, up + 0.002, mz); if (hits(ps)) moveGroup(ps, -mx, -up - 0.002, -mz);
+  if (!up) return; if (sweep(ps, 0, up + 0.002, 0) < 1) { moveGroup(ps, 0, y0 - gbox(ps).min.y, 0); return; }   /* pegged, or under something: it does not hop */
+  moveGroup(ps, mx, 0, mz); if (hits(ps)) moveGroup(ps, -mx, -up - 0.002, -mz);
 }
 function slide(ps, dx, dz) { for (const m of [[dx, 0], [0, dz]]) { if (!m[0] && !m[1]) continue; const f = sweep(ps, m[0], 0, m[1]); if (f < 1 && !ps[0].float) stepUp(ps, m[0] * (1 - f), m[1] * (1 - f)); } }
 function snapGroup(ps, axes) {                               // line faces up with neighbouring parts
@@ -210,15 +211,36 @@ function dowelSnap(p, ps) {                                  // seat a dowel in 
   return false;
 }
 function turn(ps, axis, ang) {
-  const save = ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]); rotateGroup(ps, axis, ang); const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0);
-  if (!hits(ps)) { if (!ps[0].float) fall(ps); return; }
-  if (ps[0].float) { ps.forEach((q, i) => { q.mesh.position.copy(save[i][0]); q.mesh.quaternion.copy(save[i][1]); touch(q); }); toast('No room to turn it there.'); return; }
-  let up = 0; while (hits(ps) && up < 240) { moveGroup(ps, 0, 2, 0); up += 2; } fall(ps);
+  const keep = () => ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]), back = s => ps.forEach((q, i) => { q.mesh.position.copy(s[i][0]); q.mesh.quaternion.copy(s[i][1]); touch(q); });
+  const N = Math.max(1, Math.round(Math.abs(ang) / (Math.PI / 12)));   /* the turn is tried a little at a time: a tenon cannot swing out through the wall of its mortise */
+  const turned = () => { const s = keep(); for (let i = 1; i <= N; i++) { back(s); rotateGroup(ps, axis, ang * i / N); const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0); if (hits(ps)) { back(s); return false; } } return true; };
+  const save = keep(); if (turned()) { if (!ps[0].float) fall(ps); return; }
+  back(save); if (ps[0].float) { toast('No room to turn it there.'); return; }
+  for (let up = 0; up < 240; up += 2) {                      // as a hand would: lift it clear, turn it, set it down. What is pegged, or lies under something, cannot be lifted
+    if (sweep(ps, 0, 2, 0) < 1) break; if (turned()) { fall(ps); return; } }
+  back(save); toast(pegOf(ps) ? 'A peg holds it there. Slide it off the peg, or take the peg out, before turning it.' : 'It cannot be lifted clear to turn it: something holds it or lies on it.');
+}
+function pegOf(ps) {                                         // a dowel through one of these parts and through a part that is not one of them
+  for (const d of SB.pieces) { if (d.st.kind !== 'round' || ps.includes(d)) continue; if (ps.some(p => inHole(d, p)) && SB.pieces.some(q => q !== d && !ps.includes(q) && inHole(d, q))) return d; }
+  return null;
+}
+const MARK_V = 'varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  MARK_F = 'uniform vec3 uH; uniform vec4 uR; uniform vec3 uM; uniform vec3 uC; varying vec3 vP; varying vec3 vN;\n' +
+    'void main() {\n' +
+    '  float d = abs((uM.z > 0.5 ? vP.z : vP.x) - uM.x), aa = max(fwidth(d), 1e-5), a = clamp((uM.y - d) / aa + 0.5, 0.0, 1.0); if (a < 0.02) discard;\n' +
+    '  vec3 q = abs(vP), n = abs(vN); float r = vP.y > 0.0 ? (vP.z > 0.0 ? uR.x : uR.y) : (vP.z > 0.0 ? uR.w : uR.z);\n' +      /* the line lies on the faces the stock had, and on an eased corner between them: not on wood laid bare by a cut */
+    '  bool face = (n.y > 0.9 && q.y > uH.y - 0.012) || (uM.z < 0.5 && n.z > 0.9 && q.z > uH.z - 0.012);\n' +
+    '  if (!face && !(r > 0.01 && q.y > uH.y - r - 0.01 && q.z > uH.z - r - 0.01 && n.x < 0.3)) discard;\n' +
+    '  gl_FragColor = vec4(uC, a);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}';
+function markMat(p, m) {                                     // pencil on wood: drawn on the part's own surface, so a line is cut away with the wood it was on
+  return new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, extensions: { derivatives: true },
+    uniforms: { uH: { value: V3(p.hx, p.hy, p.hz) }, uR: { value: new THREE.Vector4(p.er[0], p.er[1], p.er[2], p.er[3]) }, uM: { value: V3(m.along ? m.z : m.x, m.w / 2, m.along ? 1 : 0) }, uC: { value: graphite.color } } });
 }
 function addMark(p, m) {
-  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return;
-  const mesh = new THREE.Mesh(m.along ? bx(p.hx * 2, p.hy * 2 + 0.02, w) : round ? new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true) : bx(w, p.hy * 2 + 0.02, p.hz * 2 + 0.02), graphite);
-  if (round) mesh.rotation.z = Math.PI / 2; mesh.position.set(m.along ? 0 : m.x, 0, m.along ? m.z : 0); p.mesh.add(mesh); p.marks.push({ x: m.x || 0, z: m.z || 0, along: !!m.along, w, mesh });
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w };
+  const mesh = round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));
+  if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; } else { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); }   /* a corner eased after the line was drawn still carries it */
+  p.mesh.add(mesh); k.mesh = mesh; p.marks.push(k);
 }
 function holeDisc(p, h, exit) {
   const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(exit ? -h.sg : h.sg), m = new THREE.Mesh(new THREE.CircleGeometry(h.d / 2, 28), holeMat);
@@ -273,7 +295,7 @@ function sbGlue(p) {
 function knock(p) {
   if (loose(p)) return; const mates = groupOf(p).filter(q => q !== p);
   for (const n of p.nails.slice()) { const got = nailReach(p, n); if (mates.some(q => got.has(q))) pullNail(p, n); } for (const q of mates) for (const n of q.nails.slice()) if (nailReach(q, n).has(p)) pullNail(q, n);
-  p.grp = ++SB.n; toast('Knocked loose.'); thunk(); settleAll(); sbRefresh();
+  p.grp = ++SB.n; toast(p.st.kind !== 'round' && pegOf([p]) ? 'Knocked loose, but a peg still runs through it: it moves only along the peg until the peg is out.' : 'Knocked loose.'); thunk(); settleAll(); sbRefresh();
 }
 const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm2(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · joined, ' + n + ' parts' : ''); };
 
