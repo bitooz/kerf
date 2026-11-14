@@ -44,7 +44,8 @@ function sbUp() {
   fretUp();
 }
 function drillDone() {                                       // the bit is out: the hole is now really there in the wood
-  const d = SB.drill, h = d.h; SB.drill = null; h.live = false; if (h.depth < 0.05) { d.p.mesh.remove(h.mesh); d.p.holes.splice(d.p.holes.indexOf(h), 1); } if (!d.p.gone) regeo(d.p);
+  const d = SB.drill, h = d.h; SB.drill = null; h.live = false; if (h.depth < 0.05) { d.p.mesh.remove(h.mesh); d.p.holes.splice(d.p.holes.indexOf(h), 1); } if (d.p.gone) return; regeo(d.p);
+  const n0 = SB.pieces.length; tighten(d.p); if (SB.pieces.length > n0) { toast('The hole has cut it through: it is ' + (SB.pieces.length - n0 + 1) + ' pieces now.'); settleAll(); sbRefresh(); }   // holes that run into each other, or into a cut, can leave a part in two
 }
 function drillOn(d) {                                        // through one part and into the next: is there wood behind the hole, square to the bit?
   const h = d.h, a = d.p, n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(-h.sg), dir = n.clone().applyQuaternion(a.mesh.quaternion), w = a.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2]).addScaledVector(n, d.thick)).addScaledVector(dir, 0.15);
@@ -70,8 +71,9 @@ function sbMove(dx, dy, dtm) {
     if (dr.lift) { dr.lift = false; dr.tx = null; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
     const q = pointOnY(dr.y); if (!q) return; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
     const tx = q.x + dr.off.x, tz = q.z + dr.off.z, hx = dr.tx == null ? 0 : tx - dr.tx, hz = dr.tx == null ? 0 : tz - dr.tz; dr.tx = tx; dr.tz = tz;
+    if (p.st.kind === 'round' && ps.length === 1) drawTo(p);
     slide(ps, clamp(cx + tx - p.mesh.position.x, -118, 118) - cx, clamp(cz + tz - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
-    if (dowelSnap(p, ps, dr, hx, hz)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } if (!p.float) fall(ps); }
+    if (dowelSnap(p, ps, dr, hx, hz)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } holeSnap(ps); if (!p.float) fall(ps); }
   } else if (k === 'saw' && SB.cut && S.down) {
     const c = SB.cut, z = clamp(c.z + dy * 0.11, -15, 15), moved = Math.abs(z - c.z) / 0.11; c.z = z; if (moved < 0.5) return;
     S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1;

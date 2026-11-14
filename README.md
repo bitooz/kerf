@@ -24,7 +24,8 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 | `02-lesson.js` | The stool lesson |
 | `03-shop-tools.js` | The timber on the rack, every tool in the chest and what it does |
 | `04-solid.js` | Solid wood: a cut part as a set of convex cells, the cuts, the mesh they make, collisions between real shapes |
-| `05-parts.js` | Paint and carving, making and moving parts, snapping, pointing at them |
+| `05-parts.js` | Paint and carving, making and moving parts, what stops one part against another, snapping, pointing at them |
+| `05b-rest.js` | What holds a part up: where its weight is, what it lies on, and what becomes of it when that is not enough |
 | `06-work.js` | What the mouse and the keys do in the workshop: hand, marks, saws, drills, planes |
 | `07-joinery.js` | Chisels, fret saws, rasps, nails, joints that are driven home |
 | `08-bench.js` | What happens every frame, the plans |
@@ -159,6 +160,15 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 
 Parts snap face to face when they come within 7 mm, and a dowel dragged over a hole of its own diameter seats itself at the bottom of the hole and stays there until it is pulled out along the hole: lifted out of a hole in a top face, dragged out of one in a side. Anything not held up falls. Glue joins a part to everything it touches, and glued parts then move and turn as one piece. The saw will not start a cut if another part lies across the line. "Check against plan" measures the parts on the bench against the cut list; it does not judge how they are assembled.
 
+### Solid wood
+
+A part's solid shape is the shape that is seen (`04-solid.js`, `05-parts.js`). Every cut, every drilled hole and every corner a rasp or a plane has rounded is in it, and a dowel is round: a 16- or 24-sided bar lying just inside the true circle. So a Ø10 dowel drops into a Ø38 hole and stands on its floor, a peg lies in the middle of a hole of its own size with no play to speak of, a stick goes through any hole wide enough for it, and nothing goes deeper than a hole is drilled.
+
+- **Come apart.** When cuts and holes between them sever a part, it becomes as many parts as it is in pieces, at the last blow of the chisel or as the bit comes out. A bench kept before holes were solid is looked over once as it is opened.
+- **Pegs find their holes.** A fit with no play cannot be made by eye, so the hand is helped: a dowel brought to a hole of its own size is set on its line, a part with holes brought over pegs standing ready for them is set on theirs, and a peg that is in one part and comes to the next draws that part onto its own line if it is within 1.5 mm and free to move, as a drawbored peg does.
+- **Weight** (`05b-rest.js`). A piece that is let go comes to rest on faces: its own that look down, on others' that look up. If the middle of its weight is not over them it does not stay: it goes the way its weight hangs until it is off, and drops. A face lying on top of it further back holds that end down, so a tenon in a mortise carries a rail that sticks out. A piece lying on nothing flat (an edge on the flank of a dowel, a mitre on a mitre) goes downhill if a little way to the side lets it lower; a peg in its hole can go nowhere and stays. The piece keeps the way it was turned: a board that would tip over an edge and end up leaning comes down flat beside it.
+- **Held in the hand.** A part lifted with Shift stays where it is left, whatever is or is not under it, until it is dropped with X.
+
 ## Joints
 
 A part that has been chiselled, pierced, drilled or rasped is real wood with real hollows, and parts collide by their true shapes. A tenon goes into a mortise that is big enough for it and stops against one that is half a millimetre too small.
@@ -198,9 +208,13 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - A carved line from the gouges is still shaded to look cut, in the colour of the timber, on a surface that stays flat. It is kept apart from paint, so sanding takes paint and scorch marks off quickly and wears a groove down only slowly. Under an oil or a stain it stays the colour of bare wood.
 - Paint and carving sit on the flat outside faces of the timber. The floor of a recess, the wall of an opening, a rounded corner and a rasped flat cannot be painted. Mitred ends cannot be painted.
 - Pencil lines lie on the faces the part had when it was stock, and on a corner eased since: wood cut away takes its line with it, and a face laid bare by a cut carries none. They are left out of an exported model.
-- Holes in dowels are still dark discs on the surface, in the game and in an exported model.
+- A hole in the end of a dowel is solid wood's hole to anything put into it, but is still drawn as a dark disc on the surface, in the game and in an exported model.
 - A part that is already inside another (a bench saved by an earlier version may hold one) does not move further through the wood: it goes only to a place where it is clear, so drag it well out or lift it with Shift. Parts that merely touch are set 0.2 mm apart at most when a bench is opened, because the numbers written down are rounded.
-- Collisions treat a dowel as a square bar and take no account of rounded corners, and parts never tip over: a part hanging off an edge stays level.
+- Nothing ever leans or lies tilted of itself. A board with its weight off its support comes down flat beside it, where a real one would tip and end up propped against the edge; and a piece standing on the bench itself never topples, however top-heavy.
+- What lies on a part does not ride along when that part is dragged: it stays in the air until the mouse is let go, and then drops.
+- There is no friction: a roof board that is not joined slides down its rafters, and a piece on a slope goes to the bottom of it.
+- The weight of a piece takes every timber to be as heavy as every other.
+- Tools are not solid. A tool follows the pointer and is laid against the face pointed at, but a long one can pass through a part beside it.
 - Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
 - Faces of joints snap to each other only when they lie square to the bench. A rafter at 60° has to be placed by eye and by the arrow keys.
 - Knocking one part out of a joined piece leaves the rest joined, even when that part was all that held two of them together.

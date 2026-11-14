@@ -131,9 +131,14 @@ const inCell = (c, x, e) => { for (const f of c.f) if (f.s * (kdot(f.pl.n, x) - 
 /* do two sets of cells run into each other by more than eps? M carries a point of b into a's frame (a 4×4 matrix as three.js keeps it) */
 function cellsHit(A, B, M, eps) {
   const tp = v => [M[0] * v[0] + M[4] * v[1] + M[8] * v[2] + M[12], M[1] * v[0] + M[5] * v[1] + M[9] * v[2] + M[13], M[2] * v[0] + M[6] * v[1] + M[10] * v[2] + M[14]], tn = n => [M[0] * n[0] + M[4] * n[1] + M[8] * n[2], M[1] * n[0] + M[5] * n[1] + M[9] * n[2], M[2] * n[0] + M[6] * n[1] + M[10] * n[2]];
-  for (const b of B) { const fb = b.f.map(f => { const v = f.v.map(tp), n = tn(f.pl.n); return { v, n: [n[0] * f.s, n[1] * f.s, n[2] * f.s], d: 0 }; }), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    for (const f of fb) { f.d = kdot(f.n, f.v[0]); for (const v of f.v) for (let i = 0; i < 3; i++) { if (v[i] < lo[i]) lo[i] = v[i]; if (v[i] > hi[i]) hi[i] = v[i]; } }
-    for (const a of A) { if (a.lo[0] > hi[0] - eps || a.hi[0] < lo[0] + eps || a.lo[1] > hi[1] - eps || a.hi[1] < lo[1] + eps || a.lo[2] > hi[2] - eps || a.hi[2] < lo[2] + eps) continue;
+  const ab = A.bx || (A.bx = cellsBox(A)), out = (c, lo, hi) => c.lo[0] > hi[0] - eps || c.hi[0] < lo[0] + eps || c.lo[1] > hi[1] - eps || c.hi[1] < lo[1] + eps || c.lo[2] > hi[2] - eps || c.hi[2] < lo[2] + eps;
+  for (const b of B) { const bl = [Infinity, Infinity, Infinity], bh = [-Infinity, -Infinity, -Infinity];                    // the cell's own box, carried over: a quick first look, since a drilled board is hundreds of cells
+    for (let k = 0; k < 8; k++) { const v = tp([k & 1 ? b.hi[0] : b.lo[0], k & 2 ? b.hi[1] : b.lo[1], k & 4 ? b.hi[2] : b.lo[2]]); for (let i = 0; i < 3; i++) { if (v[i] < bl[i]) bl[i] = v[i]; if (v[i] > bh[i]) bh[i] = v[i]; } }
+    if (out(ab, bl, bh)) continue; let fb = null, lo, hi;
+    for (const a of A) { if (out(a, bl, bh)) continue;
+      if (!fb) { fb = b.f.map(f => { const v = f.v.map(tp), n = tn(f.pl.n); return { v, n: [n[0] * f.s, n[1] * f.s, n[2] * f.s], d: 0 }; }); lo = [Infinity, Infinity, Infinity]; hi = [-Infinity, -Infinity, -Infinity];
+        for (const f of fb) { f.d = kdot(f.n, f.v[0]); for (const v of f.v) for (let i = 0; i < 3; i++) { if (v[i] < lo[i]) lo[i] = v[i]; if (v[i] > hi[i]) hi[i] = v[i]; } } }
+      if (out(a, lo, hi)) continue;
       const fa = a.f.map(f => ({ v: f.v, n: [f.pl.n[0] * f.s, f.pl.n[1] * f.s, f.pl.n[2] * f.s], d: f.pl.d * f.s }));
       const cut = (F, P) => { for (const f of F) { let v = f.v; for (const p of P) { v = clipPoly(v, p.n, p.d - eps)[0]; if (!v) break; } if (v) return true; } return false; };
       if (cut(fa, fb) || cut(fb, fa)) return true; } }
@@ -156,29 +161,42 @@ function shapedGeo(len, w, t, off, skL, skR, er) {
 }
 const timberGeo = (st, L, off, skL, skR, er) => { const g = st.kind !== 'box' ? roundGeo(L, st.r, off, skL, skR) : er.some(r => r > 0.01) ? shapedGeo(L, st.w, st.t, off, skL, skR, er) : boxGeo(L, st.w, st.t, off, skL, skR); g.translate(-L / 2, st.kind === 'box' ? -st.t / 2 : 0, 0); return g; };
 /* ---------- a part as solid wood: its cells, its mesh, and whether it runs into another part */
-function stockPlanes(p) { const tl = Math.tan(p.skL), tr = Math.tan(p.skR); return [mkPlane([1, 0, -tr], p.hx), mkPlane([-1, 0, tl], p.hx), mkPlane([0, 1, 0], p.hy), mkPlane([0, -1, 0], p.hy), mkPlane([0, 0, 1], p.hz), mkPlane([0, 0, -1], p.hz)]; }
+function stockPlanes(p) {                                     // the faces of the timber a part was cut from: its two ends first, then its sides
+  const tl = Math.tan(p.skL), tr = Math.tan(p.skR), ends = [mkPlane([1, 0, -tr], p.hx), mkPlane([-1, 0, tl], p.hx)];
+  if (p.st.kind === 'box') return ends.concat([mkPlane([0, 1, 0], p.hy), mkPlane([0, -1, 0], p.hy), mkPlane([0, 0, 1], p.hz), mkPlane([0, 0, -1], p.hz)]);
+  const n = p.st.r > 0.6 ? 24 : 16, d = p.st.r * Math.cos(Math.PI / n);                              // a dowel: a many-sided bar lying just inside the round one, corner up, so it enters any hole the round one would and stands as high
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; ends.push(mkPlane([0, Math.cos(a), Math.sin(a)], d)); } return ends;
+}
 function holeCut(h, half) {                                  // a drilled hole as a cut: a many-sided prism that is shaded as a round one
   const n = h.d < 1.5 ? 16 : 24, R = h.d / 2 / Math.cos(Math.PI / n), [iu, iv] = UV[h.ax], pts = [], s = h.sg * half[h.ax]; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; pts.push([h.p[iu] + R * Math.cos(a), h.p[iv] + R * Math.sin(a)]); }
   return { ax: h.ax, a0: h.sg > 0 ? (h.through ? -s - 1 : s - h.depth) : s - 1, a1: h.sg > 0 ? s + 1 : (h.through ? -s + 1 : s + h.depth), pts, arcs: [[0, n, h.p[iu], h.p[iv]]], sh: 0.5 };
 }
 const realHole = h => !h.live && h.depth > 0.04;
-function build(p) {                                          // the mesh of a part. A plain board or dowel is made the quick way; anything cut into, or drilled, is made from its cells
-  p.cr = null; p.box1 = null; p.sk1 = null; p.sf = null;
-  if (p.st.kind !== 'box' || !(p.cuts.length || p.holes.some(realHole))) { p.cells = null; p.skin = null; return timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); }
-  const n = p.cuts.length, ok = c => c && c.n <= n && (c.n === 0 || p.cuts[c.n - 1] === c.last), from = ok(p.cc) ? p.cc : ok(p.cp) ? p.cp : null; let cells;
-  if (from) { cells = from.cells; p.spl = from.spl; } else { const pls = stockPlanes(p), c0 = cellOf(pls); for (const pl of pls) pl.st = 1; cells = c0 ? [c0] : []; p.spl = pls; }
-  for (let i = from ? from.n : 0; i < n; i++) cells = applyCut(cells, p.cuts[i]); if (!from || from.n < n) { if (from) p.cp = from; p.cc = { n, cells, last: n ? p.cuts[n - 1] : null, spl: p.spl }; } p.cells = n ? cells : null;
+function eased(p, cells) {                                   // the long corners a rasp or a plane has rounded, taken off as six flats each
   const sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
   for (let i = 0; i < 4; i++) { const r = p.er[i]; if (r <= 0.01) continue; const cy = sg[i][0] * (p.hy - r), cz = sg[i][1] * (p.hz - r), a1 = -i * Math.PI / 2, a0 = a1 + Math.PI / 2;
     for (let k = 0; k < 6; k++) { const a = a0 + (a1 - a0) * (k + 0.5) / 6, pl = mkPlane([0, Math.cos(a), Math.sin(a)], cy * Math.cos(a) + cz * Math.sin(a) + r, { ax: 0, c: [cy, cz] }), next = []; for (const c of cells) { const q = splitCell(c, pl)[0]; if (q) next.push(q); } cells = next; } }
-  const half = [p.hx, p.hy, p.hz]; for (const h of p.holes) if (realHole(h)) cells = applyCut(cells, holeCut(h, half));
+  return cells;
+}
+function plainCells(p) {                                     // a part no edge tool has cut into, as solid wood: a board with whatever corners are rounded, or a dowel with the holes drilled in its ends
+  const c0 = cellOf(stockPlanes(p)); let cells = c0 ? [c0] : []; if (p.st.kind === 'box') return eased(p, cells);
+  const half = [p.hx, p.hy, p.hz]; for (const h of p.holes) if (realHole(h)) cells = applyCut(cells, holeCut(h, half)); return cells;
+}
+function build(p) {                                          // the mesh of a part. A plain board or dowel is made the quick way; anything cut into, or drilled, is made from its cells
+  p.cr = null; p.box1 = null; p.sk1 = null; p.sf = null; p.cm = null;
+  if (p.st.kind !== 'box' || !(p.cuts.length || p.holes.some(realHole))) { p.cells = null; p.skin = null; return timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); }
+  const n = p.cuts.length, ok = c => c && c.n <= n && (c.n === 0 || p.cuts[c.n - 1] === c.last), from = ok(p.cc) ? p.cc : ok(p.cp) ? p.cp : null; let cells;
+  if (from) { cells = from.cells; p.spl = from.spl; } else { const pls = stockPlanes(p), c0 = cellOf(pls); for (const pl of pls) pl.st = 1; cells = c0 ? [c0] : []; p.spl = pls; }
+  for (let i = from ? from.n : 0; i < n; i++) cells = applyCut(cells, p.cuts[i]); if (!from || from.n < n) { if (from) p.cp = from; p.cc = { n, cells, last: n ? p.cuts[n - 1] : null, spl: p.spl }; } 
+  cells = eased(p, cells);
+  const half = [p.hx, p.hy, p.hz]; for (const h of p.holes) if (realHole(h)) cells = applyCut(cells, holeCut(h, half)); p.cells = cells;                          // the solid shape is the shape that is seen: holes and rounded corners stop other parts, or let them by, as they look they should
   const polys = weld(skin(cells)), G = meshArrays(polys, { hx: p.hx, hy: p.hy, off: p.off, oy: p.uo[0], oz: p.uo[1] }), g = new THREE.BufferGeometry(), ne = G[0].pos.length / 3, nl = G[1].pos.length / 3; p.skin = polys;
   g.setAttribute('position', new THREE.Float32BufferAttribute(G[0].pos.concat(G[1].pos), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(G[0].nor.concat(G[1].nor), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(G[0].uv.concat(G[1].uv), 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(G[0].col.concat(G[1].col), 3));
   g.addGroup(0, ne, 0); g.addGroup(ne, nl, 2); g.userData.poly = G[0].poly.concat(G[1].poly); return g;
 }
 function shaded(p) { const v = !!p.skin; if (p.long.vertexColors !== v) { p.long.vertexColors = p.end.vertexColors = v; p.long.needsUpdate = p.end.needsUpdate = true; } }
 function regeo(p) { p.mesh.geometry.dispose(); p.mesh.geometry = build(p); shaded(p); for (const m of p.marks) if (m.mesh.material !== graphite) m.mesh.geometry = p.mesh.geometry; for (const h of p.holes) { if (h.mesh) h.mesh.visible = !p.skin ? h.depth > 0.04 : !!h.live; if (h.exit) h.exit.visible = !p.skin; } for (const k in p.art) fitLayer(p, p.art[k]); }
-const partCells = p => p.cells || p.box1 || (p.box1 = [cellOf(stockPlanes(p))]);
+const partCells = p => p.cells || p.box1 || (p.box1 = plainCells(p));
 const partSkin = p => p.skin || p.sk1 || (p.sk1 = weld(skin(partCells(p))));
 const partCreases = p => p.cr || (p.cr = creases(partSkin(p)));
 function shiftCut(k, c) {                                    // the same cut, described from a part whose middle has moved by c

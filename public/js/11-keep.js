@@ -19,7 +19,7 @@ function partState(p) { const m = p.mesh, o = { s: p.st.kind === 'box' ? [r3(p.s
     if (p.uo[0] || p.uo[1]) o.u = p.uo.map(r3);
     const a = {}; for (const key in p.art) { const L = p.art[key], d = layerPng(L, false); if (!d) continue; a[key] = { d, ro: r3(L.mesh.material.roughness) }; const c = layerPng(L, true); if (c) a[key].c = c; } if (Object.keys(a).length) o.a = a;
     return o; }
-function benchState() { return { v: 1, plan: SB.plan ? SB.plan.id : null, sp: SB.sp, parts: SB.pieces.map(partState) }; }
+function benchState() { return { v: 1, k: 2, plan: SB.plan ? SB.plan.id : null, sp: SB.sp, parts: SB.pieces.map(partState) }; }   // k: which rules of solid wood the bench was last kept under
 function cutsBack(list) {                                    // cuts read from a file: every number is checked, and anything that is not a cut is left out
   const out = [], ok = v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 1e5;
   for (const k of (Array.isArray(list) ? list : []).slice(0, 600)) { try {
@@ -45,8 +45,10 @@ async function loadBench(st) {                               // what is read her
   openWorkshop(PLANS.some(p => p.id === st.plan) ? st.plan : null); while (SB.pieces.length) removePiece(SB.pieces[0]); SB.meas = null; SB.sel = null; if (SPECIES[st.sp]) SB.sp = st.sp;
   const grp = new Map(), jobs = [];
   for (const o of st.parts.slice(0, 600)) { try { const p = partFrom(o, jobs); if (!p) continue; const g = String(o.g); if (!grp.has(g)) grp.set(g, p.id); p.grp = grp.get(g); } catch (e) {} }
+  await Promise.all(jobs);                                  // the paint is back on every face before any part is made again
+  if (st.k !== 2) { truePegs(); for (const p of SB.pieces.slice()) if (p.cells && p.cells.length > 1 && p.holes.length) tighten(p); }   /* a bench from before holes were solid: its pegs are put true, and a part that holes have cut in two becomes two parts */
   { const seen = new Set(); for (const p of SB.pieces) if (!seen.has(p.grp)) { seen.add(p.grp); unstick(groupOf(p)); } }   /* touching parts, set a hair inside each other by the rounding of what was written down */
-  await Promise.all(jobs); sbRefresh(); setTool('hand'); fitAll(); IO.sig = benchSig();
+  sbRefresh(); setTool('hand'); fitAll(); IO.sig = benchSig();
 }
 function partFrom(o, jobs) {                                 // one part, from what was written down about it
     const s = o.s || [], stock = s.length === 2 ? mkStock(num(s[0], 0.02, 60, 10), num(s[1], 0.02, 60, 1.8)) : STOCK.find(k => k.kind === 'round' && Math.abs(k.r - s[0]) < 0.01); if (!stock || !SPECIES[o.w]) return null;

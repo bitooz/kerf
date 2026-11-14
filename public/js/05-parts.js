@@ -149,11 +149,12 @@ function inHole(d, q) {                                      // is dowel d sitti
   return false;
 }
 const HM = new THREE.Matrix4();
-function solidHit(a, b, eps) {                               // the same question asked of the real shapes: a tenon may be inside a mortise without touching it
-  if (!obbHit(a, b, eps)) return false; if (!a.cells && !b.cells && !a.skL && !a.skR && !b.skL && !b.skR) return true;
+const plain = p => !p.cells && p.st.kind === 'box' && !p.skL && !p.skR && !(p.er[0] > 0.01 || p.er[1] > 0.01 || p.er[2] > 0.01 || p.er[3] > 0.01);   // a square-ended, square-cornered board no tool has touched: its box is its shape
+function solidHit(a, b, eps) {                               // the same question asked of the real shapes: a tenon may be inside a mortise without touching it, a peg inside its hole
+  if (!obbHit(a, b, eps)) return false; if (plain(a) && plain(b)) return true;
   HM.copy(a.mesh.matrixWorld).invert().multiply(b.mesh.matrixWorld); return cellsHit(partCells(a), partCells(b), HM.elements, eps);
 }
-function hits(ps, cand) { const g = ps[0].grp; for (const q of cand || SB.pieces) { if (q.grp === g) continue; for (const p of ps) if (solidHit(p, q, EPS) && !inHole(p, q) && !inHole(q, p)) return true; } return false; }
+function hits(ps, cand) { const g = ps[0].grp; for (const q of cand || SB.pieces) { if (q.grp === g) continue; for (const p of ps) if (solidHit(p, q, EPS)) return true; } return false; }
 const NUDGE = []; for (const r of [0.002, 0.006, 0.02]) for (const n of [1, 2, 3]) for (let i = 0; i < 27; i++) { const d = [i % 3 - 1, (i / 3 | 0) % 3 - 1, (i / 9 | 0) - 1]; if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) === n) NUDGE.push(d.map(v => v * r)); }
 NUDGE.sort((a, b) => Math.hypot(a[0], a[1], a[2]) - Math.hypot(b[0], b[1], b[2]) || b[1] - a[1]);
 function unstick(ps, cand) {                                 // parts that only touch come back from a saved bench a hair inside each other, where the numbers were rounded. Up to 0.2 mm sets them apart. Says whether the piece is clear
@@ -163,19 +164,28 @@ function unstick(ps, cand) {                                 // parts that only 
 }
 function sweep(ps, dx, dy, dz) {                             // move as far as the way is clear. Returns the share of the move that was made
   const dist = Math.hypot(dx, dy, dz); if (dist < 1e-6) return 1;
-  const sw = B2.copy(gbox(ps)), g = ps[0].grp; sw.min.x += Math.min(0, dx) - 0.1; sw.min.y += Math.min(0, dy) - 0.1; sw.min.z += Math.min(0, dz) - 0.1; sw.max.x += Math.max(0, dx) + 0.1; sw.max.y += Math.max(0, dy) + 0.1; sw.max.z += Math.max(0, dz) + 0.1;
+  const b = gbox(ps), sw = B2.copy(b), g = ps[0].grp, d = [dx, dy, dz]; sw.min.x += Math.min(0, dx) - 0.1; sw.min.y += Math.min(0, dy) - 0.1; sw.min.z += Math.min(0, dz) - 0.1; sw.max.x += Math.max(0, dx) + 0.1; sw.max.y += Math.max(0, dy) + 0.1; sw.max.z += Math.max(0, dz) + 0.1;
   const cand = SB.pieces.filter(q => q.grp !== g && q.box.intersectsBox(sw));
   if (!cand.length) { moveGroup(ps, dx, dy, dz); return 1; }
   if (!unstick(ps, cand)) { moveGroup(ps, dx, dy, dz); if (!hits(ps, cand)) return 1; moveGroup(ps, -dx, -dy, -dz); return 0; }   // really inside another part: it goes only to where it is clear of everything, never further through the wood
-  const n = Math.ceil(dist / 0.4); let at = 0; const go = f => { moveGroup(ps, dx * (f - at), dy * (f - at), dz * (f - at)); at = f; };
-  for (let i = 1; i <= n; i++) { const from = at; go(i / n); if (!hits(ps, cand)) continue;
-    let lo = from, hi = i / n; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; go(mid); if (hits(ps, cand)) hi = mid; else lo = mid; } go(lo); return lo; }
+  let first = 1; const lo = [b.min.x, b.min.y, b.min.z], hi = [b.max.x, b.max.y, b.max.z];                 // how far it can go before its box so much as reaches the box of anything in the way: that far needs no looking at
+  for (const q of cand) { const ql = [q.box.min.x, q.box.min.y, q.box.min.z], qh = [q.box.max.x, q.box.max.y, q.box.max.z]; let t = 0;
+    for (let i = 0; i < 3 && t < first; i++) { const gap = d[i] > 0 ? ql[i] - hi[i] : lo[i] - qh[i]; if (hi[i] > ql[i] - 0.05 && lo[i] < qh[i] + 0.05) continue; t = Math.max(t, Math.abs(d[i]) > 1e-9 && gap > 0 ? (gap - 0.05) / Math.abs(d[i]) : Infinity); }
+    if (t < first) first = t; }
+  if (first >= 1) { moveGroup(ps, dx, dy, dz); return 1; }
+  let thin = Infinity; for (const p of ps) thin = Math.min(thin, 2 * Math.min(p.ext, p.hy, p.hz));           // steps short enough that a thin leaf cannot step clean over another
+  const step = clamp(thin * 0.75, 0.08, 0.4), n = Math.ceil(dist * (1 - Math.max(0, first)) / step), f0 = Math.max(0, first); let at = 0; const go = f => { moveGroup(ps, dx * (f - at), dy * (f - at), dz * (f - at)); at = f; }; go(f0);
+  for (let i = 1; i <= n; i++) { const from = at, to = f0 + (1 - f0) * i / n; go(to); if (!hits(ps, cand)) continue;
+    let lo2 = from, hi2 = to; for (let k = 0; k < 8; k++) { const mid = (lo2 + hi2) / 2; go(mid); if (hits(ps, cand)) hi2 = mid; else lo2 = mid; } go(lo2); return lo2; }
   return 1;
 }
 function fall(ps) { const y = gbox(ps).min.y; if (y > 1e-6) sweep(ps, 0, -y, 0); else if (y < 0) moveGroup(ps, 0, -y, 0); }
-function settleAll() {                                       // everything that is not being held up drops, lowest first
-  const seen = new Set(), gs = []; for (const p of SB.pieces) if (!seen.has(p.grp)) { seen.add(p.grp); const ps = groupOf(p); gs.push([gbox(ps).min.y, ps]); }
-  gs.sort((a, b) => a[0] - b[0]); for (const g of gs) if (!g[1][0].float) fall(g[1]);
+function settleAll() {                                       // everything that is not being held up drops, lowest first; and what then lies with its weight over nothing slips off and drops again
+  let slipped = false;
+  for (let pass = 0; pass < 4; pass++) { const seen = new Set(), gs = []; let moved = false; for (const p of SB.pieces) if (!seen.has(p.grp)) { seen.add(p.grp); const ps = groupOf(p); gs.push([gbox(ps).min.y, ps]); }
+    gs.sort((a, b) => a[0] - b[0]); for (const g of gs) { const ps = g[1], m = ps[0].mesh.position; if (ps[0].float) continue; const x = m.x, y = m.y, z = m.z; if (comeToRest(ps)) slipped = true; if (Math.abs(m.x - x) + Math.abs(m.y - y) + Math.abs(m.z - z) > 1e-4) moved = true; }
+    if (!moved) break; }
+  if (slipped && toastT <= 0) toast('What had its weight over nothing has slipped off and come down.');
 }
 function stepUp(ps, mx, mz) {                                // hop onto a low obstacle, as a hand would
   const b = gbox(ps), g = ps[0].grp, y0 = b.min.y; let up = 0;
@@ -230,13 +240,39 @@ function flushAt(d, pt) {                                    // a dowel standing
     put(dot > 0 ? 1 : -1, sc + d.hx, d.hx - sc); if (h.through) put(dot > 0 ? -1 : 1, d.hx - sc - T, sc + d.hx + T); } }   /* the face the hole opens in, and the face it comes out of */
   const lx = d.mesh.worldToLocal(V3(pt.x, pt.y, pt.z)).x, f = side[0] && side[1] ? side[lx > 0 ? 1 : 0] : side[0] || side[1]; return f || null;
 }
-function dowelIn(p) {                                         // is this dowel standing in a hole of another part, with some of its length inside?
+function dowelIn(p) {                                         // the part in whose hole this dowel stands, with some of its length inside: or null
   if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
   for (const q of SB.pieces) { if (q.grp === p.grp || !inHole(p, q)) continue; for (const h of q.holes) {
     const dot = a.dot(V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
     const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(p.mesh.position), ax = rel.dot(a), ins = p.hx + ax * dot; if (rel.addScaledVector(a, -ax).length() > 0.13) continue;
-    if (ins > 0.05 && ins < (h.through ? [q.hx, q.hy, q.hz][h.ax] * 2 : h.depth) + p.hx * 2) return true; } }
+    if (ins > 0.05 && ins < (h.through ? [q.hx, q.hy, q.hz][h.ax] * 2 : h.depth) + p.hx * 2) return q; } }
+  return null;
+}
+function drawTo(d) {                                          // a peg that is in one part and comes to the next draws that part onto its own line, as a peg does: a hole up to 1.5 mm off is pulled true, if the part is free to give
+  const an = dowelIn(d); if (!an) return; const a = V3(1, 0, 0).applyQuaternion(d.mesh.quaternion);
+  for (const q of SB.pieces) { if (q === d || q === an || q.st.kind !== 'box') continue; for (const h of q.holes) {
+    if (Math.abs(h.d - d.st.r * 2) > 0.11 || h.depth < 0.2) continue; const dot = a.dot(V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(d.mesh.position), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax), L = lat.length(), ins = d.hx + ax * dot, deep = h.through ? [q.hx, q.hy, q.hz][h.ax] * 2 : h.depth;
+    if (L < 0.004 || L > 0.15 || ins < -1.5 || ins > deep + d.hx * 2 + 1.5) continue;                       // true already; too far off to be drawn; or not a hole the peg is at, or about to reach
+    const ps = q.grp === an.grp || q.grp === d.grp ? [q] : groupOf(q); moveGroup(ps, -lat.x, -lat.y, -lat.z); if (hits(ps, SB.pieces.filter(r => r !== d))) moveGroup(ps, lat.x, lat.y, lat.z); } }
+}
+function holeSnap(ps) {                                      // a part with holes brought to pegs that stand ready for them: it is set on their line, as the hand feels a hole find its peg
+  const g = ps[0].grp;
+  for (const b of ps) { if (b.st.kind !== 'box') continue; for (const h of b.holes) { if (h.depth < 0.2) continue; const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(b.mesh.quaternion), S = b.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2]));
+    for (const d of SB.pieces) { if (d.grp === g || d.st.kind !== 'round' || Math.abs(h.d - d.st.r * 2) > 0.11) continue; const a = VA.set(1, 0, 0).applyQuaternion(d.mesh.quaternion), dot = a.dot(n); if (Math.abs(dot) < 0.995) continue;
+      const rel = VB.copy(S).sub(d.mesh.position), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax), L = lat.length(), ins = d.hx + ax * dot, deep = h.through ? [b.hx, b.hy, b.hz][h.ax] * 2 : h.depth;
+      if (L < 0.004 || L > 1.3 || Math.abs(lat.y) > 0.02 || ins < -6 || ins > deep + d.hx * 2) continue; const v = [lat.x, lat.y, lat.z];
+      moveGroup(ps, -v[0], -v[1], -v[2]); if (hits(ps)) { moveGroup(ps, v[0], v[1], v[2]); continue; } return true; } } }
   return false;
+}
+function truePegs() {                                         // a bench kept by an earlier version: its pegs hang up to 1.2 mm low in their holes, and the parts they pin sit as far off again. Each is put back on the line of its hole
+  for (const d of SB.pieces) { if (d.st.kind !== 'round') continue; const a = V3(1, 0, 0).applyQuaternion(d.mesh.quaternion); let anchor = null;
+    for (const q of SB.pieces) { if (q === d) continue; for (const h of q.holes) {
+      if (Math.abs(h.d - d.st.r * 2) > 0.11 || h.depth < 0.2) continue; const dot = a.dot(V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
+      const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(d.mesh.position), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax), L = lat.length(), ins = d.hx + ax * dot, deep = h.through ? [q.hx, q.hy, q.hz][h.ax] * 2 : h.depth;
+      if (L > 0.3 || ins < 0.05 || ins > deep + d.hx * 2 - 0.05) continue;
+      if (!anchor) { anchor = q; moveGroup([d], lat.x, lat.y, lat.z); const over = h.through ? 0 : ins - h.depth; if (over > 0 && over < 0.1) moveGroup([d], a.x * dot * over, a.y * dot * over, a.z * dot * over); }   /* and no deeper than a hole with a bottom */
+      else if (L > 1e-4) { const ps = q.grp === anchor.grp || q.grp === d.grp ? [q] : groupOf(q); moveGroup(ps, -lat.x, -lat.y, -lat.z); if (hits(ps)) moveGroup(ps, lat.x, lat.y, lat.z); } } } }
 }
 function turn(ps, axis, ang) {
   const keep = () => ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]), back = s => ps.forEach((q, i) => { q.mesh.position.copy(s[i][0]); q.mesh.quaternion.copy(s[i][1]); touch(q); });
@@ -278,7 +314,7 @@ function addHole(p, h) { h.mesh = holeDisc(p, h, false); h.mesh.visible = h.dept
 function remake(p, o) {                                      // a new part standing where p stands, with p's holes and lines carried over. o.c is the new centre in p's own frame
   const c = o.c || [0, 0, 0], st = o.st || p.st, L = o.L == null ? p.L : o.L, nh = [L / 2, st.kind === 'box' ? st.t / 2 : st.r, st.kind === 'box' ? st.w / 2 : st.r];
   const q = newPiece({ st, sp: p.sp, L, off: o.off == null ? p.off + c[0] + p.hx - L / 2 : o.off, skL: o.skL == null ? p.skL : o.skL, skR: o.skR == null ? p.skR : o.skR, er: o.er || p.er, rough: p.rough, fin: p.fin,
-    cuts: (o.cuts || p.cuts).map(k => shiftCut(k, c)).filter(k => cutNear(k, [nh[0] + nh[2], nh[1], nh[2]])), uo: [p.uo[0] + c[1] + p.hy - nh[1], p.uo[1] + c[2]] });
+    cuts: (o.cuts || p.cuts).map(k => shiftCut(k, c)).filter(k => cutNear(k, [nh[0] + Math.max(Math.abs(Math.tan(o.skL == null ? p.skL : o.skL)), Math.abs(Math.tan(o.skR == null ? p.skR : o.skR))) * nh[2], nh[1], nh[2]])), uo: [p.uo[0] + c[1] + p.hy - nh[1], p.uo[1] + c[2]] });
   q.mesh.quaternion.copy(p.mesh.quaternion); q.mesh.position.copy(p.mesh.localToWorld(V3(c[0], c[1], c[2]))); q.float = p.float; touch(q); const half = [q.hx, q.hy, q.hz];
   for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue; if ([0, 1, 2].some(i => i !== h.ax && Math.abs(h.p[i] - c[i]) > nh[i] + h.d / 2)) continue;
     const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
@@ -287,16 +323,19 @@ function remake(p, o) {                                      // a new part stand
   for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
   if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); return o.asIs || !q.cells ? q : tighten(q);
 }
+function recut(p, b, extra) {                                // p made again from timber that just fills the box b (in p's own frame), with every cut it has and those in extra. A mitred end or a rounded corner becomes a cut like any other
+  const size = [0, 1, 2].map(i => b.hi[i] - b.lo[i]), c = [0, 1, 2].map(i => (b.hi[i] + b.lo[i]) / 2), cuts = p.cuts.concat(extra || []), half = [p.hx, p.hy, p.hz];
+  if (p.skL || p.skR) for (const pl of stockPlanes(p).slice(0, 2)) cuts.push({ K: [[-pl.n[0], -pl.n[1], -pl.n[2], -pl.d]] });
+  const sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
+  for (let i = 0; i < 4; i++) { const r = p.er[i]; if (r <= 0.01) continue; const cy = sg[i][0] * (p.hy - r), cz = sg[i][1] * (p.hz - r), a1 = -i * Math.PI / 2, a0 = a1 + Math.PI / 2;
+    for (let k = 0; k < 6; k++) { const a = a0 + (a1 - a0) * (k + 0.5) / 6; cuts.push({ K: [[0, -Math.cos(a), -Math.sin(a), -(cy * Math.cos(a) + cz * Math.sin(a) + r), 0, cy, cz]] }); } }
+  return remake(p, { st: mkStock(size[2], size[1]), L: size[0], c, skL: 0, skR: 0, cuts, asIs: true, er: [0, 0, 0, 0], shave: h => Math.max(0, half[h.ax] - h.sg * c[h.ax] - size[h.ax] / 2) });   // a hole is as much shallower as its face has come down
+}
 function tighten(p) {                                        // after a cut a part may be smaller than the timber it was cut from. It is then re-made at its real size, standing where it stood
   if (!p.cells) return p; if (!p.cells.length) { removePiece(p); return null; }
   if (p.cells.length > 1) { const big = sunder(p); if (big) return big; }
   const b = cellsBox(p.cells), e = [p.ext, p.hy, p.hz]; if ([0, 1, 2].every(i => Math.abs(b.lo[i] + e[i]) < 0.004 && Math.abs(b.hi[i] - e[i]) < 0.004)) return p;
-  const size = [0, 1, 2].map(i => b.hi[i] - b.lo[i]), c = [0, 1, 2].map(i => (b.hi[i] + b.lo[i]) / 2), cuts = p.cuts.slice();
-  if (p.skL || p.skR) for (const pl of stockPlanes(p).slice(0, 2)) cuts.push({ K: [[-pl.n[0], -pl.n[1], -pl.n[2], -pl.d]] });   // a mitred end becomes a cut like any other
-  const sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]];           // and so does a rounded corner
-  for (let i = 0; i < 4; i++) { const r = p.er[i]; if (r <= 0.01) continue; const cy = sg[i][0] * (p.hy - r), cz = sg[i][1] * (p.hz - r), a1 = -i * Math.PI / 2, a0 = a1 + Math.PI / 2;
-    for (let k = 0; k < 6; k++) { const a = a0 + (a1 - a0) * (k + 0.5) / 6; cuts.push({ K: [[0, -Math.cos(a), -Math.sin(a), -(cy * Math.cos(a) + cz * Math.sin(a) + r), 0, cy, cz]] }); } }
-  const q = remake(p, { st: mkStock(size[2], size[1]), L: size[0], c, skL: 0, skR: 0, cuts, asIs: true, er: [0, 0, 0, 0] }); q.grp = p.grp; q.float = p.float; if (SB.sel === p) SB.sel = q; removePiece(p); return q;
+  const q = recut(p, b); q.grp = p.grp; q.float = p.float; if (SB.sel === p) SB.sel = q; removePiece(p); return q;
 }
 function addCut(p, cut) { p.cuts.push(cut); regeo(p); return tighten(p); }
 function islands(cells) {                                    // which cells hang together. A cut can leave a part in two pieces, or more
@@ -310,8 +349,10 @@ function islands(cells) {                                    // which cells hang
 const cellCut = c => { const K = c.f.map(f => [f.pl.n[0] * f.s, f.pl.n[1] * f.s, f.pl.n[2] * f.s, f.pl.d * f.s]); return { K, lo: c.lo.slice(), hi: c.hi.slice() }; };
 function sunder(p) {                                         // a part in several pieces becomes several parts. Returns the largest, or null if p was whole
   const parts = islands(p.cells); if (parts.length < 2) return null; const vol = cs => { const b = cellsBox(cs); return (b.hi[0] - b.lo[0]) * (b.hi[1] - b.lo[1]) * (b.hi[2] - b.lo[2]); }, chip = cs => { const b = cellsBox(cs); return Math.min(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) < 0.06; }; parts.sort((a, b) => vol(b) - vol(a));
-  const made = parts.slice(0, 12).map((keep, i) => { if (i && chip(keep)) return null;                          /* a sliver is swept away with the shavings */ const cuts = p.cuts.slice(); parts.forEach((o, j) => { if (j !== i) for (const c of o) cuts.push(cellCut(c)); }); return remake(p, { cuts }); }).filter(Boolean);
-  if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
+  const made = parts.slice(0, 12).map((keep, i) => { if (i && chip(keep)) return null;                          /* a sliver is swept away with the shavings */
+    const b = cellsBox(keep), extra = []; parts.forEach((o, j) => { if (j !== i) for (const c of o) if ([0, 1, 2].every(k => c.lo[k] < b.hi[k] - KT && c.hi[k] > b.lo[k] + KT)) extra.push(cellCut(c)); });   // each piece is cut to its own length and width; only wood of another piece that reaches inside that has to be taken out of it
+    return recut(p, b, extra); }).filter(Boolean);
+  if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; for (const q of made) q.float = p.float; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
 }
 function sbGlue(p) {
   const mine = groupOf(p), found = new Set();
