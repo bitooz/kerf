@@ -224,7 +224,7 @@ function dowelRoom(d, n) {
   return mouth === Infinity ? 0 : Math.max(0, Math.min(mouth + d.hx, room));
 }
 function driveDowel(d, n) {                                  // one blow: 10 mm at most, less if that is all the room there is, and not into solid wood. Says how far it went
-  const go = Math.min(1, dowelRoom(d, n)); if (go < 0.03) return 0; const from = d.mesh.position.clone();
+  const go = Math.min(1, dowelRoom(d, n)); if (go < 0.03) return 0; unstick([d]); const from = d.mesh.position.clone();
   for (const k of [1, 0.5, 0.25]) { d.mesh.position.copy(from).addScaledVector(n, -go * k); touch(d); if (!hits([d])) return go * k; }
   d.mesh.position.copy(from); touch(d); return 0;
 }
