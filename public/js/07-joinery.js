@@ -203,7 +203,30 @@ const BLOW = [0.11, 0.18, 0.36, 0.62];                      // seconds from the 
 function blowRaise(t) { const e = x => x * x * (3 - 2 * x); return t < BLOW[0] ? 0.3 + 0.5 * e(t / BLOW[0]) : t < BLOW[1] ? 0.8 * (1 - Math.pow((t - BLOW[0]) / (BLOW[1] - BLOW[0]), 2)) : t < BLOW[2] ? 0 : 0.3 * e(Math.min(1, (t - BLOW[2]) / (BLOW[3] - BLOW[2]))); }
 function blowLands(b) {
   const p = b.p; if (p.gone) return; dust(b.at.x, b.at.y + 0.2, b.at.z, 9, 2.5, 6, 0);
-  if (!sbFit(p, true)) { if (loose(p)) { hit(150, 0.4, 0.1, 600); toast('Nothing holds it, and it sits in no joint.'); } else knock(p); }
+  const went = b.drive ? driveDowel(p, b.n) : 0; if (went) b.at.addScaledVector(b.n, -went);                 // the mallet follows the dowel in
+  if (sbFit(p, true)) return;
+  if (went) { hit(150, 0.6, 0.1, 600); toast('Driven in ' + mm2(went) + ' mm.'); settleAll(); sbRefresh(); }
+  else if (loose(p)) { hit(150, 0.4, 0.1, 600); toast('Nothing holds it, and it sits in no joint.'); } else knock(p);
+}
+/* Where a blow falls and which way the wood looks there. A dowel that sits in a hole is struck square on its end, the end nearer the pointer, whichever part of it was pointed at. */
+function blowAim(p, pk) {
+  if (p.st.kind === 'round' && SB.pieces.some(q => q !== p && inHole(p, q))) { const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), s = a.dot(VA.copy(pk.point).sub(p.mesh.position)) < 0 ? -1 : 1; return { at: p.mesh.position.clone().addScaledVector(a, s * p.hx), n: a.multiplyScalar(s), drive: true }; }
+  return { at: pk.point.clone(), n: pickN(pk).clone(), drive: false };
+}
+/* How far a blow on the end that looks along n can send a dowel into the holes it sits in: until that end is flush with the wood it goes into, and no deeper than a hole that has a bottom. */
+function dowelRoom(d, n) {
+  const a = V3(1, 0, 0).applyQuaternion(d.mesh.quaternion), o = d.mesh.position; let mouth = Infinity, room = Infinity;
+  for (const q of SB.pieces) { if (q === d) continue; for (const h of q.holes) {
+    if (Math.abs(h.d - d.st.r * 2) > 0.11) continue; const N = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion); if (Math.abs(a.dot(N)) < 0.995) continue;
+    const S = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])), rel = S.clone().sub(o); if (rel.addScaledVector(a, -rel.dot(a)).length() > 0.12) continue;
+    const m1 = -S.sub(o).dot(n), m2 = m1 + h.depth * N.dot(n), near = Math.min(m1, m2), far = Math.max(m1, m2); if (far < -d.hx - 0.05 || near > d.hx - 0.05) continue;                          // measured the way it travels; a hole wholly behind it, or one it has not yet reached, is not one it is in
+    mouth = Math.min(mouth, near); if (!h.through) room = Math.min(room, far - d.hx); } }
+  return mouth === Infinity ? 0 : Math.max(0, Math.min(mouth + d.hx, room));
+}
+function driveDowel(d, n) {                                  // one blow: 10 mm at most, less if that is all the room there is, and not into solid wood. Says how far it went
+  const go = Math.min(1, dowelRoom(d, n)); if (go < 0.03) return 0; const from = d.mesh.position.clone();
+  for (const k of [1, 0.5, 0.25]) { d.mesh.position.copy(from).addScaledVector(n, -go * k); touch(d); if (!hits([d])) return go * k; }
+  d.mesh.position.copy(from); touch(d); return 0;
 }
 function fitMates(p) { const mine = groupOf(p), found = new Set(); for (const q of SB.pieces) if (q.grp !== p.grp && !found.has(q) && mine.some(a => housed(a, q))) found.add(q); return [...found]; }
 function sbFit(p, quiet) {
