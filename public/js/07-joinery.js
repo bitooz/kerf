@@ -57,7 +57,7 @@ function chiselFrame(dt, t, pk, p, m) {
     else { text = mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm'; meter('Depth', mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm', c.depth / c.stop, 0, 0, false); if (S.down && pk && p === c.p) { c.rep -= dt; if (c.rep <= 0) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.17; } } } }
   else if (p) { const f = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = 'A dowel cannot be chiselled.'; else if (!f) text = 'Set the chisel square on a flat face.';
     else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[f.ax].map(i => mm2(h[i] - Math.abs(snap(f.l[i]))) + ' mm from the ' + nm[i]).join(' · '); } }
-  if (pk) toolTo(m, pk.point.x, pk.point.y + (SB.swing > 0 ? 2.2 : 0.1), pk.point.z, 0, 0.4, 0, 45); return [text, !!pk];
+  if (pk) toolOn(m, pk.point, pickN(pk), (SB.swing > 0 ? 2.2 : 0.1), 0, 0.4, 0, 45); return [text, !!pk];
 }
 
 /* ---- fret saw: mark an outline on a face (a ready shape, or drawn by hand), then saw round it. What falls out is a part too */
@@ -155,7 +155,7 @@ function raspFrame(dt, t, pk, p, m) {
       text = 'takes ' + mm2(t.sizes[sizeI(t)]) + ' mm off this corner'; rub = S.down; } }
     if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : VD.copy(pickN(pk));
       raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
-    else toolTo(m, pk.point.x, pk.point.y + (S.down ? 0.1 : 0.8), pk.point.z, 0, cam.caz + 0.6, 0, 34); }
+    else toolOn(m, pk.point, pickN(pk), (S.down ? 0.1 : 0.8), 0, cam.caz + 0.6, 0, 34); }
   return [text, !!p, rub];
 }
 

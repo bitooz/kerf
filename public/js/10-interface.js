@@ -20,6 +20,17 @@ function renderOpts() {
       const pick = mk('input', 'mix'); pick.type = 'color'; pick.value = SB.col; pick.title = 'Mix your own colour'; pick.setAttribute('aria-label', 'Mix your own colour'); pick.oninput = () => { SB.col = pick.value; for (const b of o.querySelectorAll('.sw')) b.classList.remove('on'); }; o.appendChild(pick); }
   }
   else if (t.kind === 'brush') { const fb = mk('button', 'mini wide', SB.face ? 'One face (C)' : 'Whole part (C)'); fb.type = 'button'; fb.onclick = () => { SB.face = !SB.face; renderOpts(); }; o.appendChild(fb); for (const k in FINS) { const b = mk('button', 'sw' + (k === SB.fin ? ' on' : '')); b.type = 'button'; b.title = FINS[k][0]; b.setAttribute('aria-label', FINS[k][0]); b.style.background = k === 'bare' ? '#e6c990' : '#' + FINS[k][1].toString(16).padStart(6, '0'); b.onclick = () => { SB.fin = k; renderOpts(); }; o.appendChild(b); } }
+  const key = (label, title, k, wide) => { const b = mk('button', wide ? 'mini wide' : 'mini', label); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = () => { b.blur(); sbKey(k, {}); renderOpts(); }; o.appendChild(b); };
+  if (t.id === 'hand') {                                    // the piece picked out: turned and laid down from here as well as from the keys
+    const p = SB.sel; if (p && !p.gone) { if (groupOf(p).length > 1 && SB.hold !== p.grp) { const b = mk('button', 'mini wide', 'Pick up the whole piece'); b.type = 'button'; b.onclick = () => { b.blur(); SB.hold = p.grp; renderOpts(); }; o.appendChild(b); }
+      else { const lay = (label, title, side, sign) => { const b = mk('button', 'mini wide', label); b.type = 'button'; b.title = title + ', a quarter turn. With Shift held: 15°'; b.onclick = e => { b.blur();      // over to the left or the right, toward or away: as it is seen from where the player is looking
+            const f = Math.abs(Math.sin(cam.caz)) > Math.abs(Math.cos(cam.caz)) ? V3(Math.sign(Math.sin(cam.caz)), 0, 0) : V3(0, 0, Math.sign(Math.cos(cam.caz))); turn(groupOf(p), side ? f : V3(f.z, 0, -f.x), sign * (e.shiftKey ? Math.PI / 12 : Math.PI / 2)); }; o.appendChild(b); };
+        o.appendChild(mk('span', 'val', 'Lay it')); lay('← left', 'Lay it over to the left', 1, 1); lay('right →', 'Lay it over to the right', 1, -1); lay('↓ toward you', 'Lay it down toward you', 0, 1); lay('↑ away', 'Lay it down away from you', 0, -1);
+        key('Spin (R)', 'Turn it a quarter turn where it stands. Shift and R: 15°', 'r', true); key('Drop (X)', 'Let it down onto whatever is under it', 'x', true); } } }
+  else {                                                     // the tool in the hand, held the player's own way
+    const g = SB.grip[t.id]; o.appendChild(mk('span', 'val', 'Hold')); key('↶', 'Turn the tool in your hand (the comma key)', ','); key('↷', 'Turn it the other way (the full stop key)', '.');
+    if (!FLAT[t.kind]) { key('⇡', 'Tip it away from you (Shift and full stop)', '>'); key('⇣', 'Tip it toward you (Shift and comma)', '<'); }
+    if (g && (g[0] || g[1])) { const b = mk('button', 'mini wide', 'As it comes'); b.type = 'button'; b.title = 'Hold it the usual way again'; b.onclick = () => { b.blur(); delete SB.grip[t.id]; renderOpts(); }; o.appendChild(b); } }
   o.hidden = !o.childElementCount;
 }
 function toggleRip() { const t = tool(); if (t.rip && !SB.cut) { SB.rip = !SB.rip; SB.fine = null; renderOpts(); } }
@@ -30,7 +41,7 @@ function stepOpt(d, big) {
 function setTool(id) {
   if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
   barPics(t.slot);
-  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely at a part'); renderOpts(); meter(null);
+  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely at a part' + (t.id === 'hand' ? '' : ' · , and . turn the tool in your hand')); renderOpts(); meter(null);
 }
 function barPics(on, again) {                                // the toolbar shows, in each slot, the tool that slot holds now
   for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === on); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && (again || im.dataset.t !== cur.id)) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }

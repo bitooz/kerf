@@ -290,12 +290,25 @@ function aimZ(p, pt) {                                       // the same, along 
 }
 const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
 function showPrev(m, p, x, y, z, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
-function toolPose(name, v, q, rate) { const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; }
+function toolPose(name, v, q, rate, w, n) {                  // w: the point the tool is working at, when that is not its own origin. n: which way the wood looks there
+  const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; (u.w || (u.w = V3(0, 0, 0))).copy(w || v); (u.n || (u.n = V3(0, 1, 0))).copy(n || AXV[1]); u.fix = false;
+}
+/* A tool brought to a face of the wood: stood on it as it would stand on the bench top, whichever way that face looks, so that it lies against the wood and not through it. */
+const QO = new THREE.Quaternion();
+function toolOn(name, at, n, lift, rx, ry, rz, rate) { QO.setFromUnitVectors(AXV[1], n).multiply(QT.setFromEuler(EU.set(rx, ry, rz))); toolPose(name, SV[5].copy(at).addScaledVector(n, lift), QO, rate, at, n); }
+/* The player's own way of holding a tool: turned about the wood's face, and tipped away or toward, about the point it works at. Kept for each tool (SB.grip), set with , . < > or the buttons.
+   A saw in its cut stays as the cut has it, and the tools that lie flat or stand square (planes, drills, rules) turn but do not tip. */
+const HQ = new THREE.Quaternion(), FLAT = { plane: 1, sand: 1, shave: 1, drill: 1, dist: 1, rule: 1, caliper: 1, angle: 1 };
+function applyHold(name, kind) {
+  const u = tools[name].userData, g = SB.grip[SB.tool]; if (!g || !u.q || u.fix || !u.w || (!g[0] && !g[1])) return;
+  HQ.setFromAxisAngle(u.n, g[0]); if (g[1] && !FLAT[kind]) HQ.multiply(QT.setFromAxisAngle(level(SV[4], cam.caz + Math.PI / 2, u.n), -g[1]));
+  u.q.premultiply(HQ); SV[5].set(u.t[0] - u.w.x, u.t[1] - u.w.y, u.t[2] - u.w.z).applyQuaternion(HQ); u.t[0] = u.w.x + SV[5].x; u.t[1] = u.w.y + SV[5].y; u.t[2] = u.w.z + SV[5].z;
+}
 function sawPose(name, p, x, a, rip, s, y, off, rate) {
   const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], rip ? Math.PI / 2 : a)); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI));
-  toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate);
+  toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate); tools[name].userData.fix = true;
 }
-function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate); }
+function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate, null, V3(n.x, n.y, n.z).applyQuaternion(p.mesh.quaternion)); }
 /* A hammer or a mallet in the hand: one face of its head turned to the wood and square to it, the handle out toward the right hand of whoever is looking.
    It is raised by turning it about the hand, as an arm does. STRIKE: where that face is along the head, how high the head's middle is in the model, how far down the handle the hand has it. */
 const STRIKE = { mallet: [6.1, 6, 25], hammer: [5.3, 2.6, 22], genno: [3.85, 2.2, 25], zhuding: [-4.5, 4, 19] }, SQ = new THREE.Quaternion(), SR = new THREE.Quaternion(), SV = [0, 1, 2, 3, 4, 5, 6].map(() => V3(0, 0, 0));
@@ -306,14 +319,14 @@ function strikePose(name, at, n, raise, rate) {              // at: the point st
   X.copy(n).multiplyScalar(fx > 0 ? -1 : 1); Y.crossVectors(Z, X); SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z));
   P.set(fx, yc, 0).applyQuaternion(SQ).multiplyScalar(-1).add(at); H.set(0, yc, grip).applyQuaternion(SQ).add(P);           // where the tool's origin and the hand are with the face on the wood
   SR.setFromAxisAngle(A.crossVectors(n, Z).normalize(), raise).multiply(SQ);
-  toolPose(name, P.set(0, yc, grip).applyQuaternion(SR).multiplyScalar(-1).add(H), SR, rate);
+  toolPose(name, P.set(0, yc, grip).applyQuaternion(SR).multiplyScalar(-1).add(H), SR, rate, at, n);
 }
 /* A fret saw standing in its cut: the blade through the wood and leaning toward the hand, its frame turned so that it is seen from the side. FRET: how far the blade runs beyond the model's origin. */
 const FRET = { coping: 8, mawashi: 12.2, gangsi: 13.8 };
 function fretPose(name, at, n, bob, rate) {                  // bob: how far along its blade the stroke has it just now
   const [X, Y, Z, A, H, P] = SV; level(A, cam.caz + 0.7, n); Z.copy(n).multiplyScalar(Math.cos(0.5)).addScaledVector(A, Math.sin(0.5));
   X.set(Math.sin(cam.caz), 0.5, Math.cos(cam.caz)); X.addScaledVector(Z, -X.dot(Z)).normalize(); Y.crossVectors(Z, X);
-  toolPose(name, P.copy(at).addScaledVector(Z, (FRET[name] || 8) - 1.6 + bob), SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z)), rate);
+  toolPose(name, P.copy(at).addScaledVector(Z, (FRET[name] || 8) - 1.6 + bob), SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z)), rate, at, n);
 }
 /* A rasp or a file laid to the wood: along the corner it is taking off (or over the face, when it is at no corner), its flat on the wood, the far end low and the handle out toward the hand.
    The models stand leaning on their tips, 0.55 from upright, flat face to the back: RASPU undoes that. */
@@ -321,13 +334,16 @@ const RASPU = new THREE.Matrix4().makeBasis(V3(Math.sin(0.55), Math.cos(0.55), 0
 function raspPose(name, at, along, out, slide, rate) {      // along: the corner's direction, or null. out: the way the corner, or the face, looks. slide: how far the stroke has it along itself
   const [X, Y, Z, A, H, P] = SV; level(A, cam.caz + 0.6, out); if (along) { H.copy(along).normalize(); if (H.dot(A) < 0) H.multiplyScalar(-1); } else H.copy(A);
   H.multiplyScalar(Math.cos(0.26)).addScaledVector(out, Math.sin(0.26)).normalize(); Z.copy(out).addScaledVector(H, -out.dot(H)).normalize(); Y.crossVectors(Z, H);
-  toolPose(name, P.copy(at).addScaledVector(H, slide - 9), SQ.setFromRotationMatrix(RASPW.makeBasis(H, Y, Z).multiply(RASPU)), rate);
+  toolPose(name, P.copy(at).addScaledVector(H, slide - 9), SQ.setFromRotationMatrix(RASPW.makeBasis(H, Y, Z).multiply(RASPU)), rate, at, out);
 }
 function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain
   const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]), z = V3(0, 0, 0).crossVectors(x, y);
-  const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30);
+  const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30, pk.point, n);
 }
-function idle(name, kind) { const h = S.hover; if (!h) return; if (kind === 'saw') toolTo(name, h.x, h.y + 1.5, h.z, 0, Math.PI / 2, Math.PI / 2, 12); else if (kind === 'drill') toolTo(name, h.x, h.y + 3, h.z, Math.PI / 2, 0.3, 0, 12); else toolTo(name, h.x, h.y + (kind === 'plane' || kind === 'sand' ? 1.5 : 0.3), h.z, 0, 0.35, 0, 18); }
+function idle(name, kind, pk) {                              // a tool with nothing to do where it is: laid by, over the bench, or against the face of the part it is pointed at
+  const h = S.hover; if (!h) return; const r = kind === 'saw' ? [1.5, 0, Math.PI / 2, Math.PI / 2, 12] : kind === 'drill' ? [3, Math.PI / 2, 0.3, 0, 12] : [kind === 'plane' || kind === 'sand' ? 1.5 : 0.3, 0, 0.35, 0, 18];
+  if (pk) toolOn(name, h, pickN(pk), r[0], r[1], r[2], r[3], r[4]); else toolTo(name, h.x, h.y + r[0], h.z, r[1], r[2], r[3], r[4]);
+}
 function drillTarget(pk, t) {
   const p = pk.object.userData.p, f = faceOf(pk), ax = f.ax, sg = f.sg; if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
   const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];

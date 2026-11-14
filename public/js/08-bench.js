@@ -11,14 +11,14 @@ function sbUpdate(dt) {
   let posed = false, aim = null;
   if (SB.blow) { const b = SB.blow; b.t += dt; if (k !== 'mallet') SB.blow = null; else { if (!b.hit && b.t >= BLOW[1]) { b.hit = true; blowLands(b); } strikePose(m, b.at, b.n, blowRaise(b.t), 200); posed = true; if (b.t >= BLOW[3]) SB.blow = null; } }
   if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
-  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolTo(m, pt.x, pt.y + 0.3, pt.z, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
+  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolOn(m, pt, pickN(pk), 0.3, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
   else if (k === 'caliper') { if (p) text = calText(p, pk); }
   else if (k === 'rule') { if (p) text = 'Lay the rule here'; }
   else if (k === 'mark') {
     if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
-      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolTo(m, pk.point.x, pk.point.y + 0.02, pk.point.z, 0, 0.4, 0, 22); posed = true; text = mm2(z + p.hz) + ' mm | ' + mm2(p.hz - z) + ' mm from the edges'; } else text = 'Too narrow for that.'; }
-    else if (p) { const x = aimX(p, pk.point, 0); if (x != null) { showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolTo(m, pk.point.x, pk.point.y + 0.02, pk.point.z, 0, 0.4, 0, 22); posed = true; text = mm2(x + p.hx) + ' mm | ' + mm2(p.hx - x) + ' mm'; } }
+      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = mm2(z + p.hz) + ' mm | ' + mm2(p.hz - z) + ' mm from the edges'; } else text = 'Too narrow for that.'; }
+    else if (p) { const x = aimX(p, pk.point, 0); if (x != null) { showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = mm2(x + p.hx) + ' mm | ' + mm2(p.hx - x) + ' mm'; } }
   } else if (k === 'saw') {
     const c = SB.cut, rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180;
     if (c) {
@@ -58,9 +58,10 @@ function sbUpdate(dt) {
     if (p) { const f = faceOf(pk); if (p.st.kind !== 'box') text = 'A dowel is round already.'; else if (f.ax === 0) text = 'Work along a corner, not across the end.';
       else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
   } else if (k === 'paint' || k === 'carve' || k === 'letters') {
-    if (p) { toolTo(m, pk.point.x, pk.point.y + 0.05, pk.point.z, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
-  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? ((aim = blowAim(p, pk)).drive && dowelRoom(p, aim.n) >= 0.03 ? 'Drive in: ' : fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') { if (!SB.blow) strikePose(m, aim.at, aim.n, 0.3, 20); } else toolTo(m, pk.point.x, pk.point.y + 0.1, pk.point.z, 0, 0.4, 0, 24); posed = true; }
-  if (!posed && k !== 'hand') idle(m, k);
+    if (p) { toolOn(m, pk.point, pickN(pk), 0.05, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
+  } else if (p) { text = (k === 'glue' ? 'Glue: ' : k === 'mallet' ? ((aim = blowAim(p, pk)).drive && dowelRoom(p, aim.n) >= 0.03 ? 'Drive in: ' : fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') { if (!SB.blow) strikePose(m, aim.at, aim.n, 0.3, 20); } else toolOn(m, pk.point, pickN(pk), 0.1, 0, 0.4, 0, 24); posed = true; }
+  if (!posed && k !== 'hand') idle(m, k, pk); if (k !== 'hand') applyHold(m, k);
+  { const sig = k + ':' + (SB.sel && !SB.sel.gone ? SB.sel.id : 0) + ':' + SB.hold; if (sig !== SB.osig) { SB.osig = sig; if (k === 'hand') renderOpts(); } }       // what can be done to the piece picked out is offered as buttons
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
   aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
   // the measurement that is being taken, or was taken last
