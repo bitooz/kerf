@@ -199,6 +199,7 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - Paint and carving sit on the flat outside faces of the timber. The floor of a recess, the wall of an opening, a rounded corner and a rasped flat cannot be painted. Mitred ends cannot be painted.
 - Pencil lines lie on the faces the part had when it was stock, and on a corner eased since: wood cut away takes its line with it, and a face laid bare by a cut carries none. They are left out of an exported model.
 - Holes in dowels are still dark discs on the surface, in the game and in an exported model.
+- A part that is already inside another (a bench saved by an earlier version may hold one) does not move further through the wood: it goes only to a place where it is clear, so drag it well out or lift it with Shift. Parts that merely touch are set 0.2 mm apart at most when a bench is opened, because the numbers written down are rounded.
 - Collisions treat a dowel as a square bar and take no account of rounded corners, and parts never tip over: a part hanging off an edge stays level.
 - Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
 - Faces of joints snap to each other only when they lie square to the bench. A rafter at 60° has to be placed by eye and by the arrow keys.

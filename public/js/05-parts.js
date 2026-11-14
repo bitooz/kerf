@@ -154,11 +154,19 @@ function solidHit(a, b, eps) {                               // the same questio
   HM.copy(a.mesh.matrixWorld).invert().multiply(b.mesh.matrixWorld); return cellsHit(partCells(a), partCells(b), HM.elements, eps);
 }
 function hits(ps, cand) { const g = ps[0].grp; for (const q of cand || SB.pieces) { if (q.grp === g) continue; for (const p of ps) if (solidHit(p, q, EPS) && !inHole(p, q) && !inHole(q, p)) return true; } return false; }
+const NUDGE = []; for (const r of [0.002, 0.006, 0.02]) for (const n of [1, 2, 3]) for (let i = 0; i < 27; i++) { const d = [i % 3 - 1, (i / 3 | 0) % 3 - 1, (i / 9 | 0) - 1]; if (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) === n) NUDGE.push(d.map(v => v * r)); }
+NUDGE.sort((a, b) => Math.hypot(a[0], a[1], a[2]) - Math.hypot(b[0], b[1], b[2]) || b[1] - a[1]);
+function unstick(ps, cand) {                                 // parts that only touch come back from a saved bench a hair inside each other, where the numbers were rounded. Up to 0.2 mm sets them apart. Says whether the piece is clear
+  if (!hits(ps, cand)) return true;
+  for (const d of NUDGE) { moveGroup(ps, d[0], d[1], d[2]); if (!hits(ps, cand)) return true; moveGroup(ps, -d[0], -d[1], -d[2]); }
+  return false;
+}
 function sweep(ps, dx, dy, dz) {                             // move as far as the way is clear. Returns the share of the move that was made
   const dist = Math.hypot(dx, dy, dz); if (dist < 1e-6) return 1;
   const sw = B2.copy(gbox(ps)), g = ps[0].grp; sw.min.x += Math.min(0, dx) - 0.1; sw.min.y += Math.min(0, dy) - 0.1; sw.min.z += Math.min(0, dz) - 0.1; sw.max.x += Math.max(0, dx) + 0.1; sw.max.y += Math.max(0, dy) + 0.1; sw.max.z += Math.max(0, dz) + 0.1;
   const cand = SB.pieces.filter(q => q.grp !== g && q.box.intersectsBox(sw));
-  if (!cand.length || hits(ps, cand)) { moveGroup(ps, dx, dy, dz); return 1; }           // nothing near, or already tangled: let it be pulled free
+  if (!cand.length) { moveGroup(ps, dx, dy, dz); return 1; }
+  if (!unstick(ps, cand)) { moveGroup(ps, dx, dy, dz); if (!hits(ps, cand)) return 1; moveGroup(ps, -dx, -dy, -dz); return 0; }   // really inside another part: it goes only to where it is clear of everything, never further through the wood
   const n = Math.ceil(dist / 0.4); let at = 0; const go = f => { moveGroup(ps, dx * (f - at), dy * (f - at), dz * (f - at)); at = f; };
   for (let i = 1; i <= n; i++) { const from = at; go(i / n); if (!hits(ps, cand)) continue;
     let lo = from, hi = i / n; for (let k = 0; k < 8; k++) { const mid = (lo + hi) / 2; go(mid); if (hits(ps, cand)) hi = mid; else lo = mid; } go(lo); return lo; }
@@ -209,7 +217,8 @@ function dowelSnap(p, ps, dr, mx, mz) {                      // seat a dowel in 
     const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end, ins = p.hx + ax * dot;   /* ins: how far the dowel's end is inside the mouth of the hole */
     if (h.through ? ins < -6 || ins > [q.hx, q.hy, q.hz][h.ax] * 2 + p.hx * 2 + 6 : Math.abs(shift) > 6) { if (dr && dr.acc) dr.acc.delete(h); continue; }
     if (dr) { const m = dr.acc || (dr.acc = new Map()), got = m.get(h) || 0; if (got < 0) continue; const acc = Math.max(0, got + n.x * mx + n.z * mz); m.set(h, ins > 0.05 && acc > 0.3 ? -1 : acc); if (m.get(h) < 0) continue; }   /* the hand has drawn back 3 mm along this hole: it is taking the dowel out, and the hole lets go until the dowel is well clear */
-    moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
+    const v = [lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift]; moveGroup(ps, v[0], v[1], v[2]); if (hits(ps)) { moveGroup(ps, -v[0], -v[1], -v[2]); continue; }   /* what is joined to the dowel would end up in the wood: it is not seated */
+    for (const r of ps) r.float = true; return true; } }
   return false;
 }
 function flushAt(d, pt) {                                    // a dowel standing proud of the face its hole is in: where a saw laid on that face cuts it. Of two proud ends, the one pointed at
@@ -233,7 +242,7 @@ function turn(ps, axis, ang) {
   const keep = () => ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]), back = s => ps.forEach((q, i) => { q.mesh.position.copy(s[i][0]); q.mesh.quaternion.copy(s[i][1]); touch(q); });
   const N = Math.max(1, Math.round(Math.abs(ang) / (Math.PI / 12)));   /* the turn is tried a little at a time: a tenon cannot swing out through the wall of its mortise */
   const turned = () => { const s = keep(); for (let i = 1; i <= N; i++) { back(s); rotateGroup(ps, axis, ang * i / N); const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0); if (hits(ps)) { back(s); return false; } } return true; };
-  const save = keep(); if (turned()) { if (!ps[0].float) fall(ps); return; }
+  unstick(ps); const save = keep(); if (turned()) { if (!ps[0].float) fall(ps); return; }
   back(save); if (ps[0].float) { toast('No room to turn it there.'); return; }
   for (let up = 0; up < 240; up += 2) {                      // as a hand would: lift it clear, turn it, set it down. What is pegged, or lies under something, cannot be lifted
     if (sweep(ps, 0, 2, 0) < 1) break; if (turned()) { fall(ps); return; } }

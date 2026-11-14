@@ -10,7 +10,7 @@ function layerPng(L, cut) {                                  // a face's paint (
   const cv = cut ? L.cut : L.cv; if (!cv) return null; const k = cut ? 'pngC' : 'pngP', v = L.tex.version; if (L[k] && L[k].v === v) return L[k].d;
   const d = blankCv(cv) ? null : cv.toDataURL('image/png'); L[k] = { v, d }; return d;
 }
-function partState(p) { const m = p.mesh, o = { s: p.st.kind === 'box' ? [r3(p.st.w), r3(p.st.t)] : [r3(p.st.r)], w: p.sp, L: r3(p.L), p: m.position.toArray().map(r3), q: m.quaternion.toArray().map(r5), g: p.grp };
+function partState(p) { const m = p.mesh, o = { s: p.st.kind === 'box' ? [r3(p.st.w), r3(p.st.t)] : [r3(p.st.r)], w: p.sp, L: r3(p.L), p: m.position.toArray().map(r5), q: m.quaternion.toArray().map(r5), g: p.grp };
     if (p.off) o.o = r3(p.off); if (p.skL || p.skR) o.k = [r5(p.skL), r5(p.skR)]; if (p.er.some(r => r > 0)) o.e = p.er.map(r3); if (p.rough !== 0.6) o.r = r3(p.rough); if (p.fin !== 'bare') o.f = p.fin; if (p.float) o.fl = 1;
     if (p.holes.length) o.h = p.holes.map(h => [h.ax, h.sg, r3(h.p[0]), r3(h.p[1]), r3(h.p[2]), r3(h.d), r3(h.depth), h.through ? 1 : 0]);
     if (p.marks.length) o.m = p.marks.map(k => [r3(k.x), r3(k.z), k.along ? 1 : 0, r3(k.w)]);
@@ -45,6 +45,7 @@ async function loadBench(st) {                               // what is read her
   openWorkshop(PLANS.some(p => p.id === st.plan) ? st.plan : null); while (SB.pieces.length) removePiece(SB.pieces[0]); SB.meas = null; SB.sel = null; if (SPECIES[st.sp]) SB.sp = st.sp;
   const grp = new Map(), jobs = [];
   for (const o of st.parts.slice(0, 600)) { try { const p = partFrom(o, jobs); if (!p) continue; const g = String(o.g); if (!grp.has(g)) grp.set(g, p.id); p.grp = grp.get(g); } catch (e) {} }
+  { const seen = new Set(); for (const p of SB.pieces) if (!seen.has(p.grp)) { seen.add(p.grp); unstick(groupOf(p)); } }   /* touching parts, set a hair inside each other by the rounding of what was written down */
   await Promise.all(jobs); sbRefresh(); setTool('hand'); fitAll(); IO.sig = benchSig();
 }
 function partFrom(o, jobs) {                                 // one part, from what was written down about it
