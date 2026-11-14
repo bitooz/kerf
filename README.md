@@ -135,6 +135,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Slide a part | Hand: drag. Parts are solid and stop against each other, and climb onto anything up to 40 mm high |
 | Pick up a joined piece | Hand: double-click it, then drag. The second press of the double-click can carry it off at once. One click on a joined piece selects only the part under the pointer, and a drag from it turns the view about that spot. A piece stays picked up until something else is clicked |
 | Lift a part and leave it in the air | Hand: Shift-drag, or Page Up and Page Down |
+| Take one part out of a joined piece | With the Hand, click the part once and press U, or the button "Knock this part loose" above the toolbar; a click on it with the mallet does the same. A dowel then comes out when it is dragged along its hole |
 | Turn a part, or lay it down | With the Hand and a part picked out, the buttons above the toolbar lay it over to the left or the right, toward you or away, as you are looking at it: a quarter turn, 15° with Shift. R, T, F do the same about each axis of the bench. A joined piece has to be picked up whole first (double-click, or the button that is offered) |
 | Hold a tool your own way | , and . turn the tool in your hand about the face it is on, 15° at a time; Shift with them (< and >) tips it toward you or away. The same as buttons under Hold. Each tool keeps its own hold; As it comes puts it back. It changes how the tool is held, not what it cuts |
 | Drop, glue, drive a joint home, knock loose, scrap | X, G, J, U, Delete |
