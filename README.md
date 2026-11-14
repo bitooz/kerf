@@ -171,6 +171,7 @@ A part that has been chiselled, pierced, drilled or rasped is real wood with rea
 | A dovetail lap | Chisel with C pressed: the recess is narrow where it meets the edge and wider inside. On the tail, cut the two waste pieces the same way, starting at the end of the beam |
 | A window, a door, a lattice, a profile | Fret saw: a ready shape, or a line drawn by hand |
 | A pinned joint | Drill through the assembled joint (the bit goes on from one part into the next), push a dowel through, then drive it home with the mallet. While the dowel is through, the parts cannot be lifted apart or turned out of the joint, only slid along the dowel: knock the dowel loose and slide it out first |
+| A peg trimmed flush | Point any hand saw at a dowel that stands proud of the face its hole is in, and saw: it is cut off level with that face, whether or not it is joined, and the offcut falls away |
 | A figure in the round | Saw its outline from the side and again from above with a fret saw, then take the corners off with rasp and knife |
 
 To put a joint together, hold the part over its place: its cheeks snap to the walls of the mortise when they come within 7 mm, and when it is let go it drops in as far as its shoulders. Then J, or a click with the mallet, drives it home.

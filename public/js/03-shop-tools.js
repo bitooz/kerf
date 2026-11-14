@@ -21,7 +21,7 @@ const FINS = { bare: ['Bare wood', 0xffffff, 0.8, 0], oil: ['Linseed oil', 0xe8c
 const LUBAN = [['财', 'cái', 'wealth', 1], ['病', 'bìng', 'illness', 0], ['离', 'lí', 'parting', 0], ['义', 'yì', 'rightness', 1], ['官', 'guān', 'office', 1], ['劫', 'jié', 'robbery', 0], ['害', 'hài', 'harm', 0], ['本', 'běn', 'root', 1]];
 const SLOTS = [['hand', 'Hand'], ['measure', 'Measure'], ['mark', 'Mark'], ['saw', 'Saw'], ['drill', 'Drill'], ['shape', 'Shape'], ['carve', 'Carve'], ['join', 'Join'], ['finish', 'Finish'], ['chisel', 'Chisel']], SLOTKEYS = '123456789-';
 const T = (id, slot, kind, name, short, native, from, card, say, o) => Object.assign({ id, slot, kind, name, short, native, from, card, say, m: id }, o);
-const SAWSAY = ' Click a loose part to start, then hold the button and drag up and down. The two numbers are what you will be left with. [ and ] set the angle.';
+const SAWSAY = ' Click a loose part to start, then hold the button and drag up and down. The two numbers are what you will be left with. [ and ] set the angle. A dowel standing proud of the face its hole is in is sawn off flush with that face, joined or not.';
 const CARVESAY = 'Hold the button and draw on any face to cut a groove into it. [ and ] change the width. A cut has depth: sanding wears it down only slowly.', PAINTSAY = 'Hold the button and paint on any face. Pick a colour below or mix your own. [ and ] change the width. Sanding takes paint off.';
 const ARTCOLS = ['#1e1c1b', '#f2ede2', '#b5382a', '#d9772b', '#d9a92b', '#3f7d4e', '#2c5d8a', '#6b4a8a', '#c96a8a', '#6b3a2a', '#8a8f96', '#c9a04a'];
 const TOOLS = [

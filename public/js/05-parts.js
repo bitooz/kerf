@@ -212,6 +212,15 @@ function dowelSnap(p, ps, dr, mx, mz) {                      // seat a dowel in 
     moveGroup(ps, lat.x + a.x * shift, lat.y + a.y * shift, lat.z + a.z * shift); for (const r of ps) r.float = true; return true; } }
   return false;
 }
+function flushAt(d, pt) {                                    // a dowel standing proud of the face its hole is in: where a saw laid on that face cuts it. Of two proud ends, the one pointed at
+  if (d.st.kind !== 'round') return null; const a = V3(1, 0, 0).applyQuaternion(d.mesh.quaternion), side = [null, null];
+  for (const q of SB.pieces) { if (q === d || q.st.kind !== 'box') continue; for (const h of q.holes) {
+    if (Math.abs(h.d - d.st.r * 2) > 0.11 || h.depth < 0.2) continue; const dot = a.dot(V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion)); if (Math.abs(dot) < 0.995) continue;
+    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(d.mesh.position), ax = rel.dot(a), sc = -ax * dot, T = [q.hx, q.hy, q.hz][h.ax] * 2; if (rel.addScaledVector(a, -ax).length() > 0.13) continue;
+    const put = (sg, proud, inside) => { const i = sg > 0 ? 1 : 0; if (proud > 0.05 && inside > 0.05 && (!side[i] || proud < side[i].proud)) side[i] = { q, proud, sg }; };
+    put(dot > 0 ? 1 : -1, sc + d.hx, d.hx - sc); if (h.through) put(dot > 0 ? -1 : 1, d.hx - sc - T, sc + d.hx + T); } }   /* the face the hole opens in, and the face it comes out of */
+  const lx = d.mesh.worldToLocal(V3(pt.x, pt.y, pt.z)).x, f = side[0] && side[1] ? side[lx > 0 ? 1 : 0] : side[0] || side[1]; return f || null;
+}
 function dowelIn(p) {                                         // is this dowel standing in a hole of another part, with some of its length inside?
   if (p.st.kind !== 'round') return false; const a = V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
   for (const q of SB.pieces) { if (q.grp === p.grp || !inHole(p, q)) continue; for (const h of q.holes) {

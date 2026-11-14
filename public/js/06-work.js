@@ -17,11 +17,11 @@ function sbDown() {
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
-    if (!loose(p)) return; const rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180, x = rip ? aimZ(p, pk.point) : aimX(p, pk.point, a); if (x == null) return;
-    if (blocked(p, x, a, rip)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
+    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, a = rip || fl ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point) : aimX(p, pk.point, a); if (x == null) return;
+    if (!fl && blocked(p, x, a, rip)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
-    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, s: faceSign(p), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0 }; el.keys.textContent = 'Hold the button and drag up and down';
+    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, s: faceSign(p), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down';
   }
   else if (k === 'drill') {
     const g = drillTarget(pk, t); if (g.bad) return;
@@ -118,6 +118,10 @@ function sbFinishCut() {
     const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
     const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || (m.z < c.lx) === (zc < c.lx) });
     a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm2(wa) + ' mm and ' + mm2(wb) + ' mm wide.');
+  } else if (c.flush) {                                      // a peg sawn off level with the face it stood out of: what is left stays in its hole, and in its joint
+    const f = c.flush, la = p.L - f.proud, lb = f.proud - c.k;
+    a = remake(p, { L: la, c: [-f.sg * f.proud / 2, 0, 0], keepM: m => m.along || f.sg * m.x < p.hx - f.proud }); a.grp = p.grp;
+    if (lb >= 0.2) remake(p, { L: lb, c: [f.sg * (p.hx - lb / 2), 0, 0], keepM: m => !m.along && f.sg * m.x > p.hx - lb }).float = false; toast('Sawn off flush. ' + mm2(f.proud) + ' mm came off.');
   } else {
     const la = c.lx + p.hx - c.k / 2, lb = p.hx - c.lx - c.k / 2;
     a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepA: (ax, sg) => !(ax === 0 && sg > 0), keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
