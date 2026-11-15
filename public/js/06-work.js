@@ -4,8 +4,7 @@
 function sbDown() {
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
-  if (k === 'dist') { const sp = tapeSpot(pk); if (!sp) return; const pt = sp.pt; if (!SB.meas || SB.meas.ang || SB.meas.b) SB.meas = { a: pt, b: null, unit: t.unit, sa: sp };
-    else { SB.meas.b = pt; SB.meas.sb = sp; if (t.id === 'tape' && SB.meas.sa) SB.meas.len = tapePath(SB.meas.sa, sp).len; } clack(); return; }   // the tape reads along its blade, which lies over the wood
+  if (k === 'dist') { SB.tIn = ''; tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
   if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
   if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
   if (!p) return; SB.sel = p;
@@ -134,6 +133,7 @@ function sbFinishCut() {
   removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; setTool(SB.tool); settleAll(); sbRefresh();
 }
 function sbKey(k, e) {
+  if (tool().kind === 'dist' && tapeKey(k, e)) return true;
   const i = SLOTKEYS.indexOf(k); if (k.length === 1 && i >= 0) { selectSlot(SLOTS[i][0]); return true; }
   if (k === 'tab') { openChest(); return true; }
   if (k === '0') { openTimber(); return true; }
