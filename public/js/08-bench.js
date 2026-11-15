@@ -12,7 +12,11 @@ function sbUpdate(dt) {
   let posed = false, aim = null;
   if (SB.blow) { const b = SB.blow; b.t += dt; if (k !== 'mallet') SB.blow = null; else { if (!b.hit && b.t >= BLOW[1]) { b.hit = true; blowLands(b); } strikePose(m, b.at, b.n, blowRaise(b.t), 200); posed = true; if (b.t >= BLOW[3]) SB.blow = null; } }
   if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
-  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas; if (pt) { toolOn(m, pt, pickN(pk), 0.3, 0, 0.4, 0, 30); posed = true; if (ms && !ms.ang && !ms.b) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit); } } }
+  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas && !SB.meas.ang ? SB.meas : null, on = ms && !ms.b; dot(2, pt);
+    if (pt && on) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit) + ' · click where it ends'; } else if (pt) text = ms ? 'Click to measure again · Esc clears it' : 'Click where to measure from';
+    if (m === 'tape' && ms && (ms.b || pt)) { tapeLay(ms.a, ms.b || pt, ms.n || AXV[1], 1e4); posed = true; }            // the hook on the first point, the case at the second, or in the hand at the pointer
+    else if (pt && m === 'tape') { tapeHook(pt, pickN(pk)); posed = true; }
+    else if (pt) { toolOn(m, pt, pickN(pk), 0.3, 0, 0.4, 0, 30); posed = true; } }
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
   else if (k === 'caliper') { if (p) text = calText(p, pk); }
   else if (k === 'rule') { if (p) text = 'Lay the rule here'; }
@@ -63,7 +67,7 @@ function sbUpdate(dt) {
   } else if (k === 'paint' || k === 'carve' || k === 'letters') {
     if (p) { toolOn(m, pk.point, pickN(pk), 0.05, 0, 0.4, 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
   } else if (p) { text = k === 'glue' ? glueSay(p) : (k === 'mallet' ? ((aim = blowAim(p, pk)).drive && dowelRoom(p, aim.n) >= 0.03 ? 'Drive in: ' : fitMates(p).length ? 'Drive home: ' : loose(p) ? 'Sits in no joint: ' : 'Knock loose: ') : FINS[SB.fin][0] + (SB.face ? ', this face: ' : ': ')) + p.st.name; if (k === 'mallet') { if (!SB.blow) strikePose(m, aim.at, aim.n, 0.3, 20); } else if (k === 'glue' && SB.swing > 0) toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0.55 * Math.min(1, SB.swing / 0.25), 40); else toolOn(m, pk.point, pickN(pk), 0.1, 0, 0.4, 0, 24); posed = true; }
-  if (!posed && k !== 'hand') idle(m, k, pk); if (k !== 'hand') applyHold(m, k);
+  if (!posed && k !== 'hand') idle(m, k, pk); if (k !== 'hand' && k !== 'dist') applyHold(m, k); if (k !== 'dist') dot(2, null);
   { const sig = k + ':' + (SB.sel && !SB.sel.gone ? SB.sel.id + ':' + SB.sel.grp : 0) + ':' + SB.hold; if (sig !== SB.osig) { SB.osig = sig; if (k === 'hand') renderOpts(); } }       // what can be done to the piece picked out is offered as buttons
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
   aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
@@ -71,7 +75,7 @@ function sbUpdate(dt) {
   const ms = SB.meas, tag = $('mtag'); let a = null, b = null, label = null;
   if (ms && ms.ang) { if (!SB.pieces.includes(ms.a) || ms.b && !SB.pieces.includes(ms.b)) SB.meas = null; else if (ms.b) { a = ms.a.mesh.position; b = ms.b.mesh.position; label = deg(Math.acos(Math.min(1, Math.abs(axisOf(ms.a).dot(axisOf(ms.b)))))) + ' between them'; } }
   else if (ms) { a = ms.a; b = ms.b || ms.live; if (ms.b) label = reading(ms.a.distanceTo(ms.b), ms.unit); }
-  measLine.visible = !!(a && b); tag.hidden = !label;
+  measLine.visible = !!(a && b) && !(SB.tool === 'tape' && !ms.ang); tag.hidden = !label; dot(0, ms && !ms.ang ? ms.a : null); dot(1, ms && !ms.ang ? ms.b : null);
   if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera); tag.textContent = label; tag.style.left = (v.x + 1) / 2 * window.innerWidth + 'px'; tag.style.top = (1 - v.y) / 2 * window.innerHeight + 'px'; if (v.z > 1) tag.hidden = true; } }
   drawBall(); const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(SB.hold === sel.grp || loose(sel) ? gbox(groupOf(sel)) : sel.box);

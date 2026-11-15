@@ -4,7 +4,7 @@
 function sbDown() {
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
-  if (k === 'dist') { const pt = snapPt(pk); if (!pt) return; if (!SB.meas || SB.meas.ang || SB.meas.b) SB.meas = { a: pt, b: null, unit: t.unit }; else SB.meas.b = pt; clack(); return; }
+  if (k === 'dist') { const pt = snapPt(pk); if (!pt) return; if (!SB.meas || SB.meas.ang || SB.meas.b) SB.meas = { a: pt, b: null, unit: t.unit, n: pickN(pk).clone() }; else SB.meas.b = pt; clack(); return; }
   if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
   if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
   if (!p) return; SB.sel = p;
@@ -140,7 +140,7 @@ function sbKey(k, e) {
   if (k === 'c') { const tk = tool().kind; if (tk === 'brush') { SB.face = !SB.face; renderOpts(); } else if (tk === 'chisel') { SB.dove = !SB.dove; renderOpts(); } else if (tk === 'fret') { if (!SB.fret) { SB.fshape = (SB.fshape + 1) % FSHAPES.length; renderOpts(); } } else toggleRip(); return true; }
   if (k === 'v') { toggleGhost(); return true; }
   if (k === ',' || k === '.' || k === '<' || k === '>') {      // the tool turned in the hand, or tipped
-    if (SB.tool !== 'hand') { const g = SB.grip[SB.tool] || (SB.grip[SB.tool] = [0, 0]); if (k === ',' || k === '.') g[0] += (k === ',' ? 1 : -1) * Math.PI / 12; else g[1] = clamp(g[1] + (k === '>' ? 1 : -1) * Math.PI / 18, -0.7, 0.7); renderOpts(); } return true; }
+    if (SB.tool !== 'hand' && tool().kind !== 'dist') { const g = SB.grip[SB.tool] || (SB.grip[SB.tool] = [0, 0]); if (k === ',' || k === '.') g[0] += (k === ',' ? 1 : -1) * Math.PI / 12; else g[1] = clamp(g[1] + (k === '>' ? 1 : -1) * Math.PI / 18, -0.7, 0.7); renderOpts(); } return true; }
   if (k === 'escape') { SB.meas = null; if (SB.chop) endChop(); if (SB.fret) { SB.fret = null; meter(null); } if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } return true; }
   if (k === 'home' || k === 'h') { fitAll(); return true; }
   if (k === 'z') { const pk = sbPick(), p = pk ? pk.object.userData.p : SB.sel; if (p) lookAt(gbox(groupOf(p)).clone(), 4.4, true); return true; }
@@ -204,7 +204,7 @@ function handWheel(e, wheel) {
   if (ALTW.ax < 0) { ALTW.run[0] += dx; ALTW.run[1] += dy; const a = Math.abs(ALTW.run[0]), b = Math.abs(ALTW.run[1]); if (Math.max(a, b) < 6) return; ALTW.ax = a >= b ? 0 : 1; dx = ALTW.run[0]; dy = ALTW.run[1]; }
   const d = ALTW.ax === 0 ? dx : dy, t = tool();
   if (t.id !== 'hand') {                                     // the tool in the hand
-    if (SB.cut || SB.fret) return; const g = SB.grip[t.id] || (SB.grip[t.id] = [0, 0]), was = !!(g[0] || g[1]);
+    if (SB.cut || SB.fret || t.kind === 'dist') return; const g = SB.grip[t.id] || (SB.grip[t.id] = [0, 0]), was = !!(g[0] || g[1]);
     if (ALTW.ax === 0) g[0] -= d * 0.006; else if (!FLAT[t.kind]) g[1] = clamp(g[1] + d * 0.004, -0.7, 0.7); else return;
     if (was !== !!(g[0] || g[1])) renderOpts(); return; }
   const p = SB.sel; if (!p || p.gone) { if (!ALTW.said) { ALTW.said = true; toast('Click a piece with the Hand first, then Option and two fingers turn it.'); } return; }
