@@ -482,7 +482,3 @@ function calText(p, pk) {
   return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' mm × ' + cmS(p.L) + ' cm long' : cmS(p.L) + ' cm long × ' + mm2(p.hz * 2) + ' mm wide × ' + mm2(p.hy * 2) + ' mm thick') + (p.skL || p.skR ? ' · ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ' · ends square');
 }
 const axisOf = p => V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
-function layRule(p, pk) {
-  const l = p.mesh.worldToLocal(VA.copy(pk.point)), s = faceSign(p), left = l.x < 0; p.mesh.add(rule); rule.visible = true;
-  rule.rotation.set(-s * Math.PI / 2, 0, left ? 0 : Math.PI); rule.position.set(left ? -p.hx + 50 : p.hx - 50, s * (p.hy + 0.02), p.hz > 1.7 ? p.hz - 1.65 : 0); clack();
-}

@@ -5,11 +5,10 @@ function sbDown() {
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
   if (k === 'dist') { if (TAPE.inp) TAPE.inp.blur(); tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
-  if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
+  if (k === 'caliper') { calClick(); return; }
   if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
   if (!p) return; SB.sel = p;
   if (k === 'angle') { if (!SB.meas || !SB.meas.ang || SB.meas.b) SB.meas = { ang: true, a: p, b: null }; else if (p !== SB.meas.a) SB.meas.b = p; clack(); }
-  else if (k === 'rule') layRule(p, pk);
   else if (k === 'mark') {
     if (t.along) { let z; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind !== 'box' || SB.gauge > p.hz * 2 - 0.2) return; z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point); if (z == null) return;
       const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw, from: t.gauge ? (z >= 0 ? 1 : -1) : 0 }); }
@@ -142,7 +141,7 @@ function sbKey(k, e) {
   if (k === 'v') { toggleGhost(); return true; }
   if (k === ',' || k === '.' || k === '<' || k === '>') {      // the tool turned in the hand, or tipped
     if (SB.tool !== 'hand' && tool().kind !== 'dist') { const g = SB.grip[SB.tool] || (SB.grip[SB.tool] = [0, 0]); if (k === ',' || k === '.') g[0] += (k === ',' ? 1 : -1) * Math.PI / 12; else g[1] = clamp(g[1] + (k === '>' ? 1 : -1) * Math.PI / 18, -0.7, 0.7); renderOpts(); } return true; }
-  if (k === 'escape') { SB.meas = null; if (SB.chop) endChop(); if (SB.fret) { SB.fret = null; meter(null); } if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } return true; }
+  if (k === 'escape') { SB.meas = null; CAL.pin = null; if (SB.chop) endChop(); if (SB.fret) { SB.fret = null; meter(null); } if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } return true; }
   if (k === 'home' || k === 'h') { fitAll(); return true; }
   if (k === 'z') { const pk = sbPick(), p = pk ? pk.object.userData.p : SB.sel; if (p) lookAt(gbox(groupOf(p)).clone(), 4.4, true); return true; }
   const t = tool();
