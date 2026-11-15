@@ -54,15 +54,16 @@ function squareAt(p, pk, x, side) {
 /* The sashigane as it lies to mark a length (Shinwa's and Okkakedaisen's films): flat on the face, its long arm along the edge of the board and back toward the end
    that is measured from, its corner on the length, its short arm across the face, where the pencil runs. Model: the corner at 0, the long arm out along +x, the short along +z. */
 function squareLay(name, a) {
-  const p = a.p, ln = a.ln; if (p.st.kind !== 'box') return false; const lat = ln.f === 1 ? 2 : 1, h = [p.hx, p.hy, p.hz];
+  const p = a.p, ln = a.ln; if (p.st.kind !== 'box' || ln.ax) return false; const lat = ln.f === 1 ? 2 : 1, h = [p.hx, p.hy, p.hz];
   const X = V3(a.sg, 0, 0), Y = V3(0, 0, 0).setComponent(ln.f, ln.fs), Z = V3(0, 0, 0).crossVectors(X, Y), e = -Math.sign(Z.getComponent(lat));      // it lies one way up, so which edge it is on follows from which end it reads from
   const o = V3(a.x, 0, 0).setComponent(lat, e * h[lat]).setComponent(ln.f, ln.fs * (h[ln.f] + 0.03));
   toolPose(name, p.mesh.localToWorld(o), MQ.copy(p.mesh.quaternion).multiply(new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(X, Y, Z))), 30, a.b.pt, a.b.n); return true;
 }
 /* The steel rule laid to measure: flat on the face along the edge, its zero at the end that is measured from. Model: a metre long about its middle along x, zero at -50, flat in y. */
 function ruleLay(name, a) {
-  const p = a.p, ln = a.ln; if (p.st.kind !== 'box') return false; const lat = ln.f === 1 ? 2 : 1, h = [p.hx, p.hy, p.hz], c = ln.f === 2 ? ln.Y : ln.Z, cen = Math.abs(c) > 0.01 ? Math.sign(c) * Math.max(0, h[lat] - 1.65) : 0;
-  const X = V3(-a.sg, 0, 0), Y = V3(0, 0, 0).setComponent(ln.f, ln.fs), Z = V3(0, 0, 0).crossVectors(X, Y), o = V3(a.ex - a.sg * 50, 0, 0).setComponent(lat, cen).setComponent(ln.f, ln.fs * (h[ln.f] + 0.02));
+  const p = a.p, ln = a.ln; if (p.st.kind !== 'box') return false; const h = [p.hx, p.hy, p.hz], ax = ln.ax, f = ln.f;
+  const X = V3(0, 0, 0).setComponent(ax, -a.sg), Y = V3(0, 0, 0).setComponent(f, ln.fs), Z = V3(0, 0, 0).crossVectors(X, Y), o = tapeAt(ln, a.ex - a.sg * 50).setComponent(f, ln.fs * (h[f] + 0.02));
+  if (!ax) { const lat = f === 1 ? 2 : 1, c = f === 2 ? ln.Y : ln.Z; o.setComponent(lat, Math.abs(c) > 0.01 ? Math.sign(c) * Math.max(0, h[lat] - 1.65) : 0); }      // along the part: by its edge, as the tape
   toolPose(name, p.mesh.localToWorld(o), MQ.copy(p.mesh.quaternion).multiply(new THREE.Quaternion().setFromRotationMatrix(MB.makeBasis(X, Y, Z))), 1e4, a.b.pt, a.b.n); return true;
 }
 whenModels(() => { const g = dress('trysquare'); if (!g) return; g.visible = false; scene.add(g); MARKS.sq = g; });
