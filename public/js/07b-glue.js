@@ -16,8 +16,8 @@ function seam(a, b) {                                        // the lines round 
   const ba = a.box.clone().expandByScalar(0.1), bb = b.box.clone().expandByScalar(0.1); if (!ba.intersectsBox(bb)) return [];
   const FA = flatFaces(a, bb), FB = flatFaces(b, ba), seen = new Map(), segs = [], r = v => Math.round(v * 500);
   for (const F of FA) for (const G of FB) { const n = F.n, o = F.v[0]; if (n[0] * G.n[0] + n[1] * G.n[1] + n[2] * G.n[2] > -0.999) continue;                       // the two look straight at each other
-    if (Math.abs((G.v[0][0] - o[0]) * n[0] + (G.v[0][1] - o[1]) * n[1] + (G.v[0][2] - o[2]) * n[2]) > 0.05) continue;                                             // and lie within half a millimetre
-    if (F.lo[0] > G.hi[0] + 0.01 || F.hi[0] < G.lo[0] - 0.01 || F.lo[1] > G.hi[1] + 0.01 || F.hi[1] < G.lo[1] - 0.01 || F.lo[2] > G.hi[2] + 0.01 || F.hi[2] < G.lo[2] - 0.01) continue;
+    if (Math.abs((G.v[0][0] - o[0]) * n[0] + (G.v[0][1] - o[1]) * n[1] + (G.v[0][2] - o[2]) * n[2]) > GLUE_GAP + 0.005) continue;                                 // and lie as close as glue will hold across
+    const t = GLUE_GAP + 0.01; if (F.lo[0] > G.hi[0] + t || F.hi[0] < G.lo[0] - t || F.lo[1] > G.hi[1] + t || F.hi[1] < G.lo[1] - t || F.lo[2] > G.hi[2] + t || F.hi[2] < G.lo[2] - t) continue;
     let u = null; for (let i = 1; i < F.v.length && !u; i++) { const d = [F.v[i][0] - o[0], F.v[i][1] - o[1], F.v[i][2] - o[2]], l = Math.hypot(d[0], d[1], d[2]); if (l > 1e-3) u = [d[0] / l, d[1] / l, d[2] / l]; } if (!u) continue;
     const w = kcross(n, u), to2 = p => { const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; return [kdot(d, u), kdot(d, w)]; }, I = clip2(F.v.map(to2), G.v.map(to2)); if (I.length < 3) continue;
     let area = 0; for (let i = 0; i < I.length; i++) { const p = I[i], q = I[(i + 1) % I.length]; area += p[0] * q[1] - q[0] * p[1]; } if (Math.abs(area) < 0.02) continue;                // a square millimetre or more of them together
@@ -65,7 +65,7 @@ function glueCarry(p, q) {                                   // a part made agai
   for (const key of [...SB.glued]) { const ids = key.split('|'), o = +ids[0] === p.id ? +ids[1] : +ids[1] === p.id ? +ids[0] : null; if (o == null) continue; const k = q.id < o ? q.id + '|' + o : o + '|' + q.id; SB.glued.add(k); if (GLUE.at.has(key)) GLUE.at.set(k, GLUE.at.get(key)); } GLUE.dirty = true;
 }
 function glueSay(p) {                                        // what the bottle would do here, said before it is done
-  const mine = groupOf(p), n = new Set(); for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => obbHit(a, q, -0.25))) n.add(q.grp); let parts = 0; for (const q of SB.pieces) if (n.has(q.grp)) parts++;
-  if (parts) return 'Glue: ' + p.st.name + ' to ' + (parts === 1 ? 'the part' : 'the ' + parts + ' parts') + ' it touches'; const dry = mine.filter(q => q !== p && obbHit(p, q, -0.25) && !SB.glued.has(glueKey(p, q))).length;
+  const mine = groupOf(p), n = new Set(); for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => glues(a, q))) n.add(q.grp); let parts = 0; for (const q of SB.pieces) if (n.has(q.grp)) parts++;
+  if (parts) return 'Glue: ' + p.st.name + ' to ' + (parts === 1 ? 'the part' : 'the ' + parts + ' parts') + ' it touches'; const dry = mine.filter(q => q !== p && glues(p, q) && !SB.glued.has(glueKey(p, q))).length;
   return dry ? 'Glue: ' + p.st.name + ' into the joint that holds it' : mine.length > 1 ? 'It is glued to everything it touches already' : 'Nothing touches ' + p.st.name + ' yet: bring the parts together, then glue';
 }

@@ -217,7 +217,7 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - What lies on a part does not ride along when that part is dragged: it stays in the air until the mouse is let go, and then drops.
 - There is no friction: a roof board that is not joined slides down its rafters, and a piece on a slope goes to the bottom of it.
 - The weight of a piece takes every timber to be as heavy as every other.
-- Glue joins parts whose boxes come within 2.5 mm, as it always has, but a bead is drawn only where two flat faces really lie against each other or a dowel sits in a hole of its own size. Parts glued across a small gap are glued with nothing to show for it, and a copy made with N has no glue lines.
+- Glue holds where the wood of two parts comes within half a millimetre, measured on their real shapes, not the boxes round them, so two halves of a board with a slot between are not glued however their outlines interlock. A bead is drawn only where two flat faces lie against each other or a dowel sits in a hole of its own size: a curved face glued to another shows none, and a copy made with N has no glue lines.
 - Undo keeps the bench, not the view, the tool in hand or how a tool is held; and it starts afresh when the page is loaded again.
 - Tools are not solid. A tool follows the pointer and is laid against the face pointed at, but a long one can pass through a part beside it.
 - Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
