@@ -301,9 +301,10 @@ function markMat(p, m) {                                     // pencil on wood: 
     uniforms: { uH: { value: V3(p.hx, p.hy, p.hz) }, uR: { value: new THREE.Vector4(p.er[0], p.er[1], p.er[2], p.er[3]) }, uM: { value: V3(m.along ? m.z : m.x, m.w / 2, m.along ? 1 : 0) }, uC: { value: graphite.color } } });
 }
 function addMark(p, m) {
-  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0 };   /* from: the end, or the edge, it was measured from, if it was */
-  const mesh = round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));
-  if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; } else { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); }   /* a corner eased after the line was drawn still carries it */
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along };   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
+  if (k.kind && Math.abs(k.lz) > latOf(p, k) + 0.05) return;                             // a crow's foot whose wood has been sawn away
+  const mesh = round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));
+  if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; } else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
   p.mesh.add(mesh); k.mesh = mesh; p.marks.push(k);
 }
 function holeDisc(p, h, exit) {
@@ -319,7 +320,7 @@ function remake(p, o) {                                      // a new part stand
   for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue; if ([0, 1, 2].some(i => i !== h.ax && Math.abs(h.p[i] - c[i]) > nh[i] + h.d / 2)) continue;
     const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
     if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
-  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w, from: m.from });
+  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w, from: m.from, kind: m.kind, f: m.f, fs: m.fs, lz: m.lz - (m.f === 2 ? c[1] : c[2]), ld: m.ld, xo: m.xo });
   for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
   if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); glueCarry(p, q); return o.asIs || !q.cells ? q : tighten(q);
 }
@@ -382,15 +383,15 @@ function pxPerCm(p, l, ax) {                                 // how many pixels 
 /* A saw brought within a few pixels of a pencil line catches it, and sets itself beside the line, not on it: the wood the blade takes comes off the far side from the end
    the line was measured from, so the piece that was measured comes out at its length. A line drawn freehand loses the wood on the side the pointer is on.
    A cut at an angle is set the same way where it crosses the middle of the part, which is where lengths are reckoned: the piece comes out at its length along its centre line. */
-const CATCH = { on: false };
+const CATCH = { on: false, tick: false };
 function lineCatch(p, l, raw, along, kerf) {
-  let best = null, bd = 8 / pxPerCm(p, l, along ? 2 : 0); for (const m of p.marks) { if (m.along !== along) continue; const d = Math.abs((along ? m.z : m.x) - raw); if (d < bd) { bd = d; best = m; } }
+  let best = null, bd = 8 / pxPerCm(p, l, along ? 2 : 0); for (const m of p.marks) { if (m.along !== along || m.kind) continue; const d = along ? Math.abs(m.z - raw) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x));   /* a blade set at an angle is near the line if the pointer is, wherever it crosses the middle */ if (d < bd) { bd = d; best = m; } }
   if (!best) return null; CATCH.on = true; const v = along ? best.z : best.x; return v - (best.from || (raw < v ? 1 : -1)) * kerf / 2;
 }
 function aimX(p, pt, a, kerf) {                              // where a line or a blade lands across a part, measured on its centre line. kerf: it is a saw, of that width, and catches pencil lines
-  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; CATCH.on = false; if (lo > hi) return null;
+  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; CATCH.on = CATCH.tick = false; if (lo > hi) return null;
   const l = p.mesh.worldToLocal(VA.copy(pt)), raw = l.x - t * l.z; let x = SB.fine != null && SB.fineP === p ? SB.fine : snap(raw);
-  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, raw, false, kerf); if (c != null && c >= lo && c <= hi) x = c; else CATCH.on = false; }
+  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, raw, false, kerf); if (c != null && c >= lo && c <= hi) x = c; else { CATCH.on = false; CATCH.tick = p.st.kind === 'box' && !!tickNear(p, l, raw, 8); } }
   x = clamp(x, lo, hi); SB.hx = x; SB.fineP = p; return x;
 }
 function aimZ(p, pt, kerf) {                                 // the same, along a board

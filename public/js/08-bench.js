@@ -8,12 +8,12 @@ function sbUpdate(dt) {
   if (kx || kz) { const az = cam.caz, v = 150 * dt * cam.zoom; cam.pan.x += (kx * Math.cos(az) + kz * Math.sin(az)) * v; cam.pan.z += (kz * Math.cos(az) - kx * Math.sin(az)) * v; }
   const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
   if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
-  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible); tapeHide();
+  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible); tapeHide(); marksFrame(k);
   let posed = false, aim = null, tline = null;
   if (SB.blow) { const b = SB.blow; b.t += dt; if (k !== 'mallet') SB.blow = null; else { if (!b.hit && b.t >= BLOW[1]) { b.hit = true; blowLands(b); } strikePose(m, b.at, b.n, blowRaise(b.t), 200); posed = true; if (b.t >= BLOW[3]) SB.blow = null; } }
   if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
   else if (k === 'dist') { const a = SB.tAim = tapeAim(pk), on = a && !a.end; dot(2, on ? a.b.pt : null);
-    if (on) { if (m === 'tape') tapeLay(a.a, a.b); else toolOn(m, a.b.pt, a.b.n, 0.3, 0, 0.4, 0, 30); posed = true; tline = [a.a.pt, a.b.pt, tapeSays(a, t.unit)];
+    if (on) { if (m === 'tape') tapeLay(a.a, a.b); else if (m !== 'sashigane' || !squareLay(m, a)) toolOn(m, a.b.pt, a.b.n, 0.3, 0, 0.4, 0, 30); posed = true; tline = [a.a.pt, a.b.pt, tapeSays(a, t.unit)];
       showPrev(ghostLine, a.p, a.x, 0, 0, TB.pencil.lw || 0.07, a.p.hy * 2 + 0.04, a.p.hz * 2 + 0.04); }
     tapeKeys(a); text = a && a.end ? sizeOf(a.p) + ' · point along the part to measure it' : null; }      // the reading stands over the tool, and what the keys do is at the foot of the screen: nothing lies over the blade
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
@@ -22,7 +22,8 @@ function sbUpdate(dt) {
   else if (k === 'mark') {
     if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
       if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = mm2(z + p.hz) + ' mm | ' + mm2(p.hz - z) + ' mm from the edges'; } else text = 'Too narrow for that.'; }
-    else if (p) { const x = aimX(p, pk.point, 0); if (x != null) { showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = cmS(x + p.hx) + ' cm | ' + cmS(p.hx - x) + ' cm'; } }
+    else if (p) { const g = markAim(p, pk); if (g) { const x = g.x, at = squareAt(p, pk, x, g.tick && g.tick.from ? g.tick.from : -1);      // the square in the other hand, and the pencil against its blade
+        showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, at || pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = (g.tick ? 'click: square a line across your mark · ' : g.line ? 'click: rub this line out · ' : '') + cmS(x + p.hx) + ' cm | ' + cmS(p.hx - x) + ' cm'; } }
   } else if (k === 'saw') {
     const c = SB.cut, rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180;
     if (c) {
@@ -34,7 +35,7 @@ function sbUpdate(dt) {
       const fl = flushAt(p, pk.point);
       if (fl) { const x = fl.sg * (p.hx - fl.proud + t.kerf / 2); showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, p.hz * 2 + 0.05); sawPose(m, p, x, 0, false, faceSign(p), p.hy + 1.2, 0, 22); posed = true; text = 'Saw it off flush: ' + mm2(fl.proud) + ' mm stands proud'; }
       else if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (rip && p.st.kind !== 'box') text = 'A dowel cannot be ripped.';
-      else { const x = rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf), onLine = CATCH.on ? ' · on the pencil line' : '';
+      else { const x = rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf), onLine = CATCH.on ? ' · on the pencil line' : CATCH.tick ? ' · only a mark here: square a line across it with the pencil or the knife (key 3), and the saw takes to the line' : '';
         if (x == null) text = 'Too small to cut that way.'; else if (blocked(p, x, a, rip)) text = 'Something is lying in the way of the saw.';
         else if (rip) { showPrev(kerfPrev, p, 0, 0, x, p.ext * 2 + 0.05, p.hy * 2 + 0.05, t.kerf); sawPose(m, p, x, 0, true, faceSign(p), p.hy + 1.2, clamp(SB.hl, -p.hx + 6, p.hx - 6), 22); posed = true; text = mm2(x + p.hz - t.kerf / 2) + ' mm | ' + mm2(p.hz - x - t.kerf / 2) + ' mm wide' + onLine; }
         else { showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(m, p, x, a, false, faceSign(p), p.hy + 1.2, 0, 22); posed = true; text = cmS(x + p.hx - t.kerf / 2) + ' cm | ' + cmS(p.hx - x - t.kerf / 2) + ' cm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : '') + onLine; } }

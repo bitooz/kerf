@@ -13,7 +13,7 @@ function sbDown() {
   else if (k === 'mark') {
     if (t.along) { let z; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind !== 'box' || SB.gauge > p.hz * 2 - 0.2) return; z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point); if (z == null) return;
       const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw, from: t.gauge ? (z >= 0 ? 1 : -1) : 0 }); }
-    else { const x = aimX(p, pk.point, 0); if (x == null) return; const i = p.marks.findIndex(m => !m.along && Math.abs(m.x - x) < 0.3); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { x, w: t.lw }); }
+    else { const g = markAim(p, pk); if (!g) return; markLine(p, g, t); }
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
