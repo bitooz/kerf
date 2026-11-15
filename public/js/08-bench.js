@@ -8,15 +8,15 @@ function sbUpdate(dt) {
   if (kx || kz) { const az = cam.caz, v = 150 * dt * cam.zoom; cam.pan.x += (kx * Math.cos(az) + kz * Math.sin(az)) * v; cam.pan.z += (kz * Math.cos(az) - kx * Math.sin(az)) * v; }
   const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
   if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
-  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible);
+  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible); tapeHide();
   let posed = false, aim = null;
   if (SB.blow) { const b = SB.blow; b.t += dt; if (k !== 'mallet') SB.blow = null; else { if (!b.hit && b.t >= BLOW[1]) { b.hit = true; blowLands(b); } strikePose(m, b.at, b.n, blowRaise(b.t), 200); posed = true; if (b.t >= BLOW[3]) SB.blow = null; } }
   if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
-  else if (k === 'dist') { const pt = snapPt(pk), ms = SB.meas && !SB.meas.ang ? SB.meas : null, on = ms && !ms.b; dot(2, pt);
-    if (pt && on) { ms.live = pt.clone(); text = reading(ms.a.distanceTo(pt), t.unit) + ' · click where it ends'; } else if (pt) text = ms ? 'Click to measure again · Esc clears it' : 'Click where to measure from';
-    if (m === 'tape' && ms && (ms.b || pt)) { tapeLay(ms.a, ms.b || pt, ms.n || AXV[1], 1e4); posed = true; }            // the hook on the first point, the case at the second, or in the hand at the pointer
-    else if (pt && m === 'tape') { tapeHook(pt, pickN(pk)); posed = true; }
-    else if (pt) { toolOn(m, pt, pickN(pk), 0.3, 0, 0.4, 0, 30); posed = true; } }
+  else if (k === 'dist') { const sp = tapeSpot(pk), pt = sp && sp.pt, ms = SB.meas && !SB.meas.ang ? SB.meas : null, on = ms && !ms.b; dot(2, pt); let L = on && pt ? ms.a.distanceTo(pt) : 0;
+    if (m === 'tape' && ms && ms.sa && (ms.sb || sp)) { L = tapeLay(ms.sa, ms.sb || sp); posed = true; }      // the hook on the first point, the case at the second, or in the hand at the pointer
+    else if (sp && m === 'tape') { tapeHook(sp); posed = true; }
+    else if (pt) { toolOn(m, pt, pickN(pk), 0.3, 0, 0.4, 0, 30); posed = true; }
+    if (pt && on) { ms.live = pt.clone(); text = reading(L, t.unit) + ' · click where it ends'; } else if (pt) text = ms ? 'Click to measure again · Esc clears it' : 'Click where to measure from'; }
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + ' to the first part' : 'leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench'; }
   else if (k === 'caliper') { if (p) text = calText(p, pk); }
   else if (k === 'rule') { if (p) text = 'Lay the rule here'; }
@@ -74,7 +74,7 @@ function sbUpdate(dt) {
   // the measurement that is being taken, or was taken last
   const ms = SB.meas, tag = $('mtag'); let a = null, b = null, label = null;
   if (ms && ms.ang) { if (!SB.pieces.includes(ms.a) || ms.b && !SB.pieces.includes(ms.b)) SB.meas = null; else if (ms.b) { a = ms.a.mesh.position; b = ms.b.mesh.position; label = deg(Math.acos(Math.min(1, Math.abs(axisOf(ms.a).dot(axisOf(ms.b)))))) + ' between them'; } }
-  else if (ms) { a = ms.a; b = ms.b || ms.live; if (ms.b) label = reading(ms.a.distanceTo(ms.b), ms.unit); }
+  else if (ms) { a = ms.a; b = ms.b || ms.live; if (ms.b) label = reading(ms.len != null ? ms.len : ms.a.distanceTo(ms.b), ms.unit); }
   measLine.visible = !!(a && b) && !(SB.tool === 'tape' && !ms.ang); tag.hidden = !label; dot(0, ms && !ms.ang ? ms.a : null); dot(1, ms && !ms.ang ? ms.b : null);
   if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera); tag.textContent = label; tag.style.left = (v.x + 1) / 2 * window.innerWidth + 'px'; tag.style.top = (1 - v.y) / 2 * window.innerHeight + 'px'; if (v.z > 1) tag.hidden = true; } }
