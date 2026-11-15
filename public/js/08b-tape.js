@@ -5,7 +5,7 @@
    In the hand the model is split: the case (its own shapes, the blade and hook left out), the hook (cut from the model's steel), and the blade, a strip made afresh each frame
    along the path. The strip is printed by a shader from how far along it each point is, so the figure at the case's mouth is the reading. The whole model, blade out 14 cm,
    is kept for the tool's picture in the chest. Model: mouth at x = 0, base at y = 0, the blade 0.2 up, the inside of the hook at x = 14, its lip 0.64 below the base. */
-const TAPE = { hook: null, blade: null, ink: null, dots: [], len: 0, N: 6, inp: null, base: '', plan: null, rows: [] };
+const TAPE = { hook: null, blade: null, ink: null, dots: [], len: 0, N: 6, inp: null, base: '', plan: null, rows: [], LET: 170 };
 
 function tapeDigits() {                                      // the figures 0 to 9 side by side, white on nothing, for the shader to pick from
   const c = document.createElement('canvas'), w = 40, h = 64; c.width = w * 10; c.height = h; const x = c.getContext('2d');
@@ -136,10 +136,24 @@ function tapeHook(fc, hk) {                                  // the hook for thi
   const along = tapeAxisScreen(fc, 0), across = tapeAxisScreen(fc, lat), ca = Math.abs(mx * along[0] + my * along[1]) / (Math.hypot(...along) || 1), cb = Math.abs(mx * across[0] + my * across[1]) / (Math.hypot(...across) || 1);
   const ax = hk.ax ? (ca > 1.5 * cb ? 0 : lat) : (cb > 1.5 * ca ? lat : 0); return ax === hk.ax ? hk : Object.assign({}, hk, { ax, sg: near(ax, hk.l0) });
 }
+/* The pointer has gone off the wood while the tape is out. A tape in the hand does not spring back because the hand strays: the hook stays where it is and the blade stays
+   on the line it was on, read where the pointer is nearest that line, up to the far end of the part. It goes back in only when the pointer is well away (TAPE.LET pixels). */
+const HP = V3(0, 0, 0), HD = V3(0, 0, 0), HW = V3(0, 0, 0);
+function tapeHold(last) {
+  const ln = last.ln, p = ln.p; if (p.gone) return null; const h = [p.hx, p.hy, p.hz][ln.ax], O = ray.ray.origin, E = ray.ray.direction;
+  p.mesh.localToWorld(HP.copy(tapeAt(ln, 0))); HD.set(0, 0, 0).setComponent(ln.ax, 1).applyQuaternion(p.mesh.quaternion); HW.copy(HP).sub(O);
+  const b = HD.dot(E), den = 1 - b * b; if (den < 1e-4) return null; const u = (b * E.dot(HW) - HD.dot(HW)) / den;      // the place on the blade's line nearest the line of sight
+  const near = HW.copy(HP).addScaledVector(HD, clamp(u, -h, h)).project(camera); if (Math.hypot((near.x + 1) / 2 * window.innerWidth - mouse.cx, (1 - near.y) / 2 * window.innerHeight - mouse.cy) > TAPE.LET) return null;
+  const l2 = Object.assign({}, ln, { lu: clamp(u, -h, h) }), sp = tapeSpan(l2, last.sg), r = tapePoint(l2, last.sg, sp), a = tapeRead(l2, last.sg, r.d, r);
+  const reach = tool().reach; if (reach && a.d > reach) return tapeRead(l2, last.sg, reach, { note: 'the rule ends here', what: last.what });
+  a.what = last.what; a.past = Math.abs(u) > h; if (a.past) a.note = 'the end of the part'; return a;
+}
 /* What the tape is doing this frame. While a length is being typed, the tape lies on the part it was last on and shows where that length comes to. */
 function tapeAim(pk) {
   const typing = !!TAPE.inp && document.activeElement === TAPE.inp, last = SB.tLast && !SB.tLast.p.gone ? SB.tLast : null;
-  const fc = tapeFace(pk), over = fc && !fc.end ? fc.p : null, came = over && over !== SB.tOver; SB.tOver = over; let ln, hk = SB.tHook;
+  const fc = tapeFace(pk);
+  if (!typing && last && (!fc || (fc.end && fc.p === last.p)) && !(SB.fine != null && SB.fineP === last.p)) { const held = tapeHold(last); if (held) { SB.tOver = last.p; return SB.tLast = held; } }      // off the wood, the tape stays out
+  const over = fc && !fc.end ? fc.p : null, came = over && over !== SB.tOver; SB.tOver = over; let ln, hk = SB.tHook;
   if (typing || !fc || fc.end) { if (fc && fc.end && !typing) return fc; if (!last || (!typing && (SB.fine == null || SB.fineP !== last.p))) return null; ln = last.ln; hk = { p: last.p, ax: last.ln.ax, sg: last.sg }; }
   else { const fine = SB.fine != null && SB.fineP === fc.p; if (came && !fine && hk && !hk.pin) hk = null; if (!(fine && hk && hk.p === fc.p)) hk = SB.tHook = tapeHook(fc, hk); ln = tapeLine(fc, hk.ax); }      // coming onto the part afresh, the hand puts the hook on afresh
   const p = ln.p, sp = tapeSpan(ln, hk.sg), what = ln.ax === 1 ? 'thick' : ln.ax === 2 ? 'wide' : 'long'; if (sp.L < 0.3) return { p, end: true };
@@ -151,7 +165,7 @@ function tapeAim(pk) {
   a.what = what; return SB.tLast = a;
 }
 function tapeMark(a) {                                       // where the measure reads: the tape leaves a crow's foot at the edge of its blade, the square and the ruler a line across. Either remembers which end it was measured from. Says whether it drew one
-  if (!a || a.end || a.p.gone) return false; const p = a.p, ln = a.ln;
+  if (!a || a.end || a.p.gone || a.past) return false; const p = a.p, ln = a.ln;
   if (ln.ax) {                                                                                                                                 // across the part: a line along it at that width, which the rip saw takes to; through its thickness, nothing can be drawn
     if (ln.ax !== 2 || ln.f !== 1) { toast(cmS(a.d) + ' cm across. Nothing is drawn on a face this narrow: lines along a part go on its wide face.'); return false; }
     if (p.marks.some(m => m.along && Math.abs(m.z - a.x) < 0.05)) { toast('There is a line there already, ' + cmS(a.d) + ' cm from the edge.'); return false; }
@@ -196,7 +210,7 @@ function tapeKey(k, e) {                                     // Enter: type a le
 }
 /* What the tape has to say, for the label that stands over it: the reading, then how far it is to the other end, then the tool's own measure and why it stopped there. */
 function tapeSays(a, unit) {
-  const u = inUnit(a.d, unit), more = [u, a.note === 'on the pencil line' || a.note === 'on your mark' || a.note === 'a length on the cut list' || a.note === 'the rule ends here' ? a.note : ''].filter(Boolean).join(' · ');
+  const u = inUnit(a.d, unit), more = [u, a.note === 'on the pencil line' || a.note === 'on your mark' || a.note === 'a length on the cut list' || a.note === 'the rule ends here' || a.note === 'the end of the part' ? a.note : ''].filter(Boolean).join(' · ');
   const across = a.ln.ax === 2 ? 'across the width · ' : a.ln.ax === 1 ? 'through the thickness · ' : '';
   return cmS(a.d) + ' cm\n' + (Math.abs(a.off) > 0.005 ? cmS(a.d - a.off) + ' cm along the middle of the part\n' : '') + across + cmS(a.L - a.d) + ' cm to the other ' + (a.ln.ax ? 'edge' : 'end') + (more ? '\n' + more : '');      // along the edge of a mitred part the tape reads longer or shorter than the part is reckoned
 }
