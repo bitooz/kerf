@@ -81,7 +81,7 @@ async function pack(obj) { const raw = new TextEncoder().encode(JSON.stringify(o
 async function unpack(buf) { let b = new Uint8Array(buf); if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return JSON.parse(new TextDecoder().decode(b)); }
 function sharePicture() {                                    // the bench as it is being looked at, 1200 by 630, for the card that shows where a link is posted. Nothing but the room and the work is in it
   return new Promise(res => { try {
-    const hide = [selBox, measLine, outLine, doneLine, ghostLine, kerfPrev, ringPrev].concat(Object.values(tools)).filter(o => o.visible); for (const o of hide) o.visible = false; renderer.render(scene, camera); for (const o of hide) o.visible = true;
+    const hide = [selBox, measLine, outLine, doneLine, ghostLine, kerfPrev, ringPrev, ...TAPE.dots].concat(Object.values(tools)).filter(o => o.visible); for (const o of hide) o.visible = false; renderer.render(scene, camera); for (const o of hide) o.visible = true;
     const src = renderer.domElement, c = document.createElement('canvas'); c.width = 1200; c.height = 630; const k = Math.max(1200 / src.width, 630 / src.height), w = 1200 / k, h = 630 / k;
     c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 1200, 630); c.toBlob(b => res(b && b.size <= 400 * 1024 ? b : null), 'image/jpeg', 0.84);
   } catch (e) { res(null); } });
