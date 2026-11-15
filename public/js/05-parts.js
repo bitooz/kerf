@@ -451,16 +451,8 @@ function blocked(p, x, a, rip) {                             // is another part 
   m.position.copy(p.mesh.localToWorld(rip ? V3(0, s * 4, x) : V3(x, s * 4, 0))); m.updateMatrixWorld(); BLADE.hy = p.hy + 4; BLADE.hz = (rip ? p.ext : p.hz / Math.cos(a)) + 0.5;
   return SB.pieces.some(q => q !== p && obbHit(BLADE, q, 0.01));
 }
-function snapPt(pk) {                                        // the corner, end or hole centre nearest the pointer, if one is close; otherwise the point under the pointer
-  let best = null, bd = 14;
-  for (const p of SB.pieces) { const c = [];
-    if (p.st.kind === 'box') for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) c.push([sx * p.hx + Math.tan(sx > 0 ? p.skR : p.skL) * sz * p.hz, sy * p.hy, sz * p.hz]); else c.push([-p.hx, 0, 0], [p.hx, 0, 0]);
-    for (const h of p.holes) c.push(h.p);
-    for (const l of c) { const w = p.mesh.localToWorld(V3(l[0], l[1], l[2])), v = VA.copy(w).project(camera), d = Math.hypot((v.x - mouse.ndc.x) * window.innerWidth / 2, (v.y - mouse.ndc.y) * window.innerHeight / 2); if (d < bd && v.z < 1) { bd = d; best = w; } } }
-  return best || (pk ? pk.point.clone() : S.hover ? S.hover.clone() : null);
-}
 function reading(L, unit) {
-  let s = (L * 10).toFixed(1) + ' mm';
+  const v = Math.round(L * 100) / 10; let s = (Number.isInteger(v) ? v : v.toFixed(1)) + ' mm';
   if (unit === 'inch') { const n = Math.round(L / 2.54 * 16), w = Math.floor(n / 16); let f = n % 16, d = 16; while (f && f % 2 === 0) { f /= 2; d /= 2; } s += ' · ' + (w || !f ? w + ' ' : '') + (f ? f + '/' + d + ' ' : '') + 'in'; }
   if (unit === 'shaku') { const bu = L / 0.30303; s += ' · ' + (bu >= 100 ? Math.floor(bu / 100) + ' 尺 ' : '') + Math.floor(bu % 100 / 10) + ' 寸 ' + (bu % 10).toFixed(1) + ' 分'; }
   if (unit === 'luban') { const k = LUBAN[Math.min(7, Math.floor(L % 42.9 / 5.3625))]; s += ' · ' + k[0] + ' ' + k[1] + ', ' + k[2] + ' · ' + (k[3] ? 'lucky' : 'unlucky'); }

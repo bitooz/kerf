@@ -42,7 +42,7 @@ function stepOpt(d, big) {
   renderOpts();
 }
 function setTool(id) {
-  if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
+  if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; SB.tIn = ''; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
   barPics(t.slot);
   step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', (() => { const mac = /Mac|iP/.test(navigator.platform), alt = mac ? '⌥' : 'Alt'; return 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely · ' + (mac ? '⌘' : 'Ctrl ') + 'Z: undo · ' + (t.id === 'hand' ? alt + ' and two fingers: turn the piece picked out' : t.kind === 'dist' ? 'Esc: start again' : alt + ' and two fingers, or , and .: turn the tool in your hand'); })()); renderOpts(); meter(null);
 }
