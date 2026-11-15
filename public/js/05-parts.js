@@ -354,10 +354,12 @@ function sunder(p) {                                         // a part in severa
     return recut(p, b, extra); }).filter(Boolean);
   if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; for (const q of made) q.float = p.float; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
 }
+const GLUE_GAP = 0.05;                                       // glue holds across half a millimetre of gap, and no more: the wood itself has to come that close, not just the boxes round it
+const glues = (a, q) => solidHit(a, q, -GLUE_GAP);
 function sbGlue(p) {
   const mine = groupOf(p), found = new Set(), pairs = [];
-  for (const q of SB.pieces) if (q.grp !== p.grp) for (const a of mine) if (obbHit(a, q, -0.25)) { found.add(q.grp); pairs.push([a, q]); }
-  const dry = mine.filter(q => q !== p && obbHit(p, q, -0.25) && !SB.glued.has(glueKey(p, q)));              // a joint that was only driven home, or nailed, can be glued as well
+  for (const q of SB.pieces) if (q.grp !== p.grp) for (const a of mine) if (glues(a, q)) { found.add(q.grp); pairs.push([a, q]); }
+  const dry = mine.filter(q => q !== p && glues(p, q) && !SB.glued.has(glueKey(p, q)));              // a joint that was only driven home, or nailed, can be glued as well
   if (!found.size && !dry.length) { toast(mine.length > 1 ? 'It is glued to everything it touches already.' : 'Nothing is touching it. Bring the parts together first.'); return; }
   for (const q of dry) pairs.push([p, q]); for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
   glueOn(pairs); SB.swing = 0.5; hit(0, 0.3, 0.25, 500); toast(found.size ? 'Glued. ' + all.length + ' parts are now one piece.' : 'Glued into its joint.'); settleAll(); sbRefresh();   // the glue is squeezed out along every seam it holds (07b-glue.js)
