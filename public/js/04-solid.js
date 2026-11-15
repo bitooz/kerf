@@ -195,7 +195,7 @@ function build(p) {                                          // the mesh of a pa
   g.addGroup(0, ne, 0); g.addGroup(ne, nl, 2); g.userData.poly = G[0].poly.concat(G[1].poly); return g;
 }
 function shaded(p) { const v = !!p.skin; if (p.long.vertexColors !== v) { p.long.vertexColors = p.end.vertexColors = v; p.long.needsUpdate = p.end.needsUpdate = true; } }
-function regeo(p) { p.mesh.geometry.dispose(); p.mesh.geometry = build(p); shaded(p); for (const m of p.marks) if (m.mesh.material !== graphite) m.mesh.geometry = p.mesh.geometry; for (const h of p.holes) { if (h.mesh) h.mesh.visible = !p.skin ? h.depth > 0.04 : !!h.live; if (h.exit) h.exit.visible = !p.skin; } for (const k in p.art) fitLayer(p, p.art[k]); }
+function regeo(p) { p.mesh.geometry.dispose(); p.mesh.geometry = build(p); shaded(p); for (const m of p.marks) if (m.mesh.material !== graphite) { m.mesh.geometry = p.mesh.geometry; for (const c of m.mesh.children) c.geometry = p.mesh.geometry; } for (const h of p.holes) { if (h.mesh) h.mesh.visible = !p.skin ? h.depth > 0.04 : !!h.live; if (h.exit) h.exit.visible = !p.skin; } for (const k in p.art) fitLayer(p, p.art[k]); }
 const partCells = p => p.cells || p.box1 || (p.box1 = plainCells(p));
 const partSkin = p => p.skin || p.sk1 || (p.sk1 = weld(skin(partCells(p))));
 const partCreases = p => p.cr || (p.cr = creases(partSkin(p)));

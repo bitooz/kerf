@@ -4,7 +4,7 @@
 function sbDown() {
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
-  if (k === 'dist') { SB.tIn = ''; tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
+  if (k === 'dist') { if (TAPE.inp) TAPE.inp.blur(); tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
   if (k === 'rule' && !p) { scene.add(rule); rule.visible = false; return; }
   if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
   if (!p) return; SB.sel = p;
@@ -12,12 +12,12 @@ function sbDown() {
   else if (k === 'rule') layRule(p, pk);
   else if (k === 'mark') {
     if (t.along) { let z; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind !== 'box' || SB.gauge > p.hz * 2 - 0.2) return; z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point); if (z == null) return;
-      const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw }); }
-    else { const x = aimX(p, pk.point, 0); if (x == null) return; const i = p.marks.findIndex(m => !m.along && Math.abs(m.x - x) < 0.3); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { x, w: t.lw }); }
+      const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw, from: t.gauge ? (z >= 0 ? 1 : -1) : 0 }); }
+    else { const g = markAim(p, pk); if (!g) return; markLine(p, g, t); }
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
-    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, a = rip || fl ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point) : aimX(p, pk.point, a); if (x == null) return;
+    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, a = rip || fl ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
     if (!fl && blocked(p, x, a, rip)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
@@ -127,7 +127,7 @@ function sbFinishCut() {
   } else {
     const la = c.lx + p.hx - c.k / 2, lb = p.hx - c.lx - c.k / 2;
     a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepA: (ax, sg) => !(ax === 0 && sg > 0), keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
-    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(mm2(la) + ' mm and ' + mm2(lb) + ' mm.');
+    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(cmS(la) + ' cm and ' + cmS(lb) + ' cm.');
   }
   const w = p.mesh.localToWorld(c.rip ? V3(0, 0, c.lx) : V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
   removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; setTool(SB.tool); settleAll(); sbRefresh();
