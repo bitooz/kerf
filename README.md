@@ -158,6 +158,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Slide the view | Any of the drags above with Shift held, or W A S D |
 | Zoom | Scroll, with a wheel or two fingers on a trackpad, toward the pointer, down to 8 cm from the wood. A pinch and Ctrl-middle-drag zoom too |
 | Turn the view with two fingers on a trackpad | Click the button under the view ball so that it reads “Scroll: turns the view”. Pinch then zooms, and Shift with two fingers slides the view. Click it again to have scrolling zoom |
+| Turn what is in hand with two fingers | Hold Option (Alt) and move two fingers on a trackpad. With a tool in hand, side to side turns it in the hand and up and down tips it, smoothly, as , . < > do in steps. With the Hand and a piece picked out, side to side spins it and up and down lays it toward or away from you, 15° at a time. One gesture moves one way only, decided by its first few pixels; it is one step for undo |
 | Look closely at a part, or see the whole bench | Z, H |
 | Show or hide the plan model | V |
 
@@ -220,7 +221,7 @@ To put a joint together, hold the part over its place: its cheeks snap to the wa
 - Glue holds where the wood of two parts comes within half a millimetre, measured on their real shapes, not the boxes round them, so two halves of a board with a slot between are not glued however their outlines interlock. A bead is drawn only where two flat faces lie against each other or a dowel sits in a hole of its own size: a curved face glued to another shows none, and a copy made with N has no glue lines.
 - Undo keeps the bench, not the view, the tool in hand or how a tool is held; and it starts afresh when the page is loaded again.
 - Tools are not solid. A tool follows the pointer and is laid against the face pointed at, but a long one can pass through a part beside it.
-- Turning the view with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad.
+- Turning the view, a tool or a piece with two fingers on a trackpad was tested with made-up scroll events, not on a trackpad: how fast it turns, and whether the coasting after the fingers lift adds a 15° click to a piece, is still to be felt. A two-finger twist cannot be used: Chrome gives a page no such gesture.
 - Faces of joints snap to each other only when they lie square to the bench. A rafter at 60° has to be placed by eye and by the arrow keys.
 - Knocking one part out of a joined piece leaves the rest joined, even when that part was all that held two of them together.
 - A nail holds whatever its shank passes through, with no regard for how close it is to an edge. Wood never splits.
