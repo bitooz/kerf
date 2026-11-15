@@ -24,7 +24,7 @@ function renderOpts() {
   if (t.id === 'hand') {                                    // the piece picked out: turned and laid down from here as well as from the keys
     const p = SB.sel; if (p && !p.gone) { if (groupOf(p).length > 1 && SB.hold !== p.grp) { const b = mk('button', 'mini wide', 'Pick up the whole piece'); b.type = 'button'; b.onclick = () => { b.blur(); SB.hold = p.grp; renderOpts(); }; o.appendChild(b); key('Knock this part loose (U)', 'Free this one part from the piece it is joined to, so that it can be drawn out or lifted away', 'u', true); }
       else { const lay = (label, title, side, sign) => { const b = mk('button', 'mini wide', label); b.type = 'button'; b.title = title + ', a quarter turn. With Shift held: 15°'; b.onclick = e => { b.blur();      // over to the left or the right, toward or away: as it is seen from where the player is looking
-            const f = Math.abs(Math.sin(cam.caz)) > Math.abs(Math.cos(cam.caz)) ? V3(Math.sign(Math.sin(cam.caz)), 0, 0) : V3(0, 0, Math.sign(Math.cos(cam.caz))); turn(groupOf(p), side ? f : V3(f.z, 0, -f.x), sign * (e.shiftKey ? Math.PI / 12 : Math.PI / 2)); }; o.appendChild(b); };
+            layTurn(p, side, sign, e.shiftKey ? Math.PI / 12 : Math.PI / 2); }; o.appendChild(b); };
         o.appendChild(mk('span', 'val', 'Lay it')); lay('← left', 'Lay it over to the left', 1, 1); lay('right →', 'Lay it over to the right', 1, -1); lay('↓ toward you', 'Lay it down toward you', 0, 1); lay('↑ away', 'Lay it down away from you', 0, -1);
         key('Spin (R)', 'Turn it a quarter turn where it stands. Shift and R: 15°', 'r', true); key('Drop (X)', 'Let it down onto whatever is under it', 'x', true); } } }
   else {                                                     // the tool in the hand, held the player's own way
@@ -32,6 +32,9 @@ function renderOpts() {
     if (!FLAT[t.kind]) { key('⇡', 'Tip it away from you (Shift and full stop)', '>'); key('⇣', 'Tip it toward you (Shift and comma)', '<'); }
     if (g && (g[0] || g[1])) { const b = mk('button', 'mini wide', 'As it comes'); b.type = 'button'; b.title = 'Hold it the usual way again'; b.onclick = () => { b.blur(); delete SB.grip[t.id]; renderOpts(); }; o.appendChild(b); } }
   o.hidden = !o.childElementCount;
+}
+function layTurn(p, side, sign, ang) {                       // over to the left or the right (side 1), toward or away (side 0): as the piece is seen from where the player is looking
+  const f = Math.abs(Math.sin(cam.caz)) > Math.abs(Math.cos(cam.caz)) ? V3(Math.sign(Math.sin(cam.caz)), 0, 0) : V3(0, 0, Math.sign(Math.cos(cam.caz))); turn(groupOf(p), side ? f : V3(f.z, 0, -f.x), sign * ang);
 }
 function toggleRip() { const t = tool(); if (t.rip && !SB.cut) { SB.rip = !SB.rip; SB.fine = null; renderOpts(); } }
 function stepOpt(d, big) {
@@ -41,7 +44,7 @@ function stepOpt(d, big) {
 function setTool(id) {
   if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
   barPics(t.slot);
-  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely at a part · ' + (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl ') + 'Z: undo' + (t.id === 'hand' ? '' : ' · , and . turn the tool in your hand')); renderOpts(); meter(null);
+  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', (() => { const mac = /Mac|iP/.test(navigator.platform), alt = mac ? '⌥' : 'Alt'; return 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely · ' + (mac ? '⌘' : 'Ctrl ') + 'Z: undo · ' + (t.id === 'hand' ? alt + ' and two fingers: turn the piece picked out' : alt + ' and two fingers, or , and .: turn the tool in your hand'); })()); renderOpts(); meter(null);
 }
 function barPics(on, again) {                                // the toolbar shows, in each slot, the tool that slot holds now
   for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === on); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && (again || im.dataset.t !== cur.id)) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }

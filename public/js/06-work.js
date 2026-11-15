@@ -187,11 +187,31 @@ function viewGrab(e) {                                       // is this press of
   const now = performance.now(), twice = SB.clickG === p.grp && now - SB.clickT < 450; SB.clickG = p.grp; SB.clickT = now; if (twice) { SB.hold = p.grp; return false; }
   VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey, part: p, at: pk.point.clone() }; return true;
 }
-function viewWheel(e) {                                      // scrolling zooms toward the pointer, and so does a pinch. Only if it is asked for do two fingers on a trackpad turn the view instead, and slide it with Shift
+function viewWheel(e) {                                      // scrolling zooms toward the pointer, and so does a pinch. Only if it is asked for do two fingers on a trackpad turn the view instead, and slide it with Shift. With Option they turn what is in hand (handWheel)
   const now = performance.now(), wd = e.wheelDeltaY, wheel = e.deltaMode !== 0 || (e.deltaX === 0 && !!wd && Math.abs(wd) % 120 === 0);
   if (e.ctrlKey || e.metaKey) return sbWheel(e.deltaY * (wheel ? 1 : 7));
+  if (e.altKey) return handWheel(e, wheel);
   if (VW.scroll !== 'turn') return sbWheel(e.deltaY);
   if (now - VW.wheelT > 250) viewPivot(true); VW.wheelT = now; if (e.shiftKey) { camPan(-e.deltaX, -e.deltaY); cam.fast = 0.4; } else orbitBy(e.deltaX * 0.004, e.deltaY * 0.0035);
+}
+/* Option (Alt) and two fingers turn what is in hand, not the view: the tool, smoothly, the way , . < > do in steps; or, with the Hand, the piece picked out, a click of 15° at a time.
+   One gesture moves one way only: the first few pixels decide whether it turns (side to side) or tips (up and down). A pause of a third of a second starts a new one. */
+const ALTW = { t: 0, ax: -1, acc: 0, run: [0, 0], said: false, STEP: 90 };   // STEP: pixels of travel for each 15° click of a piece. A trackpad's coasting after the fingers lift is a few dozen more, so a click is not added by it alone
+const handBusy = () => performance.now() - ALTW.t < 350;
+function handWheel(e, wheel) {
+  const now = performance.now(), k = wheel ? 0.4 : 1; let dx = e.deltaX * k, dy = e.deltaY * k; if (e.shiftKey && !dx) { dx = dy; dy = 0; }      // a mouse wheel with Shift held sends its turn as sideways
+  if (now - ALTW.t > 330) { ALTW.ax = -1; ALTW.acc = 0; ALTW.run[0] = ALTW.run[1] = 0; ALTW.said = false; } ALTW.t = now;
+  if (ALTW.ax < 0) { ALTW.run[0] += dx; ALTW.run[1] += dy; const a = Math.abs(ALTW.run[0]), b = Math.abs(ALTW.run[1]); if (Math.max(a, b) < 6) return; ALTW.ax = a >= b ? 0 : 1; dx = ALTW.run[0]; dy = ALTW.run[1]; }
+  const d = ALTW.ax === 0 ? dx : dy, t = tool();
+  if (t.id !== 'hand') {                                     // the tool in the hand
+    if (SB.cut || SB.fret) return; const g = SB.grip[t.id] || (SB.grip[t.id] = [0, 0]), was = !!(g[0] || g[1]);
+    if (ALTW.ax === 0) g[0] -= d * 0.006; else if (!FLAT[t.kind]) g[1] = clamp(g[1] + d * 0.004, -0.7, 0.7); else return;
+    if (was !== !!(g[0] || g[1])) renderOpts(); return; }
+  const p = SB.sel; if (!p || p.gone) { if (!ALTW.said) { ALTW.said = true; toast('Click a piece with the Hand first, then Option and two fingers turn it.'); } return; }
+  if (groupOf(p).length > 1 && SB.hold !== p.grp) { if (!ALTW.said) { ALTW.said = true; toast('Only one part of a joined piece is picked out. Double-click it, or press Pick up the whole piece, to turn the whole of it.'); } return; }
+  if (SB.cut || SB.drill || SB.chop || SB.fret || SB.drag) return;
+  ALTW.acc += d; while (Math.abs(ALTW.acc) >= ALTW.STEP) { const s = Math.sign(ALTW.acc); ALTW.acc -= s * ALTW.STEP;
+    if (ALTW.ax === 0) turn(groupOf(p), AXV[1], -s * Math.PI / 12); else layTurn(p, 0, s, Math.PI / 12); thunk(); }
 }
 function camPan(dx, dy) { const s = cam.cd * 2 * Math.tan(Math.PI / 10) / window.innerHeight, e = camera.matrixWorld.elements; cam.pan.x -= (e[0] * dx - e[4] * dy) * s; cam.pan.y -= (e[1] * dx - e[5] * dy) * s; cam.pan.z -= (e[2] * dx - e[6] * dy) * s; }
 function sbWheel(d) { const old = cam.zoom; cam.zoom = clamp(old * Math.exp(d * 0.0012), 0.03, 2.6); cam.fast = 0.4; const k = 1 - cam.zoom / old, h = S.hover; if (h) { cam.pan.x += (h.x - cam.t.x - cam.pan.x) * k; cam.pan.y += (h.y - cam.t.y - cam.pan.y) * k; cam.pan.z += (h.z - cam.t.z - cam.pan.z) * k; } }
@@ -206,7 +226,7 @@ function drawBall() {                                        // the view ball: w
 }
 function ballSetup() {
   const cv = $('ball'), b = $('bScroll'), show = () => { b.textContent = VW.scroll === 'turn' ? 'Scroll: turns the view' : 'Scroll: zooms'; }; show();
-  b.addEventListener('click', () => { b.blur(); VW.scroll = VW.scroll === 'turn' ? null : 'turn'; try { if (VW.scroll) localStorage.setItem('mt-scroll2', VW.scroll); else localStorage.removeItem('mt-scroll2'); } catch (e) {} show(); });
+  b.title = 'What two fingers on a trackpad do. Click to choose: zoom toward the pointer, or turn the view (then pinch zooms and Shift slides). Whichever it is, Option (Alt) and two fingers turn what is in hand: the tool, or with the Hand the piece picked out.'; b.addEventListener('click', () => { b.blur(); VW.scroll = VW.scroll === 'turn' ? null : 'turn'; try { if (VW.scroll) localStorage.setItem('mt-scroll2', VW.scroll); else localStorage.removeItem('mt-scroll2'); } catch (e) {} show(); });
   cv.addEventListener('pointerdown', e => { try { cv.setPointerCapture(e.pointerId); } catch (_) {} VW.drag = { x: e.clientX, y: e.clientY, far: 0 }; viewPivot(false); e.preventDefault(); });
   cv.addEventListener('pointermove', e => { const d = VW.drag; if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(dx) + Math.abs(dy); if (d.far > 4) orbitBy(-dx * 0.014, -dy * 0.012); });
   const up = e => { const d = VW.drag; VW.drag = null; if (!d || d.far > 4) return; const r = cv.getBoundingClientRect(), k = cv.width / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k; let best = null, bd = cv.width / 7;

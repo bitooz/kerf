@@ -4,7 +4,7 @@
    changed (benchSig); if it has, the bench as it was is put on a pile. Undo takes the top of the pile and sets the bench out so again. One drag, one cut,
    one recess chopped out, one stroke of paint is one step, because each ends before the next look. Parts that are the same in both are left as they are. */
 const UNDO = { back: [], fwd: [], cur: null, sig: '', t: 0, busy: false, MAX: 60, BYTES: 1.2e7 };   // sixty steps, or twelve million letters of them, whichever is less
-const undoIdle = () => SB.on && !UNDO.busy && !SB.cut && !SB.drag && !SB.stroke && !SB.drill && !SB.chop && !SB.fret && !SB.nailing && !SB.blow && !S.down;
+const undoIdle = () => SB.on && !UNDO.busy && !handBusy() && !SB.cut && !SB.drag && !SB.stroke && !SB.drill && !SB.chop && !SB.fret && !SB.nailing && !SB.blow && !S.down;
 function benchText() {                                       // the bench written down, with the pieces that go together numbered from one: the same bench always reads the same
   const st = benchState(), g = new Map(); for (const o of st.parts) { if (!g.has(o.g)) g.set(o.g, g.size + 1); o.g = g.get(o.g); } return JSON.stringify(st);
 }

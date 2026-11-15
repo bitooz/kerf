@@ -98,7 +98,7 @@ const dbPut = rec => dbx('readwrite', s => s.put(rec)), dbGet = id => dbx('reado
 const keep = (id, name, extra) => dbPut(Object.assign({ id, name, time: Date.now(), n: SB.pieces.length, thumb: benchThumb(), state: benchState() }, extra));
 async function aside(name) { const old = await dbGet('auto'); if (!old || !old.n) return; await dbDel('auto'); old.id = 'k' + old.time; old.name = name; old.kept = 1; await dbPut(old); const ks = (await dbAll()).filter(r => r.kept).sort((a, b) => b.time - a.time); for (const r of ks.slice(5)) await dbDel(r.id); }
 async function autoSave() {                                  // runs by itself. The bench someone left last time is set aside, not written over, the first time a new one changes
-  if (!SB.on || IO.busy || SB.cut || SB.drag || SB.stroke || SB.drill || S.down) return; const sig = benchSig(); if (sig === IO.sig) return;
+  if (!SB.on || IO.busy || SB.cut || SB.drag || SB.stroke || SB.drill || S.down || handBusy()) return; const sig = benchSig(); if (sig === IO.sig) return;
   IO.cneed = true; if (IO.ls === -1 && Date.now() - IO.lt < 15000) return;   // a device that refused is asked again, but not every turn
   IO.busy = true; IO.lt = Date.now(); try {
     if (IO.prev) { await aside('Earlier bench'); IO.prev = null; }
