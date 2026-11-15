@@ -118,14 +118,15 @@ function tapeAim(pk) {
   if (typing) { const v = tapeTyped(), ok = v != null && v > 0 && v < sp.L; TAPE.inp.classList.toggle('bad', v != null && !ok); a = tapeRead(ln, hk.sg, ok ? v : last.d, { note: ok ? 'typed' : '' }); }
   else if (fine) a = tapeRead(ln, hk.sg, SB.fine, { note: 'set by hand' });
   else { const r = tapePoint(ln, hk.sg, sp); a = tapeRead(ln, hk.sg, r.d, r); }
+  const reach = tool().reach; if (reach && a.d > reach) a = tapeRead(ln, hk.sg, reach, { note: 'the rule ends here' });      // a rule is as long as it is
   return SB.tLast = a;
 }
 function tapeMark(a) {                                       // where the measure reads: the tape leaves a crow's foot at the edge of its blade, the square and the ruler a line across. Either remembers which end it was measured from. Says whether it drew one
   if (!a || a.end || a.p.gone) return false; const p = a.p, ln = a.ln;
   if (p.marks.some(m => !m.along && Math.abs(m.x - a.x) < 0.05)) { toast('There is a mark there already, ' + cmS(a.d) + ' cm from the end.'); return false; }
-  if (tool().id !== 'tape' || p.st.kind !== 'box') { addMark(p, { x: a.x, w: TB.pencil.lw || 0.07, from: a.sg, f: ln.f, fs: ln.fs, xo: 1 }); scratch(); return true; }      // round a dowel the pencil goes right round
-  const c = ln.f === 2 ? ln.Y : ln.Z, wide = (ln.f === 2 ? p.hy : p.hz) > TAPE_HW + 0.5, lz = Math.abs(c) > 0.01 ? c - Math.sign(c) * TAPE_HW : wide ? TAPE_HW : 0;      // the point of the V at the edge of the blade that is toward the middle of the face
-  addMark(p, { x: a.x, w: TB.pencil.lw || 0.07, from: a.sg, kind: 1, f: ln.f, fs: ln.fs, lz, ld: Math.abs(c) > 0.01 ? -Math.sign(c) : 1 }); scratch();
+  const hw = tool().edge; if (!hw || p.st.kind !== 'box') { addMark(p, { x: a.x, w: TB.pencil.lw || 0.07, from: a.sg, f: ln.f, fs: ln.fs, xo: 1 }); scratch(); return true; }      // a square draws its own line; round a dowel the pencil goes right round
+  const c = ln.f === 2 ? ln.Y : ln.Z, hl = ln.f === 2 ? p.hy : p.hz, cen = Math.abs(c) > 0.01 ? Math.sign(c) * Math.max(0, hl - hw - 0.05) : 0, lz = cen ? cen - Math.sign(cen) * hw : hl > hw + 0.5 ? hw : 0;      // the point of the V at the edge of the blade, or of the rule, that is toward the middle of the face
+  addMark(p, { x: a.x, w: TB.pencil.lw || 0.07, from: a.sg, kind: 1, f: ln.f, fs: ln.fs, lz, ld: cen ? -Math.sign(cen) : 1 }); scratch();
   toast('Marked at ' + cmS(a.d) + ' cm. Next the pencil or the knife (key 3): it squares a line across the mark, and the saw takes to that line.'); return true;
 }
 function tapeSwap() {                                        // the hook taken to the other end of the part, where it stays
@@ -136,7 +137,7 @@ function tapeType() {                                        // Enter: the lengt
 }
 function tapeEnter() {                                       // the typed length marked. Says whether the box is done with
   const inp = TAPE.inp, l = SB.tLast && !SB.tLast.p.gone ? SB.tLast : null, d = tapeTyped(); if (!l) { toast('Point the tape along a part first.'); return true; } if (d == null) return true;
-  const sg = SB.tHook && SB.tHook.p === l.p ? SB.tHook.sg : l.sg, L = tapeSpan(l.ln, sg).L; if (!(d > 0 && d < L)) { toast('This part is ' + cmS(L) + ' cm long there.'); inp.select(); return false; }
+  const sg = SB.tHook && SB.tHook.p === l.p ? SB.tHook.sg : l.sg, L = Math.min(tapeSpan(l.ln, sg).L, tool().reach ? tool().reach + 0.001 : 1e9); if (!(d > 0 && d < L)) { toast('This part is ' + cmS(L) + ' cm long there.'); inp.select(); return false; }
   SB.fine = d; SB.fineP = l.p; tapeMark(SB.tLast = tapeRead(l.ln, sg, d, { note: 'typed' })); inp.value = ''; inp.classList.remove('bad'); return true;
 }
 function tapeOpts(o) {                                       // under the toolbar: a box to type the length in, and the other end
@@ -159,11 +160,11 @@ function tapeKey(k, e) {                                     // Enter: type a le
 }
 /* What the tape has to say, for the label that stands over it: the reading, then how far it is to the other end, then the tool's own measure and why it stopped there. */
 function tapeSays(a, unit) {
-  const u = inUnit(a.d, unit), more = [u, a.note === 'on the pencil line' || a.note === 'on your mark' || a.note === 'a length on the cut list' ? a.note : ''].filter(Boolean).join(' · ');
+  const u = inUnit(a.d, unit), more = [u, a.note === 'on the pencil line' || a.note === 'on your mark' || a.note === 'a length on the cut list' || a.note === 'the rule ends here' ? a.note : ''].filter(Boolean).join(' · ');
   return cmS(a.d) + ' cm\n' + (Math.abs(a.off) > 0.005 ? cmS(a.d - a.off) + ' cm along the middle of the part\n' : '') + cmS(a.L - a.d) + ' cm to the other end' + (more ? '\n' + more : '');      // along the edge of a mitred part the tape reads longer or shorter than the part is reckoned
 }
 function tapeKeys(a) {                                       // the line of keys at the foot of the screen says what can be done from here
-  const s = a && !a.end ? (tool().id === 'tape' ? 'Click: mark it here' : 'Click: pencil line here') + ' · ← →: 0.1 cm · Enter: type the length · C: hook the other end · ' + (a.step > 0.1 ? 'pointer steps ' + cmS(a.step) + ' cm at this distance, zoom in for finer · ' : '') + 'this part: ' + sizeOf(a.p) : TAPE.base;
+  const s = a && !a.end ? (tool().edge ? 'Click: mark it here' : 'Click: pencil line here') + ' · ← →: 0.1 cm · Enter: type the length · C: hook the other end · ' + (a.step > 0.1 ? 'pointer steps ' + cmS(a.step) + ' cm at this distance, zoom in for finer · ' : '') + 'this part: ' + sizeOf(a.p) : TAPE.base;
   if (s && el.keys.textContent !== s) el.keys.textContent = s;
 }
 /* Where a label can stand on the screen so as not to cover a tool: over the top of it. In pixels. */
