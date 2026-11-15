@@ -9,6 +9,7 @@ const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const C = hex => new THREE.Color(hex).convertSRGBToLinear();
 const mm = cm => (Math.round(cm * 20) / 2).toFixed(1);            // centimetres in, millimetres to the half out
+const cmS = cm => String(Math.round(cm * 1000) / 1000);           // a length of timber as it is shown: in centimetres, with no more decimals than it needs. Sections, holes and blades stay in millimetres
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* All lengths are in centimetres. The bench top is y = 0. */
@@ -229,7 +230,7 @@ function meter(label, value, frac, z0, z1, bad) {
   $('mzone').hidden = !(z1 > z0); $('mzone').style.left = z0 * 100 + '%'; $('mzone').style.width = (z1 - z0) * 100 + '%'; const f = $('mfill'); f.style.width = clamp(frac, 0, 1) * 100 + '%'; f.classList.toggle('bad', !!bad);
 }
 el.next.addEventListener('click', () => { el.next.blur(); if (nextFn) nextFn(); });
-const ROWS = [['seat', 'Seat length', '300.0'], ['leg0', 'Leg 1', '440.0'], ['leg1', 'Leg 2', '440.0'], ['leg2', 'Leg 3', '440.0'], ['leg3', 'Leg 4', '440.0'], ['sand', 'Seat sanded', '100%'], ['sock', 'Sockets', '20 deep'], ['wob', 'Wobble', '0.0']];
+const ROWS = [['seat', 'Seat length', '30 cm'], ['leg0', 'Leg 1', '44 cm'], ['leg1', 'Leg 2', '44 cm'], ['leg2', 'Leg 3', '44 cm'], ['leg3', 'Leg 4', '44 cm'], ['sand', 'Seat sanded', '100%'], ['sock', 'Sockets', '20 mm'], ['wob', 'Wobble', '0.0 mm']];
 for (const [id, name, plan] of ROWS) { const tr = document.createElement('tr'); tr.id = 'r-' + id; for (const t of [name, plan, '·']) { const td = document.createElement('td'); td.textContent = t; tr.appendChild(td); } el.rows.appendChild(tr); }
 function row(id, text, cls) { const td = $('r-' + id).lastChild; td.textContent = text; td.className = 'now ' + (cls || ''); }
 function curRow(id) { for (const tr of el.rows.children) tr.classList.toggle('cur', tr.id === 'r-' + id); }

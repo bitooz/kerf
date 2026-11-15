@@ -12,6 +12,7 @@ function renderOpts() {
   else if (t.kind === 'fret') { FSHAPES.forEach((s, i) => { const b = mk('button', 'mini wide', s[1]); b.type = 'button'; if (i === SB.fshape) b.style.borderColor = 'var(--brass)'; b.onclick = () => { b.blur(); if (!SB.fret) SB.fshape = i; renderOpts(); }; o.appendChild(b); });
     const b = mk('button', 'mini wide', SB.offcut ? 'Keep what falls out' : 'Scrap what falls out'); b.type = 'button'; b.onclick = () => { b.blur(); SB.offcut = !SB.offcut; renderOpts(); }; o.appendChild(b); }
   else if (t.kind === 'nail') stepper('Length ' + dim(t.lens[lenI(t)]) + ' mm');
+  else if (t.kind === 'dist') tapeOpts(o);
   else if (t.gauge) stepper('Gauge ' + dim(SB.gauge) + ' mm');
   else if (t.sizes) {
     if (t.kind === 'letters') { const inp = mk('input', 'words'); inp.type = 'text'; inp.maxLength = 60; inp.value = SB.text; inp.setAttribute('aria-label', 'Words to cut in'); inp.oninput = () => { SB.text = inp.value; }; o.appendChild(inp); }
@@ -42,9 +43,9 @@ function stepOpt(d, big) {
   renderOpts();
 }
 function setTool(id) {
-  if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; SB.tIn = ''; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
+  if (SB.cut) return; if (SB.chop) endChop(); SB.fret = null; if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } SB.tool = id; SB.drag = null; SB.acc = 0; SB.fine = null; SB.tOver = null; const t = TB[id]; if (t.slot !== 'hand') SB.slot[t.slot] = id;
   barPics(t.slot);
-  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', (() => { const mac = /Mac|iP/.test(navigator.platform), alt = mac ? '⌥' : 'Alt'; return 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely · ' + (mac ? '⌘' : 'Ctrl ') + 'Z: undo · ' + (t.id === 'hand' ? alt + ' and two fingers: turn the piece picked out' : t.kind === 'dist' ? 'Esc: start again' : alt + ' and two fingers, or , and .: turn the tool in your hand'); })()); renderOpts(); meter(null);
+  step(t.name + (t.native ? '  ' + t.native : ''), SB.pieces.length ? t.say : 'The bench is empty. Open Timber, at the right of the toolbar, to pull a length.', (() => { const mac = /Mac|iP/.test(navigator.platform), alt = mac ? '⌥' : 'Alt'; return 'Drag the bench, or right-drag: turn the view · with Shift: slide it · Scroll or pinch: zoom · Z: look closely · ' + (mac ? '⌘' : 'Ctrl ') + 'Z: undo · ' + (t.id === 'hand' ? alt + ' and two fingers: turn the piece picked out' : t.kind === 'dist' ? 'Enter: type a length · C: hook the other end' : alt + ' and two fingers, or , and .: turn the tool in your hand'); })()); TAPE.base = el.keys.textContent; renderOpts(); meter(null);
 }
 function barPics(on, again) {                                // the toolbar shows, in each slot, the tool that slot holds now
   for (const b of $('tools').children) { const s = b.dataset.s; if (!s) continue; const cur = s === 'hand' ? TB.hand : TB[SB.slot[s]]; b.classList.toggle('on', s === on); b.querySelector('span').textContent = cur.short; const im = b.querySelector('img'); if (im && SB.timg[cur.id] && (again || im.dataset.t !== cur.id)) { im.src = SB.timg[cur.id]; im.dataset.t = cur.id; } }

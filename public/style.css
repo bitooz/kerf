@@ -106,7 +106,10 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #opts{flex-wrap:wrap}
 .words{width:230px;height:28px;padding:0 8px;border:1px solid rgba(239,231,211,.45);border-radius:3px;background:rgba(21,18,15,.88);font:14px var(--body);color:var(--paper);-webkit-user-select:text;user-select:text}
 .mix{width:30px;height:28px;padding:0;border:1px solid rgba(239,231,211,.45);border-radius:3px;background:none}
-#mtag{position:fixed;padding:3px 8px;background:rgba(194,69,45,.94);border-radius:3px;font-family:var(--mono);font-size:13px;color:#fff;pointer-events:none;white-space:nowrap;transform:translate(-50%,-150%)}
+#mtag{position:fixed;padding:4px 10px 5px;background:rgba(194,69,45,.95);border-radius:4px;font-family:var(--mono);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;color:#fff;text-align:center;pointer-events:none;white-space:pre;transform:translate(-50%,-100%);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#mtag b{font-size:19px;font-weight:600;line-height:1.2}
+.words.len{width:86px;font:15px var(--mono);font-variant-numeric:tabular-nums;text-align:right}.words.len:focus{outline:none;border-color:var(--brass)}.words.len.bad{border-color:#ff8a70;color:#ffb49f}
+#opts .val:has(+.len){min-width:0}#opts .len+.val{min-width:0;text-align:left}
 #topr{position:fixed;right:16px;top:16px;display:flex;flex-direction:column;gap:6px;width:164px}
 #topr button{padding:6px 10px;border:1px solid rgba(239,231,211,.4);border-radius:3px;background:rgba(21,18,15,.82);font-size:12.5px;color:var(--paper);text-align:left}
 #topr button:hover,#tools button:hover,.mini:hover{background:rgba(201,160,74,.2)}

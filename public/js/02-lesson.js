@@ -26,7 +26,7 @@ function setWork(kind, len, off, skL, mesh) {
 }
 
 /* ------------------------------------------------------------ pointer and keys */
-const mouse = { cx: 0, cy: 0, ndc: new THREE.Vector2(), lx: 0, ly: 0, lt: 0 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(V3(0, 1, 0), 0), hp = V3(0, 0, 0);
+const mouse = { cx: 0, cy: 0, ndc: new THREE.Vector2(), lx: 0, ly: 0, lt: 0, fx: 0, fy: 0 }, ray = new THREE.Raycaster(), plane = new THREE.Plane(V3(0, 1, 0), 0), hp = V3(0, 0, 0);
 let orbit = null;
 function setMouse(e) { mouse.seen = true; mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.ndc.set(e.clientX / window.innerWidth * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); mouse.shift = e.shiftKey; }
 function pointOnY(y) { plane.constant = -y; ray.setFromCamera(mouse.ndc, camera); return ray.ray.intersectPlane(plane, hp); }
@@ -45,7 +45,9 @@ canvas.addEventListener('pointermove', e => {
   if (orbit === 'zoom') { sbWheel(dy * 4); return; }
   if (orbit && SB.on) { orbitBy(-dx * 0.006, -dy * 0.005); return; }
   if (orbit) { cam.uaz = clamp(cam.uaz - dx * 0.006, -1.3, 1.3); cam.upol = clamp(cam.upol - dy * 0.005, -0.8, 0.8); return; }
-  if (Math.abs(dx) + Math.abs(dy) > 2) S.fine = SB.fine = null;
+  // a reading set with the arrow keys holds until the pointer has gone six pixels from where it was: a hand settling on the button does not lose it, and a slow drift does
+  if ((S.fine != null || SB.fine != null) && Math.hypot(e.clientX - mouse.fx, e.clientY - mouse.fy) > 6) S.fine = SB.fine = null;
+  if (S.fine == null && SB.fine == null) { mouse.fx = e.clientX; mouse.fy = e.clientY; }
   onMove(dx, dy, dtm);
 });
 const release = () => { orbit = null; if (VW.pend) { const pd = VW.pend; VW.pend = null; if (!pd.part) { S.down = true; onDown(); } else if (!pd.part.gone) { SB.sel = pd.part; SB.hold = 0; } }      /* a click, not a drag: on empty space the tool gets it after all, on a joined piece it selects the one part */
@@ -80,7 +82,7 @@ function bringStock(kind, len) { const m = makePiece(kind, len, 0, 0, 0); m.posi
 function toMark() {
   S.mode = 'mark'; setNext(S.mark != null ? 'Pick up the saw' : null, toPlace); toolHome('saw'); lines.kerfGhost.visible = false; meter(null);
   const t = S.target, n = t.name === 'seat' ? 'the seat' : 'leg ' + (S.legs.length + 1) + ' of 4';
-  step((t.name === 'seat' ? '1 · Mark ' : '2 · Mark ') + n, 'It should be ' + mm(t.plan) + ' mm long, measured from the stop on the left. Hover over the timber, read the length, and click to draw a pencil line. You can redraw it as often as you like.',
+  step((t.name === 'seat' ? '1 · Mark ' : '2 · Mark ') + n, 'It should be ' + cmS(t.plan) + ' cm long, measured from the stop on the left. Hover over the timber, read the length, and click to draw a pencil line. You can redraw it as often as you like.',
     'Scroll: zoom · ← →: nudge 0.5 mm · Right-drag or Q/E: look around');
   curRow(t.name === 'seat' ? 'seat' : 'leg' + S.legs.length);
 }
@@ -102,16 +104,16 @@ function finishCut() {
   const errMm = Math.abs(keep - S.target.plan) * 10, cls = grade(errMm, 0.5, 2);
   dust(cut.x, w.top - w.thick, 0, 26, w.half * 2, 14, MAT);
   if (S.target.name === 'seat') {
-    S.res.seat = { len: keep, deg }; S.seatMesh = a; row('seat', mm(keep), cls);
+    S.res.seat = { len: keep, deg }; S.seatMesh = a; row('seat', cmS(keep) + ' cm', cls);
     moveTo(a, V3(-106, 0, 0), 0.9, thunk, 9, 0.35); moveTo(b, V3(125, -89.9, 62), 1.0, null, 12, 0.5);
     S.mode = 'wait'; after(1.5, () => { S.target = { name: 'leg', plan: PLAN.leg, lo: 30, hi: 50 }; bringStock('round', 205); toMark(); });
   } else {
-    const i = S.legs.length; S.legs.push({ mesh: a, len: keep, deg }); row('leg' + i, mm(keep), cls);
+    const i = S.legs.length; S.legs.push({ mesh: a, len: keep, deg }); row('leg' + i, cmS(keep) + ' cm', cls);
     moveTo(a, V3(40, PLAN.legR, -24.5 - i * 4.3), 0.8, clack, 8, 0.3);
     if (S.legs.length < 4) { setWork(w.kind, rest, w.off + keep + KERF, ang, b); S.mode = 'wait'; moveTo(b, V3(X0, w.baseY, 0), 0.7, () => { thunk(); toMark(); }, 0, 0.45); }
     else { moveTo(b, V3(140, -88, 70), 1.0, null, 10, 0.5); S.mode = 'wait'; after(1.4, toSand); }
   }
-  toast(errMm <= 0.5 ? 'On the line: ' + mm(keep) + ' mm.' : mm(keep) + ' mm. ' + (keep > S.target.plan ? 'A little long.' : 'A little short.'));
+  toast(errMm <= 0.5 ? 'On the line: ' + cmS(keep) + ' cm.' : cmS(keep) + ' cm. ' + (keep > S.target.plan ? 'A little long.' : 'A little short.'));
 }
 
 /* ------------------------------------------------------------ step 4: sand */
@@ -244,7 +246,7 @@ function showReport() {
     [Math.max(...legErr) * 2, 'The legs are off the plan. Watch which side of the pencil line the 2 mm kerf lands on.'], [avg(depthErr) * 3, 'The sockets are uneven. Ease off the trigger early and creep up on 20 mm.'],
     [(1 - r.sand) * 14, 'Pencil is still on the seat, sealed under the finish. Sand until every mark is gone.'], [sq * 4, 'The cuts are out of square. Slower, longer strokes keep the blade straight.'], [avg(posErr), 'The sockets wandered from their crosses. Zoom in before you drill.']].sort((a, b) => b[0] - a[0])[0];
   $('rnote').textContent = worst[0] < 2.5 ? 'Nothing to fault. Flat, square and solid. This is what measuring twice gets you.' : worst[1];
-  const rows = [['Seat length', '300.0 mm', mm(r.seat.len) + ' mm', grade(seatErr, 0.5, 2)], ['Legs', '440.0 mm', legs.map(mm).join(' / '), grade(Math.max(...legErr), 0.5, 2)],
+  const rows = [['Seat length', '30 cm', cmS(r.seat.len) + ' cm', grade(seatErr, 0.5, 2)], ['Legs', '44 cm', legs.map(cmS).join(' / ') + ' cm', grade(Math.max(...legErr), 0.5, 2)],
     ['Socket depth', '20 mm', holes.map(h => h.through ? 'through' : Math.round(h.depth * 10)).join(' / '), grade(Math.max(...depthErr), 1, 3)], ['Socket position', 'on the cross', 'off by ' + avg(posErr).toFixed(1) + ' mm', grade(avg(posErr), 2, 5)],
     ['Cuts out of square', '0.0°', sq.toFixed(1) + '°', grade(sq, 0.4, 1.2)], ['Seat sanded', '100%', Math.round(r.sand * 100) + '%', r.sand > 0.95 ? 'ok' : r.sand > 0.7 ? 'near' : 'off'],
     ['Wobble at the foot', '0.0 mm', wob.toFixed(1) + ' mm', grade(wob, 0.4, 1.5)], ['Seat out of level', '0.0°', r.tilt.toFixed(1) + '°', grade(r.tilt, 0.3, 1)]];
@@ -289,8 +291,8 @@ function update(dt) {
     const x = hoverWork(); S.hx = x; const marking = S.mode === 'mark';
     lines.ghost.visible = marking && x != null; lines.kerfGhost.visible = !marking && x != null;
     if (x != null) {
-      if (marking) { lines.ghost.position.x = x; toolTo('pencil', x, w.top + 0.02, w.half * 0.2, 0, 0.4, 0, 22); tipText = mm(x - X0) + ' mm'; }
-      else { lines.kerfGhost.position.x = x; toolTo('saw', x, w.top + 1.2, 0, -0.05, 0, 0, 22); tipText = 'blade ' + mm(x - KERF / 2 - X0) + ' to ' + mm(x + KERF / 2 - X0) + ' mm'; }
+      if (marking) { lines.ghost.position.x = x; toolTo('pencil', x, w.top + 0.02, w.half * 0.2, 0, 0.4, 0, 22); tipText = cmS(x - X0) + ' cm'; }
+      else { lines.kerfGhost.position.x = x; toolTo('saw', x, w.top + 1.2, 0, -0.05, 0, 0, 22); tipText = 'blade ' + cmS(x - KERF / 2 - X0) + ' to ' + cmS(x + KERF / 2 - X0) + ' cm'; }
     } else if (marking) toolHome('pencil'); else toolTo('saw', X0 + S.target.plan, w.top + 5, 0, -0.05, 0, 0, 8);
   }
   if (S.mode === 'cut' && cut) {

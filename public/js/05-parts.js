@@ -301,7 +301,7 @@ function markMat(p, m) {                                     // pencil on wood: 
     uniforms: { uH: { value: V3(p.hx, p.hy, p.hz) }, uR: { value: new THREE.Vector4(p.er[0], p.er[1], p.er[2], p.er[3]) }, uM: { value: V3(m.along ? m.z : m.x, m.w / 2, m.along ? 1 : 0) }, uC: { value: graphite.color } } });
 }
 function addMark(p, m) {
-  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w };
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0 };   /* from: the end, or the edge, it was measured from, if it was */
   const mesh = round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));
   if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; } else { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); }   /* a corner eased after the line was drawn still carries it */
   p.mesh.add(mesh); k.mesh = mesh; p.marks.push(k);
@@ -319,7 +319,7 @@ function remake(p, o) {                                      // a new part stand
   for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue; if ([0, 1, 2].some(i => i !== h.ax && Math.abs(h.p[i] - c[i]) > nh[i] + h.d / 2)) continue;
     const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
     if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
-  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w });
+  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w, from: m.from });
   for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
   if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); glueCarry(p, q); return o.asIs || !q.cells ? q : tighten(q);
 }
@@ -369,18 +369,35 @@ function knock(p) {
   for (const n of p.nails.slice()) { const got = nailReach(p, n); if (mates.some(q => got.has(q))) pullNail(p, n); } for (const q of mates) for (const n of q.nails.slice()) if (nailReach(q, n).has(p)) pullNail(q, n);
   glueOff(p); p.grp = ++SB.n; toast(p.st.kind !== 'round' && pegOf([p]) ? 'Knocked loose, but a peg still runs through it: it moves only along the peg until the peg is out.' : 'Knocked loose.'); thunk(); settleAll(); sbRefresh();
 }
-const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + mm2(p.L) + ' mm · ' + SPECIES[p.sp].name + (n > 1 ? ' · joined, ' + n + ' parts' : ''); };
+const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + cmS(p.L) + ' cm · ' + SPECIES[p.sp].name + (n > 1 ? ' · joined, ' + n + ' parts' : ''); };
 
 /* ---------- pointing at parts */
 function sbPick() { ray.setFromCamera(mouse.ndc, camera); const h = ray.intersectObjects(SB.meshes, false); return h.length ? h[0] : null; }
 function faceOf(pk) { const n = pk.face.normal, a = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)], ax = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; return { ax, sg: n.getComponent(ax) > 0 ? 1 : -1 }; }
-function aimX(p, pt, a) {                                    // where a line or a blade lands across a part, measured on its centre line
-  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; if (lo > hi) return null;
-  const l = p.mesh.worldToLocal(VA.copy(pt)), x = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.x - t * l.z), lo, hi); SB.hx = x; SB.fineP = p; return x;
+const PA = V3(0, 0, 0), PB = V3(0, 0, 0);
+function pxPerCm(p, l, ax) {                                 // how many pixels a centimetre along one of a part's axes covers on the screen, at a place on the part
+  PA.copy(l); PB.copy(l); PA.setComponent(ax, l.getComponent(ax) - 0.5); PB.setComponent(ax, l.getComponent(ax) + 0.5); p.mesh.localToWorld(PA).project(camera); p.mesh.localToWorld(PB).project(camera);
+  return Math.max(0.01, Math.hypot((PB.x - PA.x) * window.innerWidth, (PB.y - PA.y) * window.innerHeight) / 2);
 }
-function aimZ(p, pt) {                                       // the same, along a board
-  const m = p.hz - 0.5; if (p.st.kind !== 'box' || m <= 0) return null;
-  const l = p.mesh.worldToLocal(VA.copy(pt)), z = clamp(SB.fine != null && SB.fineP === p ? SB.fine : snap(l.z), -m, m); SB.hx = z; SB.fineP = p; SB.hl = l.x; return z;
+/* A saw brought within a few pixels of a pencil line catches it, and sets itself beside the line, not on it: the wood the blade takes comes off the far side from the end
+   the line was measured from, so the piece that was measured comes out at its length. A line drawn freehand loses the wood on the side the pointer is on.
+   A cut at an angle is set the same way where it crosses the middle of the part, which is where lengths are reckoned: the piece comes out at its length along its centre line. */
+const CATCH = { on: false };
+function lineCatch(p, l, raw, along, kerf) {
+  let best = null, bd = 8 / pxPerCm(p, l, along ? 2 : 0); for (const m of p.marks) { if (m.along !== along) continue; const d = Math.abs((along ? m.z : m.x) - raw); if (d < bd) { bd = d; best = m; } }
+  if (!best) return null; CATCH.on = true; const v = along ? best.z : best.x; return v - (best.from || (raw < v ? 1 : -1)) * kerf / 2;
+}
+function aimX(p, pt, a, kerf) {                              // where a line or a blade lands across a part, measured on its centre line. kerf: it is a saw, of that width, and catches pencil lines
+  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; CATCH.on = false; if (lo > hi) return null;
+  const l = p.mesh.worldToLocal(VA.copy(pt)), raw = l.x - t * l.z; let x = SB.fine != null && SB.fineP === p ? SB.fine : snap(raw);
+  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, raw, false, kerf); if (c != null && c >= lo && c <= hi) x = c; else CATCH.on = false; }
+  x = clamp(x, lo, hi); SB.hx = x; SB.fineP = p; return x;
+}
+function aimZ(p, pt, kerf) {                                 // the same, along a board
+  const m = p.hz - 0.5; CATCH.on = false; if (p.st.kind !== 'box' || m <= 0) return null;
+  const l = p.mesh.worldToLocal(VA.copy(pt)); let z = SB.fine != null && SB.fineP === p ? SB.fine : snap(l.z);
+  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, l.z, true, kerf); if (c != null && Math.abs(c) <= m) z = c; else CATCH.on = false; }
+  z = clamp(z, -m, m); SB.hx = z; SB.fineP = p; SB.hl = l.x; return z;
 }
 const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
 function showPrev(m, p, x, y, z, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
@@ -451,18 +468,17 @@ function blocked(p, x, a, rip) {                             // is another part 
   m.position.copy(p.mesh.localToWorld(rip ? V3(0, s * 4, x) : V3(x, s * 4, 0))); m.updateMatrixWorld(); BLADE.hy = p.hy + 4; BLADE.hz = (rip ? p.ext : p.hz / Math.cos(a)) + 0.5;
   return SB.pieces.some(q => q !== p && obbHit(BLADE, q, 0.01));
 }
-function reading(L, unit) {
-  const v = Math.round(L * 100) / 10; let s = (Number.isInteger(v) ? v : v.toFixed(1)) + ' mm';
-  if (unit === 'inch') { const n = Math.round(L / 2.54 * 16), w = Math.floor(n / 16); let f = n % 16, d = 16; while (f && f % 2 === 0) { f /= 2; d /= 2; } s += ' · ' + (w || !f ? w + ' ' : '') + (f ? f + '/' + d + ' ' : '') + 'in'; }
-  if (unit === 'shaku') { const bu = L / 0.30303; s += ' · ' + (bu >= 100 ? Math.floor(bu / 100) + ' 尺 ' : '') + Math.floor(bu % 100 / 10) + ' 寸 ' + (bu % 10).toFixed(1) + ' 分'; }
-  if (unit === 'luban') { const k = LUBAN[Math.min(7, Math.floor(L % 42.9 / 5.3625))]; s += ' · ' + k[0] + ' ' + k[1] + ', ' + k[2] + ' · ' + (k[3] ? 'lucky' : 'unlucky'); }
-  return s;
+function inUnit(L, unit) {                                   // a length in the measuring tool's own measure, beside the millimetres
+  if (unit === 'inch') { const n = Math.round(L / 2.54 * 16), w = Math.floor(n / 16); let f = n % 16, d = 16; while (f && f % 2 === 0) { f /= 2; d /= 2; } return (w || !f ? w + ' ' : '') + (f ? f + '/' + d + ' ' : '') + 'in'; }
+  if (unit === 'shaku') { const bu = L / 0.30303; return (bu >= 100 ? Math.floor(bu / 100) + ' 尺 ' : '') + Math.floor(bu % 100 / 10) + ' 寸 ' + (bu % 10).toFixed(1) + ' 分'; }
+  if (unit === 'luban') { const k = LUBAN[Math.min(7, Math.floor(L % 42.9 / 5.3625))]; return k[0] + ' ' + k[1] + ', ' + k[2] + ' · ' + (k[3] ? 'lucky' : 'unlucky'); }
+  return '';
 }
 const deg = r => (Math.abs(r) * 180 / Math.PI).toFixed(1) + '°';
 function calText(p, pk) {
   const f = faceOf(pk), l = p.mesh.worldToLocal(VA.copy(pk.point)).toArray();
   for (const h of p.holes) if (h.ax === f.ax && h.sg === f.sg && Math.hypot(h.p[0] - l[0], h.p[1] - l[1], h.p[2] - l[2]) < h.d / 2 + 0.1) return 'hole Ø' + dim(h.d) + ' · ' + (h.through ? 'through' : mm2(h.depth) + ' mm deep');
-  return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' × ' + mm2(p.L) + ' mm long' : mm2(p.L) + ' long × ' + mm2(p.hz * 2) + ' wide × ' + mm2(p.hy * 2) + ' thick') + (p.skL || p.skR ? ' · ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ' · ends square');
+  return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' mm × ' + cmS(p.L) + ' cm long' : cmS(p.L) + ' cm long × ' + mm2(p.hz * 2) + ' mm wide × ' + mm2(p.hy * 2) + ' mm thick') + (p.skL || p.skR ? ' · ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ' · ends square');
 }
 const axisOf = p => V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
 function layRule(p, pk) {
