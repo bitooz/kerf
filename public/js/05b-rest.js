@@ -60,6 +60,28 @@ function slipOff(ps, u) {                                    // it goes the way 
     fall(ps); if (gbox(ps).min.y < y0 - 0.02) return true; if (f < 1) break; }
   return went > 0.01;
 }
+/* A piece on the bench stands only if the middle of its weight is over what it stands on: a dowel turned up on its edge, or a board stood on a corner, has one point or a
+   line under it and lies down. It goes down on the side nearest the bench (the turn that brings one of its own faces flat, smallest first), and lands. A piece that leans on
+   another part, or stands with its weight over its feet (an A-frame), is left as it is. */
+function hull2(pts) { const P = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
+  for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 1e-9) lo.pop(); lo.push(p); } for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 1e-9) hi.pop(); hi.push(p); }
+  lo.pop(); hi.pop(); return lo.concat(hi); }
+function standsOn(ps) {                                      // is the weight over the outline of what touches the bench?
+  const y0 = gbox(ps).min.y, feet = []; for (const p of ps) for (const f of roomFaces(p)) for (const v of f.v) if (v[1] < y0 + 0.03) feet.push([v[0], v[2]]);
+  const H = hull2(feet); if (H.length < 3) return false; let V = 0, cx = 0, cz = 0; for (const p of ps) { const w = weightOf(p), c = p.mesh.localToWorld(V3(w.c[0], w.c[1], w.c[2])); V += w.v; cx += c.x * w.v; cz += c.z * w.v; } if (V < 1e-9) return true; cx /= V; cz /= V;
+  for (let i = 0; i < H.length; i++) { const a = H[i], b = H[(i + 1) % H.length]; if ((b[0] - a[0]) * (cz - a[1]) - (b[1] - a[1]) * (cx - a[0]) < -0.05) return false; } return true;
+}
+const LQ = new THREE.Quaternion();
+function layDown(ps) {                                       // says whether it was laid down
+  if (ps.some(p => p.float) || gbox(ps).min.y > 0.012) return false; const b = gbox(ps).clone().expandByScalar(0.05); if (SB.pieces.some(r => !ps.includes(r) && r.box.intersectsBox(b))) return false;
+  let big = ps[0]; for (const p of ps) if (weightOf(p).v > weightOf(big).v) big = p;
+  let best = null, ang = Infinity; for (let i = 0; i < 3; i++) for (const sg of [1, -1]) { const a = V3(0, 0, 0).copy(AXV[i]).multiplyScalar(sg).applyQuaternion(big.mesh.quaternion), t = Math.acos(clamp(-a.y, -1, 1)); if (t < ang) { ang = t; best = a; } }   // the face of the biggest part that is nearest to looking down
+  if (!best || ang < 0.01 || standsOn(ps)) return false;                                                                         // square to the bench already, or standing on its feet
+  LQ.setFromUnitVectors(best, V3(0, -1, 0)); const c = gbox(ps).getCenter(V3(0, 0, 0)), keep = ps.map(p => [p.mesh.position.clone(), p.mesh.quaternion.clone()]);
+  for (const p of ps) { p.mesh.position.sub(c).applyQuaternion(LQ).add(c); p.mesh.quaternion.premultiply(LQ); touch(p); }
+  const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0); if (hits(ps)) { ps.forEach((p, i) => { p.mesh.position.copy(keep[i][0]); p.mesh.quaternion.copy(keep[i][1]); touch(p); }); return false; }
+  return true;
+}
 function comeToRest(ps) {                                    // let one piece down, and off anything that does not bear its weight. Says whether it slipped
-  fall(ps); let slipped = false; for (let i = 0; i < 6; i++) { const u = unsteady(ps); if (!u || !slipOff(ps, u)) break; slipped = true; } return slipped;
+  fall(ps); if (layDown(ps)) fall(ps); let slipped = false; for (let i = 0; i < 6; i++) { const u = unsteady(ps); if (!u || !slipOff(ps, u)) break; slipped = true; } return slipped;
 }

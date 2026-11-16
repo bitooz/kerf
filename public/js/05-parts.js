@@ -278,7 +278,7 @@ function turn(ps, axis, ang) {
   const keep = () => ps.map(q => [q.mesh.position.clone(), q.mesh.quaternion.clone()]), back = s => ps.forEach((q, i) => { q.mesh.position.copy(s[i][0]); q.mesh.quaternion.copy(s[i][1]); touch(q); });
   const N = Math.max(1, Math.round(Math.abs(ang) / (Math.PI / 12)));   /* the turn is tried a little at a time: a tenon cannot swing out through the wall of its mortise */
   const turned = () => { const s = keep(); for (let i = 1; i <= N; i++) { back(s); rotateGroup(ps, axis, ang * i / N); const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0); if (hits(ps)) { back(s); return false; } } return true; };
-  unstick(ps); const save = keep(); if (turned()) { if (!ps[0].float) fall(ps); return; }
+  unstick(ps); const save = keep(); if (turned()) { if (!ps[0].float) comeToRest(ps); return; }      // turned up on an edge, it lies down again unless something holds it
   back(save); if (ps[0].float) { toast('No room to turn it there.'); return; }
   for (let up = 0; up < 240; up += 2) {                      // as a hand would: lift it clear, turn it, set it down. What is pegged, or lies under something, cannot be lifted
     if (sweep(ps, 0, 2, 0) < 1) break; if (turned()) { fall(ps); return; } }
