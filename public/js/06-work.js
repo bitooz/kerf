@@ -35,7 +35,7 @@ function sbDown() {
 }
 function sbUp() {
   SB.stroke = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
-  if (SB.drag) { SB.drag = null; settleAll(); }
+  if (SB.drag) { const dr = SB.drag; SB.drag = null; if (dr.ps[0].float && !dr.dowel && !pinched(dr.ps)) for (const q of dr.ps) q.float = false; settleAll(); }      // let go, a lifted piece comes down: unless it sits in a hole, or is pressed in between two parts
   if (SB.drill) drillDone();
   const c = SB.chop; if (c && c.stage === 'mark') { const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
     if (Math.min(r.ub, h[iu]) - Math.max(r.ua, -h[iu]) < 0.1 || Math.min(r.vb, h[iv]) - Math.max(r.va, -h[iv]) < 0.1) { SB.chop = null; toast('Drag out the shape of the recess first.'); }
@@ -58,6 +58,13 @@ function drillBy(amount) {
   const d = SB.drill, h = d.h; h.depth += amount; h.mesh.visible = true;
   if (h.depth >= d.thick) { h.depth = d.thick; h.through = true; h.exit = holeDisc(d.p, h, true); const on = drillOn(d); drillDone(); if (on) SB.drill = on; else clack(); }
   else if (Math.random() < 0.5) { const w = d.p.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])); dust(w.x, w.y + 0.3, w.z, 1, 2.5, 20, 0); }
+}
+function pinched(ps) {                                       // held between two parts that touch it on opposite sides, as a tight fit holds
+  const b = gbox(ps), g = new Set(ps.map(p => p.grp)), near = (q, i) => q.box.max.getComponent(i) > b.min.getComponent(i) + 0.05 && q.box.min.getComponent(i) < b.max.getComponent(i) - 0.05;
+  for (const [i, j] of [[0, 2], [2, 0]]) { let lo = false, hi = false;
+    for (const q of SB.pieces) { if (g.has(q.grp) || !near(q, 1) || !near(q, j)) continue; if (Math.abs(q.box.max.getComponent(i) - b.min.getComponent(i)) < 0.05) lo = true; if (Math.abs(q.box.min.getComponent(i) - b.max.getComponent(i)) < 0.05) hi = true; }
+    if (lo && hi) return true; }
+  return false;
 }
 /* A piece lifted that will not come straight up, a wheel a little off the middle of the hole it has to come out of or a tenon leaning on the side of its mortise, is felt
    about for the way out, as a hand does: up to 5 mm to the side, nearest first. */
