@@ -221,7 +221,14 @@ const aSet = (node, param, v, tc) => { if (A.on) A[node][param].setTargetAtTime(
 /* ------------------------------------------------------------ interface */
 const el = { step: $('step'), say: $('say'), toast: $('toast'), tip: $('tip'), next: $('next'), keys: $('keys'), meter: $('meter'), rows: $('rows'), fade: $('fade'), choices: $('choices') };
 let nextFn = null, toastT = 0;
-function step(title, say, keys) { el.step.textContent = title; el.say.textContent = say; el.keys.textContent = keys || 'Scroll: zoom · Right-drag or Q/E: look around'; }
+function step(title, say, keys) { el.step.textContent = title; sayText(say); el.keys.textContent = keys || 'Scroll: zoom · Right-drag or Q/E: look around'; }
+/* At the bench a tool's whole account is a paragraph over the work: its first sentences are shown, and the rest behind 'more', which stays open for the next tool once opened. */
+let SAYALL = false;
+function sayText(say) {
+  el.say.textContent = ''; let i = -1; for (const m of say.matchAll(/[.!?](?=\s)/g)) { if (i >= 0 && m.index > 200) break; i = m.index; } const long = SB.on && say.length > 230 && i > 20 && i < say.length - 2;      // whole sentences, to about 200 letters
+  const more = t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'more'; b.textContent = t; b.onclick = e => { e.stopPropagation(); b.blur(); SAYALL = !SAYALL; sayText(say); }; return b; };
+  if (!long) { el.say.textContent = say; return; } if (SAYALL) el.say.append(say, ' ', more('less')); else el.say.append(say.slice(0, i + 1), ' ', more('more…'));
+}
 function setNext(label, fn) { nextFn = fn || null; el.next.hidden = !label; if (label) { el.next.textContent = label; const k = document.createElement('kbd'); k.textContent = 'Space'; el.next.appendChild(k); } }
 function toast(msg) { el.toast.textContent = msg; el.toast.classList.add('on'); toastT = 2.6; }
 function tip(text) { if (!text || !mouse.seen) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.textContent = text; const flip = mouse.cx > window.innerWidth - 340; let x = mouse.cx, y = mouse.cy, tr = flip ? 'translate(calc(-100% - 16px),18px)' : '';
