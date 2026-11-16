@@ -286,7 +286,7 @@ function onMove(dx, dy, dtm) {
 function update(dt) {
   S.time += dt; const w = S.work; let tipText = null; S.hx = null;
   if (S.mode === 'start') cam.uaz = Math.sin(S.time * 0.12) * 0.35;
-  if (SB.on) tipText = sbUpdate(dt);
+  if (SB.on) tipText = sbUpdate(dt); else aimFrame(false);
   if (S.mode === 'mark' || S.mode === 'place') {
     const x = hoverWork(); S.hx = x; const marking = S.mode === 'mark';
     lines.ghost.visible = marking && x != null; lines.kerfGhost.visible = !marking && x != null;
