@@ -16,11 +16,11 @@ function sbDown() {
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
-    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, a = rip || fl ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
-    if (!fl && blocked(p, x, a, rip)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
+    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, w = fl ? { e: V3(0, faceSign(p), 0) } : sawWay(p, rip); if (w.bad) { toast(w.bad); return; } const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
+    if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
-    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, s: faceSign(p), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down';
+    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, e: w.e, he: sawHalf(p, w.e), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down';
   }
   else if (k === 'drill') {
     const g = drillTarget(pk, t); if (g.bad) return;
@@ -94,8 +94,8 @@ function sbMove(dx, dy, dtm) {
     S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1;
     let rate = 0.00135 / SPECIES[c.p.sp].hard * t.rate * ((t.pull ? dy > 0 : dy < 0) ? 1.7 : 0.25) * (c.rip ? clamp(18 / c.p.L, 0.25, 0.8) : 1);
     if (t.bind && S.spd > FAST) { rate *= 0.3; if (toastT <= 0) toast('Too fast. The blade is binding.'); }
-    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld(c.rip ? V3(c.at + c.z * 0.6, c.s * (c.p.hy - c.depth), c.lx) : V3(c.lx, c.s * (c.p.hy - c.depth), 0)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
-    if (c.depth >= c.p.hy * 2) sbFinishCut();
+    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld((c.rip ? V3(c.at + c.z * 0.6, 0, c.lx) : V3(c.lx, 0, 0)).addScaledVector(c.e, c.he - c.depth)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
+    if (c.depth >= c.he * 2) sbFinishCut();
   } else if (k === 'drill' && SB.drill && S.down && !t.power) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); drillBy(px * t.gain / SPECIES[SB.drill.p.sp].hard / Math.sqrt(SB.drill.h.d));
   } else if (k === 'chisel' && SB.chop && SB.chop.stage === 'mark' && S.down) {

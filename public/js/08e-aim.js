@@ -14,11 +14,11 @@ const AIMN = 140, AIMS = [];
   ringPrev.material = mat(0xff6a4d, 0); ringPrev.material.visible = false;   // the drill's hole is drawn by its sight now
 }
 function aimAt(at, n, u) { AIM.on = true; AIM.at.copy(at); AIM.n.copy(n); AIM.u = u ? (AIM.u || V3(0, 0, 0)).copy(u) : null; AIM.span = null; }
-function aimSaw(p, x, a, rip, pt) {                          // where the blade will first touch: on the face toward the eye, on the line, as near the pointer as the line allows. Its kerf runs the width of the face
-  const s = faceSign(p), l = p.mesh.worldToLocal(VA.copy(pt)), round = p.st.kind !== 'box';
-  let lx, lz; if (rip) { lx = clamp(l.x, -p.hx, p.hx); lz = x; } else { lz = round ? 0 : clamp(l.z, -p.hz, p.hz); lx = x + Math.tan(a) * lz; }
-  const u = rip ? V3(1, 0, 0) : V3(Math.sin(a), 0, Math.cos(a)); aimAt(p.mesh.localToWorld(VA.set(lx, s * p.hy, lz)), VB.copy(AXV[1]).multiplyScalar(s).applyQuaternion(p.mesh.quaternion), u.clone().applyQuaternion(p.mesh.quaternion));
-  AIM.span = rip ? [-p.hx - lx, p.hx - lx] : round ? [-0.3, 0.3] : [(-p.hz - lz) / Math.cos(a), (p.hz - lz) / Math.cos(a)];
+function aimSaw(p, x, a, rip, pt, e) {                       // where the blade will first touch: on the face it goes in by, on the line, as near the pointer as the line allows. Its kerf runs the width of the face
+  if (typeof e === 'number') e = V3(0, e, 0); const l = p.mesh.worldToLocal(VA.copy(pt)), round = p.st.kind !== 'box', B = V3(0, 0, 0).crossVectors(rip ? V3(0, 0, 1) : V3(Math.cos(a), 0, -Math.sin(a)), e).normalize();
+  const O = rip ? V3(0, 0, x) : V3(x, 0, 0), hb = rip ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize()) / Math.cos(a), tb = round && !rip ? 0 : clamp(VB.copy(l).sub(O).dot(B), -hb, hb);
+  const at = O.addScaledVector(B, tb).addScaledVector(e, sawHalf(p, e)); aimAt(p.mesh.localToWorld(at), e.clone().applyQuaternion(p.mesh.quaternion), B.applyQuaternion(p.mesh.quaternion));
+  AIM.span = round && !rip ? [-0.3, 0.3] : [-hb - tb, hb - tb];                                                                // from edge to edge of the face, along the line
 }
 function aimDrill(g) { aimAt(g.p.mesh.localToWorld(VA.set(g.l[0], g.l[1], g.l[2])), VB.copy(AXV[g.ax]).multiplyScalar(g.sg).applyQuaternion(g.p.mesh.quaternion)); }
 const AQ = new THREE.Quaternion(), AZ = V3(0, 0, 1), AX = V3(0, 0, 0), AY = V3(0, 0, 0), AM = new THREE.Matrix4();
