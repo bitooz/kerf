@@ -182,9 +182,9 @@ function plainCells(p) {                                     // a part no edge t
   const c0 = cellOf(stockPlanes(p)); let cells = c0 ? [c0] : []; if (p.st.kind === 'box') return eased(p, cells);
   const half = [p.hx, p.hy, p.hz]; for (const h of p.holes) if (realHole(h)) cells = applyCut(cells, holeCut(h, half)); return cells;
 }
-function build(p) {                                          // the mesh of a part. A plain board or dowel is made the quick way; anything cut into, or a drilled board, is made from its cells (a dowel sawn into down its end too)
+function build(p) {                                          // the mesh of a part. A plain board or dowel is made the quick way; anything cut into, or a drilled board, is made from its cells (a dowel sawn into down its end, or drilled across, too)
   p.cr = null; p.box1 = null; p.sk1 = null; p.sf = null; p.cm = null; const box = p.st.kind === 'box';
-  if (!(p.cuts.length || (box && p.holes.some(realHole)))) { p.cells = null; p.skin = null; return timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); }
+  if (!(p.cuts.length || p.holes.some(h => realHole(h) && (box || h.ax !== 0)))) { p.cells = null; p.skin = null; return timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); }
   const n = p.cuts.length, ok = c => c && c.n <= n && (c.n === 0 || p.cuts[c.n - 1] === c.last), from = ok(p.cc) ? p.cc : ok(p.cp) ? p.cp : null; let cells;
   if (from) { cells = from.cells; p.spl = from.spl; } else { const pls = stockPlanes(p), c0 = cellOf(pls); for (const pl of pls) pl.st = 1; cells = c0 ? [c0] : []; p.spl = pls; }
   for (let i = from ? from.n : 0; i < n; i++) cells = applyCut(cells, p.cuts[i]); if (!from || from.n < n) { if (from) p.cp = from; p.cc = { n, cells, last: n ? p.cuts[n - 1] : null, spl: p.spl }; } 

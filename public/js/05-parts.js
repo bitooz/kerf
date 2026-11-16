@@ -461,8 +461,10 @@ function idle(name, kind, pk) {                              // a tool with noth
   if (pk) toolOn(name, h, pickN(pk), r[0], r[1], r[2], r[3], r[4]); else toolTo(name, h.x, h.y + r[0], h.z, r[1], r[2], r[3], r[4]);
 }
 function drillTarget(pk, t) {
-  const p = pk.object.userData.p, f = faceOf(pk), ax = f.ax, sg = f.sg; if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
+  const p = pk.object.userData.p, rs = roundSide(p, pk), f = rs || faceOf(pk), ax = f.ax, sg = f.sg;      // across a dowel too, square to the flat laid to its side (07f-round.js), for a pin or a peg
   const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
+  if (rs) { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel: it would cut it in two. Take a smaller one ([).' }; const j = 3 - ax, mx = p.st.r - r - 0.1, c = drillCatch(p, l, 0, h[0]);
+    l[j] = Math.abs(l[j]) < 0.3 ? 0 : clamp(snap(l[j]), -mx, mx); l[0] = clamp(c[0], -(h[0] - r - 0.1), h[0] - r - 0.1); return { p, ax, sg, l, r, thick: h[ax] * 2, lines: c[1], side: true }; }      // through its middle, unless pointed well off it
   if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
   let lines = 0; if (p.st.kind !== 'round') for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1), c = drillCatch(p, l, i, h[i]); lines += c[1]; l[i] = clamp(c[0], -mx, mx); }
   return { p, ax, sg, l, r, thick: h[ax] * 2, lines };

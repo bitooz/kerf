@@ -63,8 +63,8 @@ function sbUpdate(dt) {
         if (ringPrev.parent !== g.p.mesh) g.p.mesh.add(ringPrev); ringPrev.visible = true; ringPrev.scale.setScalar(g.r); const n = VB.copy(AXV[g.ax]).multiplyScalar(g.sg);
         ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(m, g.p, g.ax, g.sg, g.l, -1.2, 24); aimDrill(g); posed = true;
         const hh = [g.p.hx, g.p.hy, g.p.hz], nm = ['end', 'face', 'edge'];
-        text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => cm2(hh[i] - Math.abs(g.l[i])) + ' cm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
-      } else if (g) text = 'Drill into the end of a dowel, not its side.';
+        text = (g.side ? cm2(g.p.hx - Math.abs(g.l[0])) + ' cm from the end · ' + (g.l[3 - g.ax] ? mm2(Math.abs(g.l[3 - g.ax])) + ' mm off the middle' : 'across the middle') : g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => cm2(hh[i] - Math.abs(g.l[i])) + ' cm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
+      } else if (g) text = g.bad;
     }
   } else if (k === 'tslot') { const r = tslotFrame(dt, t, pk, p, m); text = r[0]; posed = r[1]; drOn = r[2]; }
   else if (k === 'chisel' || k === 'fret' || k === 'rasp' || k === 'nail') { const r = (k === 'chisel' ? chiselFrame : k === 'fret' ? fretFrame : k === 'rasp' ? raspFrame : nailFrame)(dt, t, pk, p, m); text = r[0]; posed = r[1]; rub = !!r[2]; sawOn = !!r[3]; }

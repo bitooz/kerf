@@ -24,7 +24,7 @@ function sbDown() {
     p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, e: w.e, he: sawHalf(p, w.e), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down'; if (!fl) sawStand(p, x, a, rip, w.e);
   }
   else if (k === 'drill') {
-    const g = drillTarget(pk, t); if (g.bad) return;
+    const g = drillTarget(p.st.kind !== 'box' && roundSide(p, pk) && plainDowel(p) ? squareUp(p, pk) : pk, t); if (g.bad) { toast(g.bad); return; }      // a plain dowel turned so the bit goes in square under the pointer
     let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } h.live = true; if (p.skin) regeo(p); SB.drill = { p, h, thick: g.thick };
   }
