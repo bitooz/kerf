@@ -62,4 +62,5 @@ function roundLine(p, k) {
   const g = new THREE.PlaneGeometry(p.L, k.w).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, graphite), r = p.st.r + 0.012;
   m.rotation.x = k.z; m.position.set(0, r * Math.cos(k.z), r * Math.sin(k.z)); m.renderOrder = 2; return m;
 }
+const NOFENCE = 'A gauge runs its fence along a straight edge, and a dowel has none: snap an ink line along it instead.';      // the one thing here a dowel truly cannot take
 const roundAngle = (p, pt) => { const l = p.mesh.worldToLocal(RSV.copy(pt)); return Math.round(Math.atan2(l.z, l.y) / (Math.PI / 36)) * Math.PI / 36; };      // to 5°
