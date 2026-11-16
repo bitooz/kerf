@@ -21,8 +21,8 @@ function sbUpdate(dt) {
   else if (k === 'mark') {
     if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
       if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = cm2(z + p.hz) + ' cm | ' + cm2(p.hz - z) + ' cm from the edges'; } else text = 'Too narrow for that.'; }
-    else if (p) { const g = markAim(p, pk); if (g) { const x = g.x, at = squareAt(p, pk, x, g.tick && g.tick.from ? g.tick.from : -1);      // the square in the other hand, and the pencil against its blade
-        showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, at || pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = (g.tick ? 'click: square a line across your mark · ' : g.line ? 'on your line · Shift-click rubs it out · ' : '') + cmS(x + p.hx) + ' cm | ' + cmS(p.hx - x) + ' cm'; } }
+    else if (p) { const g = markAim(p, pk); if (g) { const x = g.x, side = (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1), at = squareAt(p, pk, x, side), ax = VA.set(1, 0, 0).applyQuaternion(p.mesh.quaternion);      // the square in the other hand (C puts it on the other side of the line), and the pencil against its blade, leaning away from it
+        showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, at || pk.point, pickN(pk), 0.02, 0, Math.atan2(-ax.z, ax.x) + 0.4 + (at && side > 0 ? Math.PI : 0), 0, 22); AIM.u = V3(0, 0, 0).crossVectors(pickN(pk), ax); posed = true; text = (g.tick ? 'click: square a line across your mark · ' : g.line ? 'on your line · Shift-click rubs it out · ' : '') + cmS(x + p.hx) + ' cm | ' + cmS(p.hx - x) + ' cm'; } }
   } else if (k === 'saw') {
     const c = SB.cut, rip = SB.rip && !!t.rip, a = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180;
     if (c) {
@@ -79,7 +79,7 @@ function sbUpdate(dt) {
   if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera), at = tline || ctag ? toolTop(tools[m], b) : [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight - 10];      // over the top of the measuring tool, clear of it; or between the two parts
       if (tag.textContent !== label) { const i = label.indexOf('\n'); tag.textContent = ''; tag.append(mk('b', '', i < 0 ? label : label.slice(0, i)), i < 0 ? '' : label.slice(i)); } tag.style.left = at[0] + 'px'; tag.style.top = at[1] + 'px'; if (!tline && !ctag && v.z > 1) tag.hidden = true; } }
-  aimFrame(k !== 'hand' && k !== 'caliper' && !SB.drag);                     // the sight on the wood where the tool will work
+  aimFrame(k !== 'hand' && k !== 'caliper' && !SB.drag, t, p);                     // the sight on the wood where the tool will work
   drawBall(); const sel = SB.sel && !SB.sel.gone ? SB.sel : null, sps = sel ? (SB.hold === sel.grp || loose(sel) ? groupOf(sel) : [sel]) : []; selBox.visible = !!sel; if (sel) selBox.box.copy(sps.length > 1 ? gbox(sps) : sel.box); selGlow(k === 'hand' ? sps : []);       // only while the hand is held: the other tools pick out what they touch as well
   return text;
 }
