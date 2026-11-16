@@ -98,7 +98,16 @@ function buildShop() {
   $('bFit').addEventListener('click', () => { $('bFit').blur(); fitAll(); }); ballSetup();
   $('bClear').addEventListener('click', () => { const b = $('bClear'); b.blur(); if (performance.now() - clearT < 3000) { while (SB.pieces.length) removePiece(SB.pieces[0]); SB.meas = null; b.textContent = 'Clear the bench'; clearT = 0; sbRefresh(); setTool(SB.tool); } else { clearT = performance.now(); b.textContent = 'Click again to clear'; setTimeout(() => { b.textContent = 'Clear the bench'; }, 3000); } });
 }
-function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }); p.mesh.position.set(clamp(cam.t.x + cam.pan.x - 10, -55, 55), 170, clamp(cam.t.z + cam.pan.z + 16, -25, 27)); touch(p); fall([p]); SB.sel = p; sbRefresh(); if (SB.pieces.length === 1 && shopBuilt) setTool(SB.tool); return p; }
+/* Where a new length is laid down: the clear place on the bench top nearest to where the view is looking, not on the work. Rows from the front of the bench back, then along it.
+   null if the bench is full, and it then comes down where it would have before, on whatever is there. */
+function clearSpot(p, x0, z0) {
+  const hx = p.ext, hz = p.hz, xm = Math.max(0, 113 - hx), zl = -40 + hz, zh = 40 - hz;       // the bench top is 230 by 84, and a length is kept 2 cm in from its edges if (zl > zh) return null;
+  const free = (x, z) => !SB.pieces.some(q => q !== p && q.box.min.x < x + hx + 1 && q.box.max.x > x - hx - 1 && q.box.min.z < z + hz + 1 && q.box.max.z > z - hz - 1);
+  for (let dz = 0; dz <= 60; dz += 2) for (const sz of dz ? [1, -1] : [1]) { const z = clamp(z0 + sz * dz, zl, zh);
+    for (let dx = 0; dx <= 230; dx += 5) for (const sx of dx ? [1, -1] : [1]) { const x = clamp(x0 + sx * dx, -xm, xm); if (free(x, z)) return [x, z]; } }
+  return null;
+}
+function spawn(st, L) { const p = newPiece({ st, sp: SB.sp, L }), x0 = clamp(cam.t.x + cam.pan.x - 10, -55, 55), z0 = clamp(cam.t.z + cam.pan.z + 16, -25, 27), at = clearSpot(p, x0, z0); p.mesh.position.set(at ? at[0] : x0, 170, at ? at[1] : z0); touch(p); fall([p]); SB.sel = p; sbRefresh(); if (SB.pieces.length === 1 && shopBuilt) setTool(SB.tool); return p; }
 function openWorkshop(id) {
   if (!shopBuilt) buildShop();
   if (!SB.on) {
