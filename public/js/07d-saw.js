@@ -26,11 +26,11 @@ function downLine(p, a, s) {
   if (!(t1 > t0)) t0 = t1 = 0; O.addScaledVector(u, (t0 + t1) / 2); return { u, N, O, hb: (t1 - t0) / 2 };
 }
 /* Where the line goes. It runs away from you across the top, the way you look (you stand behind a saw), squared to a board's sides and then set over by the saw's angle;
-   turning the saw in your hand (Option and two fingers, or , .) turns the line with it; a line turned across the view is then held as any saw is over a line across the view
+   turning the saw in your hand (Option and two fingers, or , .) turns a dowel's line with it (a board's stays square to its sides, set over only by [ ], and the saw turns in the hand as across a board); a line turned across the view is then held as any saw is over a line across the view
    (SAWHELD): pointing away from you at it, until the click steps you round behind it. It goes through the pointer, and catches the middle, or a pencil line along a board. */
 function downAim(p, pt, kerf) {
   const c = eyeWay(p), box = p.st.kind === 'box', g = SB.grip[SB.tool]; if (Math.hypot(c.y, c.z) < 1e-3) c.set(0, 1, 0);
-  let a = Math.atan2(c.z, c.y); if (box) a = Math.round(a / (Math.PI / 2)) * Math.PI / 2 + SAW_ANGLES[SB.ang] * Math.PI / 180; if (g) a += g[0];      // a dowel's line is just the way you look: the saw points straight away
+  let a = Math.atan2(c.z, c.y); if (box) a = Math.round(a / (Math.PI / 2)) * Math.PI / 2 + SAW_ANGLES[SB.ang] * Math.PI / 180; else if (g) a += g[0];      // a dowel's line is just the way you look: the saw points straight away
   a = Math.atan2(Math.sin(a), Math.cos(a)); if (a > Math.PI / 2 + 1e-6) a -= Math.PI; if (a <= -Math.PI / 2 + 1e-6) a += Math.PI;      // a line and the same line turned half round are one line
   const N = V3(0, -Math.sin(a), Math.cos(a)), lim = (box ? sawHalf(p, N) : p.hy) - 0.3; CATCH.on = CATCH.tick = false; if (lim <= 0) return null;
   const l = p.mesh.worldToLocal(VA.copy(pt)), raw = l.y * N.y + l.z * N.z, fine = SB.fine != null && SB.fineP === p; let s = fine ? SB.fine : snap(raw), mid = false;
@@ -47,6 +47,8 @@ function downFrom(p, L, e) {
   return H;
 }
 function downStop(p, e, from) { const H = p.hx * 2; let d = H; for (const m of p.marks) { if (m.along || m.kind) continue; const dd = e.x > 0 ? p.hx - m.x : m.x + p.hx; if (dd > from + 0.2 && dd < H - 0.2) d = Math.min(d, dd); } return d; }
+/* A loose peg stood up in a hole, pointed at on its top end, is sawn down into that end (a slot for a wedge); pointed at on its side, it is sawn off flush (flushAt). */
+const endDown = (p, pk) => loose(p) && faceOf(pk).ax === 0 && !!sawWay(p, false).down;
 const sawAngle = (p, e, a) => Math.abs(e.y) < 0.978 ? 0 : a;      // a dowel that has rolled, or a board on its edge, is sawn square: the angle is set about the part's own up, which is then not the room's
 const sawHalf = (p, v) => Math.abs(v.x) * p.hx + Math.abs(v.y) * p.hy + Math.abs(v.z) * p.hz;      // half the part's size along a direction of its own frame: how deep the cut goes is twice this along the way in
 /* A saw is held as on film (notes.md): over the wood, the handle up toward the sawyer and the toe set on the far corner, the blade rising from it toward the hand; so it shows
@@ -79,8 +81,8 @@ function sawFrame(p, x, a, rip, e) {                         // the blade's own 
   if (eyeWay(p).dot(B) < 0) { N.negate(); B.negate(); } return { N, B, O, hb: dn ? L.hb : 0 };
 }
 function sawPose(name, p, x, a, rip, e, y, off, rate) {
-  SAWHELD.on = false; const flush = typeof e === 'number'; if (flush) e = V3(0, e, 0); const dn = rip === 'down', rp = rip && !dn, { N, B, O, hb: hd } = sawFrame(p, x, a, rip, e), toe = SAWTOE[name] || 20, g = SB.grip[SB.tool];
-  const base = dn ? clamp((SAWTILT[name] || 0.5) * 0.35 + (g ? g[1] : 0), 0.03, 1.2) : SAWTILT[name] || 0.5, ca = dn ? 1 : Math.cos(a), he = sawHalf(p, e), hb = dn ? hd : rp ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize());   // down a stood part the line is the saw's: turned or tipped in the hand, the line goes with it (downAim)
+  SAWHELD.on = false; const flush = typeof e === 'number'; if (flush) e = V3(0, e, 0); const dn = rip === 'down', dr = dn && p.st.kind !== 'box', rp = rip && !dn, { N, B, O, hb: hd } = sawFrame(p, x, a, rip, e), toe = SAWTOE[name] || 20, g = SB.grip[SB.tool];
+  const base = dn ? clamp((SAWTILT[name] || 0.5) * 0.35 + (dr && g ? g[1] : 0), 0.03, 1.2) : SAWTILT[name] || 0.5, ca = dn ? 1 : Math.cos(a), he = sawHalf(p, e), hb = dn ? hd : rp ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize());   // down a dowel the line is the saw's: turned or tipped in the hand, the line goes with it (downAim)
   let tilt, t;                                                                                                                         // t: how far along the blade's line from its middle, toward the handle
   if (y > he) { tilt = base; if (dn) { const m9 = clamp(camera.matrixWorld.elements[9], 0, 1); tilt = clamp(Math.asin(m9) + 0.15, base, Math.max(base, SAWTILT[name] || 0.5)); }   // down a stood part: near level from a low eye, as on film; from higher the handle comes up to pass just over the eye line, not across the work in front of it, and no higher than across a board                                                                                                            // over the wood: the toe's tip on the far corner (on the pointer, ripping)
     const c0 = p.mesh.worldToLocal(camera.position.clone()).sub(O), up = c0.dot(e) / c0.length(), c = eyeWay(p).clone(); c.addScaledVector(e, -c.dot(e)).normalize(); SAWHELD.on = !flush && Math.abs(c.dot(B)) < 0.9;
@@ -91,7 +93,7 @@ function sawPose(name, p, x, a, rip, e, y, off, rate) {
   const q = p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(SWM.makeBasis(N, e, B))).multiply(QT.setFromAxisAngle(AXV[0], -tilt));   // blade upright, teeth down into the face, handle raised
   /* Held over the wood (not in its cut, and not laid flat for a flush cut) it is in your hand like any tool: Option and two fingers, or , . < >, turn it and tip it about the toe's
      tip where it touches the wood (applyHold). The click still puts it in the line. In the cut it goes as the cut has it. */
-  const free = y > he && !flush && !dn, tip = free ? p.mesh.localToWorld(O.clone().addScaledVector(B, t - toe * Math.cos(tilt)).addScaledVector(e, y - toe * Math.sin(tilt))) : null;
+  const free = y > he && !flush && !dr, tip = free ? p.mesh.localToWorld(O.clone().addScaledVector(B, t - toe * Math.cos(tilt)).addScaledVector(e, y - toe * Math.sin(tilt))) : null;
   toolPose(name, p.mesh.localToWorld(O.clone().addScaledVector(B, t).addScaledVector(e, y)), q, rate, tip, free ? e.clone().applyQuaternion(p.mesh.quaternion) : null); tools[name].userData.fix = !free;
 }
 /* Nobody saws from the side. The sawyer stands behind the line, the eye over the back of the blade and the arm in line with it, so that the stroke goes away and comes back:
@@ -120,7 +122,7 @@ function downFrame(p, pk, t, m) {
   if (blocked(p, g.s, g.a, 'down', e, stop)) return ['Something is lying in the way of the saw.', false];
   showPrev(kerfPrev, p, e.x * (p.hx - stop / 2), L.O.y, L.O.z, stop + 0.05, L.hb * 2 + 0.05, t.kerf); kerfPrev.rotation.set(g.a, 0, 0);
   sawPose(m, p, g.s, g.a, 'down', e, p.hx + 1.2, 0, 22); aimSaw(p, g.s, g.a, 'down', pk.point, e);
-  const where = g.mid ? 'through the middle' : CATCH.on ? 'on the pencil line' : mm2(wa) + ' | ' + mm2(wb) + ' mm';
+  const sq = p.st.kind !== 'box' || Math.abs(L.N.y) > 0.999 || Math.abs(L.N.z) > 0.999, where = (g.mid ? 'through the middle' : CATCH.on ? 'on the pencil line' : sq ? mm2(wa) + ' | ' + mm2(wb) + ' mm' : mm2(g.s) + ' mm off the middle') + (sq ? '' : ' · ' + SAW_ANGLES[SB.ang] + '° to its sides');      // the two widths, when the line is square to the sides
   return [(stop < H - 1e-3 ? 'Down ' + cmS(stop) + ' cm, to your line' : from > 0.05 ? 'On down your kerf, through' : p.st.kind === 'box' ? 'Down its length, through' : 'Split it down its length') + ' · ' + where + (from > 0.05 ? ' · ' + (Math.round(from * 10) / 10) + ' cm sawn already' : ''), true];
 }
 /* The click: the kerf begins on the line (or in the kerf already there), and you step round behind it. Then strokes take it down (sbMove), to the line or through. */
@@ -134,15 +136,17 @@ function downStart(p, pk, t, e) {
 /* The cut is down to its line, or through, or left where it is (Esc). The kerf is taken out of the wood as a cut like any other: a slot is a part with a cut in it; sawn
    through, the part is in two, and each piece goes its own way (sunder). */
 function downDone(c) {
-  const p = c.p, was = SB.sel === p, H = p.hx * 2, d = Math.min(c.depth, c.stop), thru = d >= H - 1e-3, N = c.N, s = c.lx, k = c.k, e = c.e, n0 = SB.pieces.length;
+  const p = c.p, was = SB.sel === p, H = p.hx * 2, d = Math.min(c.depth, c.stop), thru = d >= H - 1e-3; let N = c.N; const s = c.lx, k = c.k, e = c.e, n0 = SB.pieces.length;
   p.mesh.remove(c.kf); c.kf.geometry.dispose(); SB.cut = null; S.spd = 0; let q = p;
   if (d > c.from + 0.02) {
+    if (p.st.kind !== 'box' && !p.cuts.length && !p.nails.length && !Object.keys(p.art).length && p.holes.every(h => Math.hypot(h.p[1], h.p[2]) < 1e-3) && Math.abs(c.a) > 1e-4) {
+      p.mesh.quaternion.multiply(QT.setFromAxisAngle(AXV[0], c.a)); touch(p); N = V3(0, 0, 1); c.O = V3(0, 0, s); }     // a plain dowel is all one way round: turned about its own length so the line is square to its frame, and the pieces come out 38 × 18, not slantwise in a box
     const K = [[N.x, N.y, N.z, s + k / 2], [-N.x, -N.y, -N.z, -(s - k / 2)]], lo = [e.x > 0 ? p.hx - d : -p.hx - 1, -p.hy - 1, -p.hz - 1], hi = [e.x > 0 ? p.hx + 1 : -p.hx + d, p.hy + 1, p.hz + 1];
     if (!thru) K.push([-e.x, 0, 0, -(p.hx - d)]); else { lo[0] = -p.hx - 1; hi[0] = p.hx + 1; }
     for (const i of [1, 2]) if (Math.abs(N.getComponent(i)) > 0.999) { const m = s / N.getComponent(i); lo[i] = m - k / 2 - 0.01; hi[i] = m + k / 2 + 0.01; }     // square to a side: the cut's own box is the kerf's, so the pieces either side forget it
     q = addCut(p, thru ? { K, lo, hi } : { K, lo, hi, sh: 0.7 }) || p; clack();
     const w = p.mesh.localToWorld(c.O.clone().addScaledVector(e, p.hx - d)); dust(w.x, w.y, w.z, 14, 2, 12, 0);
-    if (SB.pieces.length > n0) { const ws = p.st.kind === 'box' ? sawHalf(p, N) : p.hy; toast((p.st.kind === 'box' ? 'Sawn down its length: ' : 'Split: ') + mm2(s - k / 2 + ws) + ' mm and ' + mm2(ws - s - k / 2) + ' mm across.'); }
+    if (SB.pieces.length > n0) { const ws = p.st.kind === 'box' ? sawHalf(p, N) : p.hy, sq = p.st.kind !== 'box' || Math.abs(N.y) > 0.999 || Math.abs(N.z) > 0.999; toast(!sq ? 'Sawn down its length, in two.' : (p.st.kind === 'box' ? 'Sawn down its length: ' : 'Split: ') + mm2(s - k / 2 + ws) + ' mm and ' + mm2(ws - s - k / 2) + ' mm across.'); }
     else toast('A kerf ' + (Math.round(d * 10) / 10) + ' cm down the end.'); }
   if (was && !q.gone) SB.sel = q; setTool(SB.tool); settleAll(); sbRefresh();
 }

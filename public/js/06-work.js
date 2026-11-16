@@ -17,7 +17,7 @@ function sbDown() {
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
-    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, w = fl ? { e: V3(0, faceSign(p), 0) } : sawWay(p, rip); if (w.bad) { toast(w.bad); return; } if (w.down) { downStart(p, pk, t, w.e); return; } const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
+    const fl = endDown(p, pk) ? null : flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, w = fl ? { e: V3(0, faceSign(p), 0) } : sawWay(p, rip); if (w.bad) { toast(w.bad); return; } if (w.down) { downStart(p, pk, t, w.e); return; } const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
     if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }

@@ -42,7 +42,7 @@ function sbUpdate(dt) {
       meter('Stroke speed', S.spd > FAST ? (t.bind ? 'too fast' : 'fast') : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, t.bind ? 1 / 1.5 : 1, t.bind && S.spd > FAST);
       aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
     } else if (p) {
-      const fl = flushAt(p, pk.point);
+      const fl = endDown(p, pk) ? null : flushAt(p, pk.point);
       if (fl) { const x = fl.sg * (p.hx - fl.proud + t.kerf / 2); showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, p.hz * 2 + 0.05); sawPose(m, p, x, 0, false, faceSign(p), p.hy + 1.2, 0, 22); aimSaw(p, x, 0, false, pk.point, faceSign(p)); posed = true; text = 'Saw it off flush: ' + mm2(fl.proud) + ' mm stands proud'; }
       else if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (sawWay(p, rip).bad) { text = sawWay(p, rip).bad; sawUp(m, VA.set(pk.point.x, p.box.max.y, pk.point.z)); posed = true; }      // held up in the hand over it, pointing away, teeth down: ready, not cutting (07d-saw.js)
       else if (sawWay(p, rip).down) { const r = downFrame(p, pk, t, m); text = r[0]; posed = r[1]; }
