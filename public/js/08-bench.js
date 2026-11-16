@@ -1,5 +1,12 @@
 // Kerf · What happens every frame, and the plans.
 'use strict';
+/* Brushes, glue, the carving tools and the burner lean back toward your right hand, whichever side of the bench you stand: the turn about the face's normal that does it. */
+const HYQ = new THREE.Quaternion(), HYV = [V3(0, 0, 0), V3(0, 0, 0)];
+function handYaw(at, n) {
+  const h = HYV[0].copy(at).sub(camera.position); h.y = 0; if (h.lengthSq() < 1e-6) h.set(0, 0, -1); h.normalize();
+  const d = HYV[1].set(-h.x * 0.8 - h.z * 0.6, 0, -h.z * 0.8 + h.x * 0.6); HYQ.setFromUnitVectors(AXV[1], n).invert(); d.applyQuaternion(HYQ);
+  return Math.atan2(-d.z, d.x);
+}
 /* ---------- every frame */
 function sbUpdate(dt) {
   glueFrame(); undoWatch(dt);                               // glue dries a little; and if the bench has changed, how it stood before is put by for undo
