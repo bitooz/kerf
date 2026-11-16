@@ -1,31 +1,59 @@
-// Kerf · Where the tool in the hand will work: a small sight on the wood, drawn over the tool and everything else, so that a flywheel or a plane's body never hides it.
+// Kerf · Where the tool in the hand will work, and how: a sight on the wood for each kind of tool, drawn over the tool and everything else, so that a flywheel or a plane's body never hides it.
 'use strict';
-/* The sight lies flat on the face of the wood, so it leans with the face and reads as being on it: a ring, four ticks out from it and a dot in the middle, a light line in a dark
-   one so that it shows on pale pine and on walnut alike. It is the same few pixels across however far off the view is. A drill's hole is drawn at its true size as well. */
-const AIMPX = 12;                                            // the ring's radius on the screen, in pixels
+/* Each kind of tool marks the wood in its own way, and its sight shows that way, flat on the face where it will work, drawn over the tool and everything else so that a flywheel
+   or a plane's body never hides it: the pencil a cross along the line it will draw, the saw its kerf across the face, the drill its hole and the plane its sole at their true size,
+   a gouge or a brush the width of its stroke, the hammer the nail's head, the finishing brush a broad ring. Everything is drawn as short bars, a light line in a dark one so that it
+   shows on pale pine and on walnut alike, the bars a few pixels thick however far off the view is. Sizes in px are on the screen; sizes in cm are the tool's own. */
+const AIMN = 140, AIMS = [];
 {
-  const g = AIM.g = new THREE.Group(), dark = new THREE.MeshBasicMaterial({ color: 0x16100b, transparent: true, opacity: 0.72, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-    light = new THREE.MeshBasicMaterial({ color: 0xfff4dc, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-    hot = new THREE.MeshBasicMaterial({ color: 0xff6a4d, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
-  const put = (geo, mat, order, x, y, rz) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = order; m.frustumCulled = false; m.position.set(x || 0, y || 0, 0); m.rotation.z = rz || 0; g.add(m); };
-  put(new THREE.RingGeometry(0.68, 1.14, 48), dark, 22); put(new THREE.RingGeometry(0.8, 1.02, 48), light, 23);
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); put(new THREE.PlaneGeometry(0.78, 0.36), dark, 22, c * 1.55, s * 1.55, a); put(new THREE.PlaneGeometry(0.62, 0.14), light, 23, c * 1.55, s * 1.55, a); }
-  put(new THREE.CircleGeometry(0.26, 20), dark, 22); put(new THREE.CircleGeometry(0.16, 20), hot, 23);
+  const g = AIM.g = new THREE.Group(), mat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });   // not tone-mapped: the orange stays orange
+  const dark = mat(0x16100b, 0.85), light = mat(0xfff4dc, 1), hot = mat(0xff5a2a, 1), sq = new THREE.PlaneGeometry(1, 1);
+  for (let i = 0; i < AIMN; i++) { const d = new THREE.Mesh(sq, dark), l = new THREE.Mesh(sq, light); d.renderOrder = 22; l.renderOrder = 23; d.frustumCulled = l.frustumCulled = false; g.add(d, l); AIMS.push([d, l]); }
+  const dd = new THREE.Mesh(new THREE.CircleGeometry(1, 20), dark), dh = new THREE.Mesh(new THREE.CircleGeometry(1, 20), hot); dd.renderOrder = 22; dh.renderOrder = 23; g.add(dd, dh); AIM.dot = [dd, dh]; AIM.mats = [light, hot];
   g.visible = false; scene.add(g);
-  ringPrev.material = new THREE.MeshBasicMaterial({ color: 0xff6a4d, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, side: THREE.DoubleSide }); ringPrev.renderOrder = 21;   // the hole's own size, seen through the drill
+  ringPrev.material = mat(0xff6a4d, 0); ringPrev.material.visible = false;   // the drill's hole is drawn by its sight now
 }
-function aimAt(at, n) { AIM.on = true; AIM.at.copy(at); AIM.n.copy(n); }
-function aimSaw(p, x, a, rip, pt) {                          // where the blade will first touch: on the face toward the eye, on the line, as near the pointer as the line allows
+function aimAt(at, n, u) { AIM.on = true; AIM.at.copy(at); AIM.n.copy(n); AIM.u = u ? (AIM.u || V3(0, 0, 0)).copy(u) : null; AIM.span = null; }
+function aimSaw(p, x, a, rip, pt) {                          // where the blade will first touch: on the face toward the eye, on the line, as near the pointer as the line allows. Its kerf runs the width of the face
   const s = faceSign(p), l = p.mesh.worldToLocal(VA.copy(pt)), round = p.st.kind !== 'box';
   let lx, lz; if (rip) { lx = clamp(l.x, -p.hx, p.hx); lz = x; } else { lz = round ? 0 : clamp(l.z, -p.hz, p.hz); lx = x + Math.tan(a) * lz; }
-  aimAt(p.mesh.localToWorld(VA.set(lx, s * p.hy, lz)), VB.copy(AXV[1]).multiplyScalar(s).applyQuaternion(p.mesh.quaternion));
+  const u = rip ? V3(1, 0, 0) : V3(Math.sin(a), 0, Math.cos(a)); aimAt(p.mesh.localToWorld(VA.set(lx, s * p.hy, lz)), VB.copy(AXV[1]).multiplyScalar(s).applyQuaternion(p.mesh.quaternion), u.clone().applyQuaternion(p.mesh.quaternion));
+  AIM.span = rip ? [-p.hx - lx, p.hx - lx] : round ? [-0.3, 0.3] : [(-p.hz - lz) / Math.cos(a), (p.hz - lz) / Math.cos(a)];
 }
 function aimDrill(g) { aimAt(g.p.mesh.localToWorld(VA.set(g.l[0], g.l[1], g.l[2])), VB.copy(AXV[g.ax]).multiplyScalar(g.sg).applyQuaternion(g.p.mesh.quaternion)); }
-const AQ = new THREE.Quaternion(), AZ = V3(0, 0, 1);
-function aimFrame(show) {
-  const g = AIM.g; if (!g) return; g.visible = !!show && AIM.on; if (!g.visible) return;
+const AQ = new THREE.Quaternion(), AZ = V3(0, 0, 1), AX = V3(0, 0, 0), AY = V3(0, 0, 0), AM = new THREE.Matrix4();
+const PLANESOLE = { no4: [25, 6.3], kanna: [27.5, 8.5], baozi: [30, 6], block: [11, 6.8], shave: [2, 5.5], nankin: [1.5, 4.5] };     // the sole on the wood, along the grain by across it, cm, from the models: a spokeshave's is short and wide, its blade across the stroke
+function aimShape(t, k) {                                    // the bars of this tool's sight: [x0, y0, x1, y1] in cm on the face, x along AIM's direction; and whether it has a dot in the middle
+  const S = [], P = v => v * k, bar = (a, b, c, d) => S.push([a, b, c, d]);
+  const ring = (r, n) => { n = n || 28; for (let i = 0; i < n; i++) { const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI; bar(r * Math.cos(a0), r * Math.sin(a0), r * Math.cos(a1), r * Math.sin(a1)); } };
+  const dashed = (r, n) => { for (let i = 0; i < n; i++) { const a0 = (i + 0.2) / n * 2 * Math.PI, a1 = (i + 0.8) / n * 2 * Math.PI; for (let j = 0; j < 3; j++) { const b0 = a0 + (a1 - a0) * j / 3, b1 = a0 + (a1 - a0) * (j + 1) / 3; bar(r * Math.cos(b0), r * Math.sin(b0), r * Math.cos(b1), r * Math.sin(b1)); } } };
+  const ticks = (r0, r1) => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; bar(r0 * Math.cos(a), r0 * Math.sin(a), r1 * Math.cos(a), r1 * Math.sin(a)); } };
+  const rect = (L, W) => { bar(-L / 2, -W / 2, L / 2, -W / 2); bar(L / 2, -W / 2, L / 2, W / 2); bar(L / 2, W / 2, -L / 2, W / 2); bar(-L / 2, W / 2, -L / 2, -W / 2); };
+  const kd = t.kind;
+  if (kd === 'mark') { bar(-P(44), 0, -P(7), 0); bar(P(7), 0, P(44), 0); bar(0, -P(8), 0, P(8)); return [S, true, true]; }     // in orange: it lies along the square's steel edge, where a light line is lost                                    // a cross with its long arms along the line it draws
+  if (kd === 'saw') { const sp = AIM.span || [-P(30), P(30)], w = Math.max(t.kerf / 2, P(2.5)); bar(sp[0], -w, sp[1], -w); bar(sp[0], w, sp[1], w); bar(sp[0], -w - P(5), sp[0], w + P(5)); bar(sp[1], -w - P(5), sp[1], w + P(5)); return [S, true]; }   // the kerf, across the face from edge to edge
+  if (kd === 'drill') { const r = Math.max(t.bits[bitI(t)] / 2, P(6)); ring(r); ticks(r + P(3), r + P(10)); return [S, true]; }                         // the hole at its size
+  if (kd === 'carve' || kd === 'paint' || kd === 'letters') { const r = Math.max(t.sizes[sizeI(t)] / 2, P(3)); ring(r, 20); return [S, r > P(5)]; }    // the width of the stroke
+  if (kd === 'plane' || kd === 'sand' || kd === 'shave') { const f = PLANESOLE[t.id] || [10, 5]; rect(f[0], f[1]); bar(-P(5), 0, P(5), 0); bar(0, -P(5), 0, P(5)); return [S, false]; }   // the sole on the wood, along the grain
+  if (kd === 'nail') { const r = Math.max(0.35, P(4)); ring(r, 16); ticks(r + P(4), r + P(14)); return [S, true]; }                                     // the nail's head, in a target
+  if (kd === 'chisel') { const e = Math.max(1.2, P(10)); bar(-e / 2, 0, e / 2, 0); bar(-e / 2, -P(4), -e / 2, P(4)); bar(e / 2, -P(4), e / 2, P(4)); return [S, true]; }    // the cutting edge
+  if (kd === 'rasp') { const L = Math.min(t.len || 3, 12); bar(-L / 2, 0, L / 2, 0); bar(-L / 2, -P(5), -L / 2, P(5)); bar(L / 2, -P(5), L / 2, P(5)); return [S, false]; }   // the stretch it takes off the corner
+  if (kd === 'brush') { dashed(P(20), 10); return [S, true]; }                                                                                         // the finish goes over the whole part
+  if (kd === 'glue') { ring(P(9), 18); bar(0, P(9), 0, P(16)); return [S, true]; }
+  if (kd === 'dist') { ring(P(7), 16); return [S, true]; }
+  ring(P(12)); ticks(P(15), P(22)); return [S, true];                                                                                                   // the mallet, and anything else: a plain sight
+}
+function aimFrame(show, t, p) {
+  const g = AIM.g; if (!g) return; g.visible = !!show && AIM.on && !!t; if (!g.visible) return;
   const k = camera.position.distanceTo(AIM.at) * Math.tan(camera.fov * Math.PI / 360) * 2 / window.innerHeight;     // a pixel, in centimetres, where the sight is
-  g.quaternion.copy(AQ.setFromUnitVectors(AZ, AIM.n)); g.position.copy(AIM.at).addScaledVector(AIM.n, 0.02); g.scale.setScalar(AIMPX * k);
+  AX.copy(AIM.u || (p ? VA.set(1, 0, 0).applyQuaternion(p.mesh.quaternion) : VA.setFromMatrixColumn(camera.matrixWorld, 0))); AX.addScaledVector(AIM.n, -AX.dot(AIM.n));   // which way the sight's x runs: as it was given, else along the grain
+  if (AX.lengthSq() < 0.01 && p) { AX.set(0, 0, 1).applyQuaternion(p.mesh.quaternion); AX.addScaledVector(AIM.n, -AX.dot(AIM.n)); } if (AX.lengthSq() < 0.01) AX.set(AIM.n.y, AIM.n.z, AIM.n.x).cross(AIM.n);
+  AX.normalize(); AY.crossVectors(AIM.n, AX); g.quaternion.setFromRotationMatrix(AM.makeBasis(AX, AY, AIM.n)); g.position.copy(AIM.at).addScaledVector(AIM.n, 0.02); g.scale.setScalar(1);
+  const [S, dot, hot] = aimShape(t, k), lm = AIM.mats[hot ? 1 : 0];
+  for (let i = 0; i < AIMN; i++) { const [d, l] = AIMS[i], s = S[i]; d.visible = l.visible = !!s; if (!s) continue; l.material = lm;
+    const dx = s[2] - s[0], dy = s[3] - s[1], L = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    for (const [m, w] of [[d, 4.4 * k], [l, 2 * k]]) { m.position.set((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, 0); m.rotation.set(0, 0, a); m.scale.set(L + w, w, 1); } }
+  AIM.dot[0].visible = AIM.dot[1].visible = dot; AIM.dot[0].scale.setScalar(2.6 * k); AIM.dot[1].scale.setScalar(1.6 * k);
 }
 /* The part or piece picked out with the hand pulses a deeper amber than the rest, so that it is plain which one the keys and the buttons below will move. A box of thin lines round it was
    not enough to see on pale wood, and light added to pale wood only washes out: its own colour is darkened toward amber instead, and given back by applyLook when it is let go. */

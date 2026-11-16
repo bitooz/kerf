@@ -403,10 +403,10 @@ function aimZ(p, pt, kerf) {                                 // the same, along 
 }
 const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
 function showPrev(m, p, x, y, z, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
-const AIM = { at: V3(0, 0, 0), n: V3(0, 1, 0), on: false, g: null };   // the point the tool in the hand will work at, drawn over everything by aimFrame (08e-aim.js)
+const AIM = { at: V3(0, 0, 0), n: V3(0, 1, 0), on: false, g: null, u: null, span: null, dot: null };   // the point the tool in the hand will work at, drawn over everything by aimFrame (08e-aim.js)
 function toolPose(name, v, q, rate, w, n) {                  // w: the point the tool is working at, when that is not its own origin. n: which way the wood looks there
   const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; (u.w || (u.w = V3(0, 0, 0))).copy(w || v); (u.n || (u.n = V3(0, 1, 0))).copy(n || AXV[1]); u.fix = false;
-  AIM.on = !!w; if (w) { AIM.at.copy(w); AIM.n.copy(u.n); }  // a saw or a drill has its origin off the wood: the bench says where those work (aimSaw, aimDrill)
+  AIM.on = !!w; AIM.u = null; AIM.span = null; if (w) { AIM.at.copy(w); AIM.n.copy(u.n); }  // a saw or a drill has its origin off the wood: the bench says where those work (aimSaw, aimDrill)
 }
 /* A tool brought to a face of the wood: stood on it as it would stand on the bench top, whichever way that face looks, so that it lies against the wood and not through it. */
 const QO = new THREE.Quaternion();
