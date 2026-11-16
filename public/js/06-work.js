@@ -28,7 +28,8 @@ function sbDown() {
     let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } h.live = true; if (p.skin) regeo(p); SB.drill = { p, h, thick: g.thick };
   }
-  else if ((k === 'plane' || k === 'shave') && p.st.kind === 'box' && faceOf(pk).ax !== 0) stepBehind(pk.point.clone(), V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), false);      // you plane from the end of the board
+  else if (k === 'plane' || k === 'shave') { const f = faceOf(pk); SB.plf = { p, ax: f.ax, sg: f.sg }; stepBehind(pk.point.clone(), V3(f.ax === 0 ? 0 : 1, 0, f.ax === 0 ? 1 : 0).applyQuaternion(p.mesh.quaternion), false);      // you plane from the end of the board; end grain, from its side
+  }
   else if (k === 'glue') sbGlue(p);
   else if (k === 'mallet') { if (!SB.blow) SB.blow = Object.assign(blowAim(p, pk), { t: 0, p, hit: false }); }      // the mallet is swung: what the blow does, it does as it lands (blowLands)
   else if (k === 'brush') { if (SB.face) faceFinish(p, pk); else { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); } }
@@ -36,7 +37,7 @@ function sbDown() {
   else if (k === 'letters') inscribe(p, pk, t);
 }
 function sbUp() {
-  SB.stroke = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
+  SB.stroke = null; SB.plf = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
   if (SB.drag) { const dr = SB.drag; SB.drag = null; if (dr.ps[0].float && !dr.dowel && !pinched(dr.ps)) for (const q of dr.ps) q.float = false; settleAll(); }      // let go, a lifted piece comes down: unless it sits in a hole, or is pressed in between two parts
   if (SB.drill) drillDone();
   const c = SB.chop; if (c && c.stage === 'mark') { const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
@@ -114,7 +115,10 @@ function sbMove(dx, dy, dtm) {
   } else if (SB.stroke && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); strokeAt(sbPick(), S.sandSpd);
   } else if (k === 'shave' && S.down) {
-    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk); if (p.st.kind !== 'box' || f.ax === 0) return; const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2);
+    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk); if (offStroke(p, f)) return;
+    if (p.st.kind !== 'box' || f.ax === 0) { S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (SB.acc < t.pass) return; SB.acc = 0;      // a shaving along a dowel; an end's edge chamfered (07f-round.js)
+      let q = null; if (f.ax === 0) { const e = endEdge(p, pk); if (e) q = raspCut({ p, e }, { sizes: [t.cut], len: 4, leaves: 0 }); } else { const F = facetAt(p, pk, SHAVELEN); if (F) q = facetCut(p, F, t.cut, Math.min(p.rough, t.leaves)); } if (q && SB.plf) SB.plf.p = q; return; }
+    const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2);
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (Math.random() < 0.4) dust(pk.point.x, pk.point.y + 0.3, pk.point.z, 1, 2, 8, 0);
     if (SB.acc >= t.pass * clamp(p.L / 40, 0.6, 3)) { SB.acc = 0; const r = Math.min(p.er[i] + t.cut, p.hz * 2 - p.er[i ^ 1], p.hy * 2 - p.er[3 - i]); if (r > p.er[i] + 1e-4) { p.er[i] = r; p.rough = Math.min(p.rough, t.leaves); applyLook(p); regeo(p); scratch(); } else if (toastT <= 0) toast('That corner is as round as it can go.'); }
   } else if (k === 'sand' && S.down) {
@@ -123,15 +127,18 @@ function sbMove(dx, dy, dtm) {
     if (p.rough < 0.1 && p.marks.length) { for (const m of p.marks) p.mesh.remove(m.mesh); p.marks.length = 0; }
     if (Math.random() < 0.4) dust(pk.point.x, pk.point.y + 0.2, pk.point.z, 1, 2, 5, 0);
   } else if (k === 'plane' && S.down) {
-    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk); if (!loose(p) || p.st.kind !== 'box' || f.ax === 0) return;
+    const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk), rd = p.st.kind !== 'box' && f.ax !== 0; if (!loose(p) || offStroke(p, f)) return;
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (Math.random() < 0.5) dust(pk.point.x, pk.point.y + 0.3, pk.point.z, 1, 3, 9, 0);
-    if (SB.acc >= t.pass * clamp(p.L / 40, 0.6, 3)) { SB.acc = 0; shave(p, f, t); }
+    if (SB.acc >= t.pass * clamp((f.ax === 0 ? Math.max(p.hy, p.hz) * 2 : p.L) / 40, 0.6, 3)) { SB.acc = 0;      // end grain: its length; a dowel's side: a shaving along it (07f-round.js)
+      let q = null; if (f.ax === 0) q = planeEnd(p, f, t); else if (rd) { const F = facetAt(p, pk, Infinity, true); if (F) q = facetCut(p, F, t.cut, Math.min(p.rough, t.leaves)); } else q = shave(p, f, t); if (q && SB.plf) SB.plf.p = q; }
   }
 }
+/* A plane or a spokeshave stays on the face it was set to: a stroke that runs off it onto another face does nothing there. Round a dowel's side it is all one face. */
+const offStroke = (p, f) => { const o = SB.plf; return !!o && (o.p !== p || (o.ax === 0) !== (f.ax === 0) || (p.st.kind === 'box' && (o.ax !== f.ax || o.sg !== f.sg))); };
 function shave(p, f, t) {                                    // take one shaving off a face or an edge
   const w = f.ax === 2 ? p.st.w - t.cut : p.st.w, th = f.ax === 1 ? p.st.t - t.cut : p.st.t; if (Math.min(w, th) < 0.3) { if (toastT <= 0) toast('Any thinner and it will split.'); return; }
   const c = [0, 0, 0]; c[f.ax] = -f.sg * t.cut / 2; const was = SB.sel === p, q = remake(p, { st: mkStock(w, th), c, shave: h => h.ax === f.ax && h.sg === f.sg ? t.cut : 0, keepA: (ax, sg) => !(ax === f.ax && sg === f.sg) });
-  q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh();
+  q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh(); return q;
 }
 function sbFinishCut() {
   const c = SB.cut, p = c.p, was = SB.sel === p; let a; if (c.down) return downDone(c);

@@ -7,7 +7,7 @@
    plane where it is pointed at, square to one of the dowel's own four sides (±y, ±z).
    roundSide: pointed at on a dowel's round side, that face, like flatFace's. A dowel with nothing on it yet (plainDowel) is turned about its own length as the tool goes in
    (squareUp): it looks the same, and the side it is worked on is then square under the pointer. One with work on it keeps its frame and the nearest side is taken. */
-const RSV = V3(0, 0, 0), RSQ = new THREE.Quaternion();
+const RSV = V3(0, 0, 0), RSQ = new THREE.Quaternion(), SHAVELEN = 15;      // SHAVELEN: how far along a dowel a spokeshave's stroke goes
 const plainDowel = p => p.st.kind !== 'box' && !p.cuts.length && !p.nails.length && !Object.keys(p.art).length && !p.marks.some(m => m.along) && p.holes.every(h => h.ax === 0 && Math.hypot(h.p[1], h.p[2]) < 1e-3);
 function roundSide(p, pk) {
   if (p.st.kind === 'box' || !pk || !pk.face) return null; const n = pk.face.normal; if (Math.abs(n.x) > 0.7) return null;                 // on its end: a flat face like any other
@@ -32,8 +32,9 @@ function roundAt(p, pk) {
   if (p.skin) { const i = p.mesh.geometry.userData.poly, q = i && pk.faceIndex != null && p.skin[i[pk.faceIndex]], sm = q && q.pl.sm; return sm && sm.ax === 0 ? [sm.c[0], sm.c[1]] : null; }
   return p.st.kind !== 'box' ? [0, 0] : null;
 }
-function facetAt(p, pk, len) {                               // the flat a stroke here would take off: { c (the point, in the part's frame), n (out, square to the length), x0, x1 }, or null
-  const C = roundAt(p, pk); if (!C) return null; const l = p.mesh.worldToLocal(RSV.copy(pk.point)).toArray(), dy = l[1] - C[0], dz = l[2] - C[1], rho = Math.hypot(dy, dz); if (rho < 0.05) return null;
+function facetAt(p, pk, len, sole) {                         // the flat a stroke here would take off: { c (the point, in the part's frame), n (out, square to the length), x0, x1 }, or null.
+  const C = roundAt(p, pk); if (!C) return null; const l = p.mesh.worldToLocal(RSV.copy(pk.point)).toArray(); let dy = l[1] - C[0], dz = l[2] - C[1], rho = Math.hypot(dy, dz); if (rho < 0.05) return null;   // sole: a plane, whose sole lies on the top of a dowel lying down wherever across it the pointer is
+  if (sole) { const u = RSV.set(0, 1, 0).applyQuaternion(RSQ.copy(p.mesh.quaternion).invert()), h = Math.hypot(u.y, u.z); if (h > 0.7) { const ny = u.y / h, nz = u.z / h; rho = dy * ny + dz * nz; dy = ny * rho; dz = nz * rho; } }
   const all = len >= p.hx * 2, x0 = all ? -p.ext - 1 : l[0] - len / 2, x1 = all ? p.ext + 1 : l[0] + len / 2;
   return { c: l, n: [0, dy / rho, dz / rho], C, rho, x0, x1, all };
 }
@@ -52,7 +53,7 @@ function showFacet(p, F) {                                   // the line along w
 function planeEnd(p, f, t) {
   if (p.L - t.cut < 1) { if (toastT <= 0) toast('Any shorter and there is nothing left to hold.'); return; }
   const was = SB.sel === p, q = remake(p, { L: p.L - t.cut, c: [-f.sg * t.cut / 2, 0, 0], shave: h => h.ax === 0 && h.sg === f.sg ? t.cut : 0, keepA: (ax, sg) => !(ax === 0 && sg === f.sg) });
-  if (!q) return; q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh();
+  if (!q) return null; q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh(); return q;
 }
 const endEdge = (p, pk) => nearCrease(p, p.mesh.worldToLocal(RSV.copy(pk.point)).toArray());
 

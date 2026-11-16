@@ -164,7 +164,7 @@ function raspCut(r, t) {
   const d = t.sizes[sizeI(t)] * Math.min(2, Math.hypot(e.n1[0] - e.n2[0], e.n1[1] - e.n2[1], e.n1[2] - e.n2[2]) / nl);      // the flat it leaves is as wide on a blunt corner as on a square one, so it takes less off
   const c = e.c, R = d * 3 + 0.3, L = t.len / 2, ec = kdot(e.e, c), t1 = Math.min(L, e.s1), t0 = Math.max(-L, e.s0), K = [[-nb[0], -nb[1], -nb[2], -(kdot(nb, c) - d)], [e.n1[0], e.n1[1], e.n1[2], kdot(e.n1, c)], [e.n2[0], e.n2[1], e.n2[2], kdot(e.n2, c)]], cut = { K };     // the wedge between the two faces and the new flat, and nothing beyond it
   if (t1 - t0 < 0.02) return; K.push([e.e[0], e.e[1], e.e[2], ec + t1], [-e.e[0], -e.e[1], -e.e[2], -(ec + t0)]); const m = Math.max(t1, -t0) + R + d; cut.lo = c.map(v => v - m); cut.hi = c.map(v => v + m);
-  const w = p.mesh.localToWorld(V3(c[0], c[1], c[2])); dust(w.x, w.y + 0.2, w.z, 3, 1.5, 9, 0); const q = addCut(p, cut); if (q) { q.rough = t.leaves ? Math.max(q.rough, t.leaves) : Math.min(q.rough, 0.2); applyLook(q); } scratch();
+  const w = p.mesh.localToWorld(V3(c[0], c[1], c[2])); dust(w.x, w.y + 0.2, w.z, 3, 1.5, 9, 0); const q = addCut(p, cut); if (q) { q.rough = t.leaves ? Math.max(q.rough, t.leaves) : Math.min(q.rough, 0.2); applyLook(q); } scratch(); return q;
 }
 function raspFrame(dt, t, pk, p, m) {
   let text = null, rub = false; SB.rasp = null;

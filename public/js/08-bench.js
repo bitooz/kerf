@@ -71,10 +71,13 @@ function sbUpdate(dt) {
   else if (k === 'sand') { if (p) { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; rub = S.down; } }
   else if (k === 'plane') {
     if (p) { const f = faceOf(pk);
-      if (!loose(p)) text = 'Knock it loose before planing it.'; else if (p.st.kind !== 'box') text = 'A dowel cannot be planed.'; else if (f.ax === 0) text = 'Plane along the grain, not across the end.';
-      else { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down; text = (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
+      if (!loose(p)) text = 'Knock it loose before planing it.';
+      else { const F = p.st.kind !== 'box' && f.ax !== 0 ? facetAt(p, pk, Infinity, true) : null; if (F) showFacet(p, F); blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down;      // end grain, and a dowel's side: 07f-round.js
+        text = f.ax === 0 ? 'end grain · ' + cmS(p.L) + ' cm long · a pass takes ' + mm2(t.cut) + ' mm off' : F ? 'a shaving ' + mm2(t.cut) + ' mm deep along the round' : (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
   } else if (k === 'shave') {
-    if (p) { const f = faceOf(pk); if (p.st.kind !== 'box') text = 'A dowel is round already.'; else if (f.ax === 0) text = 'Work along a corner, not across the end.';
+    if (p) { const f = faceOf(pk), F = p.st.kind !== 'box' && f.ax !== 0 ? facetAt(p, pk, SHAVELEN) : null, e = f.ax === 0 ? endEdge(p, pk) : null;      // along a dowel, a shaving; on an end, its edge chamfered (07f-round.js)
+      if (F) { showFacet(p, F); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'a shaving ' + mm2(t.cut) + ' mm deep along the round'; }
+      else if (f.ax === 0) { if (!e) text = 'Bring it to an edge of the end to chamfer it.'; else { blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'chamfers this edge of the end, ' + mm2(t.cut) + ' mm a pass'; } }
       else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
   } else if (k === 'paint' || k === 'carve' || k === 'letters') {
     if (p) { toolOn(m, pk.point, pickN(pk), 0.05, 0, handYaw(pk.point, pickN(pk)), 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }
