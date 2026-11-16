@@ -35,8 +35,7 @@ function chopPts(c) {
 }
 function chiselDown(pk, p, t) {
   const c = SB.chop; if (c && c.stage === 'chop') { if (p === c.p) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.32; } else endChop(); return; }
-  if (!p) return; SB.sel = p; if (p.st.kind !== 'box') { toast('A dowel cannot be chiselled.'); return; }
-  const f = flatFace(p, pk); if (!f) { toast('Set the chisel square on a flat face.'); return; }
+  if (!p) return; SB.sel = p; const f = toolFace(p, pk, true); if (!f) { toast('Set the chisel square on a flat face.'); return; }      // a dowel's side too: the flat laid to it (07f-round.js)
   const [iu, iv] = UV[f.ax], h = half(p), u = magnet(snap(f.l[iu]), h[iu]), v = magnet(snap(f.l[iv]), h[iv]); SB.chop = { p, ax: f.ax, sg: f.sg, s: f.s, u0: u, v0: v, u1: u, v1: v, stage: 'mark', dove: SB.dove, lean: SAW_ANGLES[SB.lean] * Math.PI / 180, depth: 0, rep: 0 };
 }
 function chopBlow(t) {
@@ -55,7 +54,7 @@ function chiselFrame(dt, t, pk, p, m) {
   if (c) { showOutline(outLine, c.p, c.ax, c.s + c.sg * 0.012, chopPts(c), true); const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
     if (c.stage === 'mark') text = mm2(Math.min(r.ub, h[iu]) - Math.max(r.ua, -h[iu])) + ' × ' + mm2(Math.min(r.vb, h[iv]) - Math.max(r.va, -h[iv])) + ' mm' + (c.dove ? ' · dovetail' : c.lean ? ' · leaning ' + SAW_ANGLES[SB.lean] + '°' : '') + ' · ' + (SB.thru ? 'right through' : 'stop at ' + mm2(SB.stop) + ' mm');
     else { text = mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm'; meter('Depth', mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm', c.depth / c.stop, 0, 0, false); if (S.down && pk && p === c.p) { c.rep -= dt; if (c.rep <= 0) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.17; } } } }
-  else if (p) { const f = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = 'A dowel cannot be chiselled.'; else if (!f) text = 'Set the chisel square on a flat face.';
+  else if (p) { const f = toolFace(p, pk, false); if (!f) text = 'Set the chisel square on a flat face.'; else if (f.round) text = sideAt(p, f); else if (p.st.kind !== 'box' && f.ax === 0) text = mm2(Math.hypot(f.l[1], f.l[2])) + ' mm off the middle of its end';
     else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[f.ax].map(i => cm2(h[i] - Math.abs(snap(f.l[i]))) + ' cm from the ' + nm[i]).join(' · '); } }
   if (pk) toolOn(m, pk.point, pickN(pk), (SB.swing > 0 ? 2.2 : 0.1), 0, 0.4, 0, 45); return [text, !!pk];
 }
