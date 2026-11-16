@@ -28,7 +28,7 @@ function sbDown() {
     let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } h.live = true; if (p.skin) regeo(p); SB.drill = { p, h, thick: g.thick };
   }
-  else if (k === 'plane' || k === 'shave') { const f = faceOf(pk); SB.plf = { p, ax: f.ax, sg: f.sg }; stepBehind(pk.point.clone(), V3(f.ax === 0 ? 0 : 1, 0, f.ax === 0 ? 1 : 0).applyQuaternion(p.mesh.quaternion), false);      // you plane from the end of the board; end grain, from its side
+  else if (k === 'plane' || k === 'shave') { const f = faceOf(pk); SB.plf = { p, ax: f.ax, sg: f.sg }; stepBehind(pk.point.clone(), V3(0, 0, 0).copy(f.ax === 0 ? endWay(p) : AXV[0]).applyQuaternion(p.mesh.quaternion), false);      // you plane from the end of the board; end grain, from its side
   }
   else if (k === 'glue') sbGlue(p);
   else if (k === 'mallet') { if (!SB.blow) SB.blow = Object.assign(blowAim(p, pk), { t: 0, p, hit: false }); }      // the mallet is swung: what the blow does, it does as it lands (blowLands)

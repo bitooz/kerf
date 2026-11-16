@@ -19,9 +19,11 @@ function squareUp(p, pk) {                                   // a plain dowel tu
   return { point: pk.point, object: pk.object, face: { normal: V3(0, 1, 0) } };
 }
 function toolFace(p, pk, go) {                               // the face a chisel or a fret saw is set on: a flat face, or the flat laid to a dowel's side. go: the tool is going in, so a plain dowel is turned to it
-  if (p.st.kind !== 'box') { const r = roundSide(p, pk); if (r) return go && plainDowel(p) ? roundSide(p, squareUp(p, pk)) : r; }
-  return flatFace(p, pk);
+  const f = flatFace(p, pk); if (p.st.kind === 'box' || (f && (f.ax === 0 || Math.abs(Math.abs(f.s) - half(p)[f.ax]) > 0.02))) return f;      // an end, or the floor of a notch already chopped: as on a board
+  const r = roundSide(p, pk); return r ? (go && plainDowel(p) ? roundSide(p, squareUp(p, pk)) : r) : f;
 }
+/* Which way a stroke on an end runs: along the end's longer side that lies level, the way a plane is pushed across the top of a part stood up. In the part's own frame. */
+function endWay(p) { const y = RSV.set(0, 1, 0).applyQuaternion(p.mesh.quaternion).y, z = V3(0, 0, 1).applyQuaternion(p.mesh.quaternion).y; return Math.abs(y) < Math.abs(z) - 0.1 || (Math.abs(Math.abs(y) - Math.abs(z)) <= 0.1 && p.hy > p.hz) ? AXV[1] : AXV[2]; }
 const sideAt = (p, f) => cm2(p.hx - Math.abs(f.l[0])) + ' cm from the end' + (Math.abs(f.l[3 - f.ax]) < 0.05 ? ' · on the middle' : ' · ' + mm2(Math.abs(f.l[3 - f.ax])) + ' mm off the middle');   // where on a dowel's side
 
 /* A flat taken off a round surface where it is pointed at: a rasp, a file or a knife a stroke's length (len), a plane the whole length, a spokeshave a hand's width. It is cut
