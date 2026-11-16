@@ -11,15 +11,15 @@
 //   a part's data, from its offset, is rows of bytes, every row holding the change from one vertex (or index) to the next, which is what makes it pack small:
 //     x, y, z as steps from lo: for each, a row of low bytes then a row of high bytes · the normal's x, y, z as int8, a row each · u, v like the positions ·
 //     the shade and wear baked into the vertex, its red, green and blue (0–255), a row each · the indices, as zigzag differences: a row of low bytes, a row of high bytes
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const glb = readFileSync(join(here, 'tools.glb'));
-if (glb.readUInt32LE(0) !== 0x46546c67) throw new Error('tools.glb is not a GLB');
-const jl = glb.readUInt32LE(12), g = JSON.parse(glb.subarray(20, 20 + jl).toString('utf8')), bin = glb.subarray(20 + jl + 8);
+let g, bin, MOFF = 0;                                              // the GLB being read, and where its materials start in the pack's list
+function open(file) { const glb = readFileSync(join(here, file)); if (glb.readUInt32LE(0) !== 0x46546c67) throw new Error(file + ' is not a GLB'); const jl = glb.readUInt32LE(12); g = JSON.parse(glb.subarray(20, 20 + jl).toString('utf8')); bin = glb.subarray(20 + jl + 8); }
+open('tools.glb');
 const COMP = { 5120: [Int8Array, 1], 5121: [Uint8Array, 1], 5122: [Int16Array, 2], 5123: [Uint16Array, 2], 5125: [Uint32Array, 4], 5126: [Float32Array, 4] }, WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 function read(i) {
   const a = g.accessors[i], bv = g.bufferViews[a.bufferView], [T, size] = COMP[a.componentType], w = WIDTH[a.type], stride = bv.byteStride || size * w, out = new Float64Array(a.count * w);
@@ -34,10 +34,10 @@ const chunks = []; let at = 0;
 const put = buf => { const o = at; chunks.push(buf); at += buf.length; if (at % 2) { chunks.push(Buffer.alloc(1)); at++; } return o; };
 const imgs = (g.images || []).map(im => { const bv = g.bufferViews[im.bufferView], b = bin.subarray(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength); return [put(Buffer.from(b)), b.length, im.mimeType]; });
 const tex = t => t ? g.textures[t.index].source : -1;
-const mats = g.materials.map(m => { const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1];
+const matOf = m => { const p = m.pbrMetallicRoughness || {}, c = p.baseColorFactor || [1, 1, 1, 1];
   return { n: m.name, c: c.slice(0, 3).map(v => +v.toFixed(4)), m: m.extras && m.extras.metal === 0 ? 0 : p.metallicFactor == null ? 1 : +p.metallicFactor.toFixed(3), r: p.roughnessFactor == null ? 1 : +p.roughnessFactor.toFixed(3),
     col: tex(p.baseColorTexture), orm: tex(p.metallicRoughnessTexture), nor: tex(m.normalTexture), ns: m.normalTexture && m.normalTexture.scale != null ? m.normalTexture.scale : 1,
-    a: m.alphaMode === 'BLEND' ? 1 : 0, mm: m.extras && m.extras.metal === 2 ? 1 : 0 }; });
+    a: m.alphaMode === 'BLEND' ? 1 : 0, mm: m.extras && m.extras.metal === 2 ? 1 : 0 }; }, mats = g.materials.map(matOf);
 
 /* A bruise is modelled as faces given a darker wood (…_bruise), which shows in the game as patches with the faces' own hard edges.
    Here those faces go back into the wood they were taken from, and the darkening goes into the vertices instead, fading out over a few rings of faces round the place. */
@@ -68,7 +68,7 @@ const roots = new Set(g.scenes[g.scene || 0].nodes);
 function parts(node, bit, out) {
   if (node.translation || node.rotation || node.scale || node.matrix) throw new Error(node.name + ' has a transform: the models are meant to be written in place');
   if (node.mesh != null) for (const pr of soften(g.meshes[node.mesh].primitives.map(pr => { const P = read(pr.attributes.POSITION), C = pr.attributes.COLOR_0 != null ? read(pr.attributes.COLOR_0) : null;
-      return { m: pr.material, P, N: read(pr.attributes.NORMAL), U: read(pr.attributes.TEXCOORD_0), I: read(pr.indices), C, cw: C ? C.length / (P.length / 3) : 0 }; }))) {
+      return { m: pr.material + MOFF, P, N: read(pr.attributes.NORMAL), U: pr.attributes.TEXCOORD_0 != null ? read(pr.attributes.TEXCOORD_0) : new Float64Array(P.length / 3 * 2), I: read(pr.indices), C, cw: C ? C.length / (P.length / 3) : 0 }; }))) {
     const { P, N, U, I, C, cw } = pr, v = P.length / 3;
     if (v > 65535) throw new Error(node.name + ': a part with more than 65535 vertices');
     for (let k = 0; k < P.length; k++) P[k] *= 100;                                    // metres → the game's centimetres
@@ -91,6 +91,9 @@ function parts(node, bit, out) {
   return out;
 }
 for (const i of roots) { const n = g.nodes[i]; tools[n.name] = parts(n, false, []); stats.push([n.name, tools[n.name].reduce((s, p) => s + p.i / 3, 0)]); }
+/* The hands that hold the tools (models/hands.py, built into hands.glb) go into the same pack, their materials after the tools'. They have no pictures. */
+if (existsSync(join(here, 'hands.glb'))) { open('hands.glb'); if ((g.images || []).length) throw new Error('hands.glb has pictures: the pack does not take them from a second GLB');
+  MOFF = mats.length; mats.push(...g.materials.map(matOf)); for (const i of g.scenes[g.scene || 0].nodes) { const n = g.nodes[i]; tools[n.name] = parts(n, false, []); stats.push([n.name, tools[n.name].reduce((s, p) => s + p.i / 3, 0)]); } }
 
 const head = Buffer.from(JSON.stringify({ mats, imgs, tools })), len = Buffer.alloc(4); len.writeUInt32LE(head.length);
 const raw = Buffer.concat([len, head, ...chunks]), gz = gzipSync(raw, { level: 9 });
