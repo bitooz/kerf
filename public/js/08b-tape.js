@@ -143,17 +143,17 @@ function tapeHold(last) {
   const ln = last.ln, p = ln.p; if (p.gone) return null; const h = [p.hx, p.hy, p.hz][ln.ax], O = ray.ray.origin, E = ray.ray.direction;
   p.mesh.localToWorld(HP.copy(tapeAt(ln, 0))); HD.set(0, 0, 0).setComponent(ln.ax, 1).applyQuaternion(p.mesh.quaternion); HW.copy(HP).sub(O);
   const b = HD.dot(E), den = 1 - b * b; if (den < 1e-4) return null; const u = (b * E.dot(HW) - HD.dot(HW)) / den;      // the place on the blade's line nearest the line of sight
-  const near = HW.copy(HP).addScaledVector(HD, clamp(u, -h, h)).project(camera); if (Math.hypot((near.x + 1) / 2 * window.innerWidth - mouse.cx, (1 - near.y) / 2 * window.innerHeight - mouse.cy) > TAPE.LET) return null;
+  const near = HW.copy(HP).addScaledVector(HD, clamp(u, -h, h)).project(camera), off = Math.hypot((near.x + 1) / 2 * window.innerWidth - mouse.cx, (1 - near.y) / 2 * window.innerHeight - mouse.cy); if (off > TAPE.LET) return null;
   const l2 = Object.assign({}, ln, { lu: clamp(u, -h, h) }), sp = tapeSpan(l2, last.sg), r = tapePoint(l2, last.sg, sp), a = tapeRead(l2, last.sg, r.d, r);
   const reach = tool().reach; if (reach && a.d > reach) return tapeRead(l2, last.sg, reach, { note: 'the rule ends here', what: last.what });
-  a.what = last.what; a.past = Math.abs(u) > h; if (a.past) a.note = 'the end of the part'; return a;
+  a.what = last.what; a.past = Math.abs(u) > h; if (a.past) a.note = 'the end of the part'; a.off = off; return a;
 }
 /* What the tape is doing this frame. While a length is being typed, the tape lies on the part it was last on and shows where that length comes to. */
 function tapeAim(pk) {
   const typing = !!TAPE.inp && document.activeElement === TAPE.inp, last = SB.tLast && !SB.tLast.p.gone ? SB.tLast : null;
   const fc = tapeFace(pk);
-  if (!typing && last && (!fc || (fc.end && fc.p === last.p)) && !(SB.fine != null && SB.fineP === last.p)) { const held = tapeHold(last); if (held) { SB.tOver = last.p; return SB.tLast = held; } }      // off the wood, the tape stays out
-  const over = fc && !fc.end ? fc.p : null, came = over && over !== SB.tOver; SB.tOver = over; let ln, hk = SB.tHook;
+  if (!typing && last && (!fc || (fc.end && fc.p === last.p)) && !(SB.fine != null && SB.fineP === last.p)) { const held = tapeHold(last); if (held) { SB.tOver = last.p; SB.tStray = Math.max(SB.tStray || 0, held.off); return SB.tLast = held; } }      // off the wood, the tape stays out
+  const over = fc && !fc.end ? fc.p : null, came = over && (over !== SB.tOver || (SB.tStray || 0) > 20); SB.tOver = over; if (over) SB.tStray = 0;      /* back on the wood after the hand went well clear of the blade: it is coming on again, and hooks afresh. A slip off and straight back keeps the hook */ let ln, hk = SB.tHook;
   if (typing || !fc || fc.end) { if (fc && fc.end && !typing) return fc; if (!last || (!typing && (SB.fine == null || SB.fineP !== last.p))) return null; ln = last.ln; hk = { p: last.p, ax: last.ln.ax, sg: last.sg }; }
   else { const fine = SB.fine != null && SB.fineP === fc.p; if (came && !fine && hk && !hk.pin) hk = null; if (!(fine && hk && hk.p === fc.p)) hk = SB.tHook = tapeHook(fc, hk); ln = tapeLine(fc, hk.ax); }      // coming onto the part afresh, the hand puts the hook on afresh
   const p = ln.p, sp = tapeSpan(ln, hk.sg), what = ln.ax === 1 ? 'thick' : ln.ax === 2 ? 'wide' : 'long'; if (sp.L < 0.3) return { p, end: true };
