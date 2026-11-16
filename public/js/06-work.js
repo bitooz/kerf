@@ -59,13 +59,22 @@ function drillBy(amount) {
   if (h.depth >= d.thick) { h.depth = d.thick; h.through = true; h.exit = holeDisc(d.p, h, true); const on = drillOn(d); drillDone(); if (on) SB.drill = on; else clack(); }
   else if (Math.random() < 0.5) { const w = d.p.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])); dust(w.x, w.y + 0.3, w.z, 1, 2.5, 20, 0); }
 }
+/* A piece lifted that will not come straight up, a wheel a little off the middle of the hole it has to come out of or a tenon leaning on the side of its mortise, is felt
+   about for the way out, as a hand does: up to 5 mm to the side, nearest first. */
+const LIFTS = []; for (const r of [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]) for (let i = 0; i < 12; i++) LIFTS.push([r * Math.cos(i * Math.PI / 6), r * Math.sin(i * Math.PI / 6)]);
+function liftBy(ps, dy) {
+  if (dy <= 0.01) { sweep(ps, 0, dy, 0); return; } const f = sweep(ps, 0, dy, 0); if (f >= 1) return; const left = dy * (1 - f), m = ps[0].mesh.position, key = m.x.toFixed(3) + ',' + m.y.toFixed(3) + ',' + m.z.toFixed(3);
+  if (LIFTS.fail === key) return;                                                                                                  // already felt about from just here, and there was no way up
+  for (const [ox, oz] of LIFTS) { moveGroup(ps, ox, 0.06, oz); if (!hits(ps)) { moveGroup(ps, 0, -0.06, 0); sweep(ps, 0, left, 0); return; } moveGroup(ps, -ox, -0.06, -oz); }
+  LIFTS.fail = key;
+}
 function sbMove(dx, dy, dtm) {
   const t = tool(), k = t.kind, dr = SB.drag, px = Math.hypot(dx, dy);
   if (k === 'hand' && dr && S.down) {
     const ps = dr.ps, p = dr.p;
     if (mouse.shift) {
       if (!dr.lift) { dr.lift = true; dr.y0 = gbox(ps).min.y; dr.my0 = mouse.cy; }
-      sweep(ps, 0, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y, 0); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
+      liftBy(ps, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
     }
     if (dr.lift) { dr.lift = false; dr.tx = null; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
     const q = pointOnY(dr.y); if (!q) return; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
