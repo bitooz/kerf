@@ -28,6 +28,17 @@ const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SAWTOE = { s
    right over the line and that way is nothing, so the saw swung round to whatever was left of it. From above, toward you is the bottom of the screen. */
 const EYEQ = new THREE.Quaternion();
 function eyeWay(p) { const m = camera.matrixWorld.elements; return SCL.set(m[8] - m[4], m[9] - m[5], m[10] - m[6]).applyQuaternion(EYEQ.copy(p.mesh.quaternion).invert()); }
+/* A saw over wood it cannot cut (a dowel stood up, a board on its end): held as it is over wood it can (SAWHELD), pointing away from you with the toe a few cm over the pointer,
+   the handle raised and, seen from low down, a little to your right, so it shows its side; not crossing the view broadside. No sight: there is no cut.
+   Option and two fingers still turn it about the point. */
+const SUP = V3(0, 0, 0), SUR = V3(0, 0, 0), SUQ = new THREE.Quaternion();
+function sawUp(name, at) {
+  SAWHELD.on = false; const m = camera.matrixWorld.elements, d = SUP.set(m[8] - m[4], 0, m[10] - m[6]).normalize(), r = SUR.set(m[0], 0, m[2]).normalize(), w = at.clone().addScaledVector(AXV[1], 5);
+  const up = clamp(m[9], 0, 1), s = 0.3 * clamp((1 - up) * 3, 0, 1), tilt = clamp(Math.asin(up) - 0.2, 0.12, SAWTILT[name] || 0.5), toe = SAWTOE[name] || 20;   // m[9]: how much the eye looks down
+  d.multiplyScalar(Math.cos(s)).addScaledVector(r, Math.sin(s)).normalize();
+  SUQ.setFromAxisAngle(AXV[1], Math.atan2(d.x, d.z)).multiply(QT.setFromAxisAngle(AXV[0], -tilt));
+  toolPose(name, w.clone().addScaledVector(d, toe * Math.cos(tilt)).addScaledVector(AXV[1], toe * Math.sin(tilt)), SUQ, 22, w, AXV[1]); AIM.on = false;
+}
 function sawFrame(p, x, a, rip, e) {                         // the blade's own axes in the part's frame: N square to the blade, B along it toward the handle; O, the middle of the line
   const N = rip ? V3(0, 0, 1) : V3(Math.cos(a), 0, -Math.sin(a)), B = V3(0, 0, 0).crossVectors(N, e).normalize(), O = rip ? V3(0, 0, x) : V3(x, 0, 0);
   if (eyeWay(p).dot(B) < 0) { N.negate(); B.negate(); } return { N, B, O };
