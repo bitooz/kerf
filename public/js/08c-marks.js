@@ -79,3 +79,27 @@ function marksFrame(kind) {                                  // every frame: the
       d.visible = true; d.position.copy(w); d.scale.setScalar(Math.max(0.02, camera.position.distanceTo(w) * Math.tan(camera.fov * Math.PI / 360) * 2 / window.innerHeight * 5.5)); } }
   for (; n < MARKS.dots.length; n++) MARKS.dots[n].visible = false;
 }
+/* The pencil (or the knife) is run along the square's blade: pressed on the line, drawn along it as far as the hand goes, lifted. The line is only where it went. A click without a
+   drag leaves a short stroke, a tick. SB.pen: { p, k: the mark being drawn, f, fs: its face, lat: the axis across that face, s0: where it went down, moved }. */
+const PEN = { pl: new THREE.Plane(), v: V3(0, 0, 0), n: V3(0, 0, 0) };
+function penLat(p, f, fs, lat) {                              // where across its face, along the line, the pointer is
+  PEN.n.set(0, 0, 0).setComponent(f, fs).applyQuaternion(p.mesh.quaternion); PEN.v.set(0, 0, 0).setComponent(f, fs * [p.hx, p.hy, p.hz][f]); p.mesh.localToWorld(PEN.v);
+  PEN.pl.setFromNormalAndCoplanarPoint(PEN.n, PEN.v); ray.setFromCamera(mouse.ndc, camera); if (!ray.ray.intersectPlane(PEN.pl, PEN.v)) return null;
+  const h = [p.hx, p.hy, p.hz][lat]; return clamp(p.mesh.worldToLocal(PEN.v).getComponent(lat), -h, h);
+}
+function penDown(p, pk, g, t) {                               // says whether the pencil went down; a dowel, an end grain face or Shift (to rub out) leaves it to markLine
+  if (p.st.kind !== 'box' || mouse.shift) return false;
+  const nl = pickN(pk).clone().applyQuaternion(MQ.copy(p.mesh.quaternion).invert()); if (Math.abs(nl.x) > 0.7) return false;
+  const f = Math.abs(nl.y) >= Math.abs(nl.z) ? 1 : 2, fs = Math.sign(nl.getComponent(f)) || 1, lat = f === 1 ? 2 : 1, s = penLat(p, f, fs, lat); if (s == null) return false;
+  addMark(p, g.tick ? { x: g.x, w: t.lw, from: g.tick.from, f, fs, xo: !p.marks.some(m => !m.kind && !m.along && Math.abs(m.x - g.x) < 0.03), s: [s, s] } : { x: g.x, w: t.lw, f, fs, s: [s, s] });
+  SB.pen = { p, k: p.marks[p.marks.length - 1], f, fs, lat, s0: s, moved: false, side: (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1) }; return true;
+}
+function penMove() {
+  const pe = SB.pen; if (!pe || pe.p.gone) return; const s = penLat(pe.p, pe.f, pe.fs, pe.lat); if (s == null) return;
+  pe.k.s[1] = s; if (Math.abs(s - pe.s0) > 0.15) pe.moved = true; pe.k.mesh.material.uniforms.uS.value.y = s;
+}
+function penUp() {
+  const pe = SB.pen; SB.pen = null; if (!pe || pe.p.gone) return; const h = [pe.p.hx, pe.p.hy, pe.p.hz][pe.lat];
+  if (!pe.moved) { pe.k.s = [clamp(pe.s0 - 0.6, -h, h), clamp(pe.s0 + 0.6, -h, h)]; pe.k.mesh.material.uniforms.uS.value.x = pe.k.s[0]; pe.k.mesh.material.uniforms.uS.value.y = pe.k.s[1]; }
+  scratch();
+}

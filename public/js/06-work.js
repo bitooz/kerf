@@ -12,7 +12,7 @@ function sbDown() {
   else if (k === 'mark') {
     if (t.along) { let z; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind !== 'box' || SB.gauge > p.hz * 2 - 0.2) return; z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point); if (z == null) return;
       const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { if (!mouse.shift) { toast('That line is drawn already. Shift-click it to rub it out.'); return; } p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw, from: t.gauge ? (z >= 0 ? 1 : -1) : 0 }); }
-    else { const g = markAim(p, pk); if (!g) return; markLine(p, g, t); }
+    else { const g = markAim(p, pk); if (!g) return; if (penDown(p, pk, g, t)) return; markLine(p, g, t); }
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
@@ -34,7 +34,7 @@ function sbDown() {
   else if (k === 'letters') inscribe(p, pk, t);
 }
 function sbUp() {
-  SB.stroke = null;
+  SB.stroke = null; if (SB.pen) penUp();
   if (SB.drag) { SB.drag = null; settleAll(); }
   if (SB.drill) drillDone();
   const c = SB.chop; if (c && c.stage === 'mark') { const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
@@ -91,6 +91,7 @@ function sbMove(dx, dy, dtm) {
       if (Math.random() < 0.5) { const w = tools[t.m].position; dust(w.x, w.y, w.z, 1, 1, 8, 0); } if (f.prog >= f.len) fretFinish(t); }
   } else if (k === 'rasp' && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); if (!SB.rasp) return; SB.acc += px; if (SB.acc >= t.pass) { SB.acc = 0; raspCut(SB.rasp, t); SB.rasp = null; }
+  } else if (SB.pen && S.down) { penMove();
   } else if (SB.stroke && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); strokeAt(sbPick(), S.sandSpd);
   } else if (k === 'shave' && S.down) {
@@ -180,7 +181,7 @@ function viewTo(az, pol) {                                   // look from one si
 }
 function viewGrab(e) {                                       // is this press of the left button for the view? Yes with Alt held, and yes on empty space when no tool is in the middle of something
   if (e.altKey) { orbit = e.shiftKey ? 'pan' : true; viewPivot(true); return true; }
-  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
+  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.pen || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
   if (!pk) { VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true; }
   const p = pk.object.userData.p; if (SB.tool !== 'hand' || loose(p) || SB.hold === p.grp) return false;
   // a joined piece is picked up with a double-click. One press on it only selects the part under the pointer, and a drag from it turns the view about that spot
