@@ -223,7 +223,7 @@ function dowelSnap(p, ps, dr, mx, mz) {                      // seat a dowel in 
   for (const q of SB.pieces) { if (q.grp === p.grp) continue; for (const h of q.holes) {
     if (Math.abs(h.d - p.st.r * 2) > 0.11 || h.depth < 0.2) continue;
     const n = V3(0, 0, 0).copy(AXV[h.ax]).multiplyScalar(h.sg).applyQuaternion(q.mesh.quaternion), dot = a.dot(n); if (Math.abs(dot) < 0.995) continue;
-    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(c), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax); if (lat.length() > 1.3) continue;
+    const rel = q.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])).sub(c), ax = rel.dot(a), lat = rel.addScaledVector(a, -ax); if (lat.length() > p.st.r + 2.5) continue;   /* held by its middle, a standing leg's foot is a few cm from where the pointer is: the hole finds it from that far */
     const end = dot > 0 ? -p.hx : p.hx, bottom = ax - h.depth * dot, shift = h.through ? 0 : bottom - end, ins = p.hx + ax * dot;   /* ins: how far the dowel's end is inside the mouth of the hole */
     if (h.through ? ins < -6 || ins > [q.hx, q.hy, q.hz][h.ax] * 2 + p.hx * 2 + 6 : Math.abs(shift) > 6) { if (dr && dr.acc) dr.acc.delete(h); continue; }
     if (dr) { const m = dr.acc || (dr.acc = new Map()), got = m.get(h) || 0; if (got < 0) continue; const acc = Math.max(0, got + n.x * mx + n.z * mz); m.set(h, ins > 0.05 && acc > 0.3 ? -1 : acc); if (m.get(h) < 0) continue; }   /* the hand has drawn back 3 mm along this hole: it is taking the dowel out, and the hole lets go until the dowel is well clear */
@@ -402,8 +402,10 @@ function aimZ(p, pt, kerf) {                                 // the same, along 
 }
 const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;
 function showPrev(m, p, x, y, z, sx, sy, sz, ry) { if (m.parent !== p.mesh) p.mesh.add(m); m.visible = true; m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(0, ry || 0, 0); }
+const AIM = { at: V3(0, 0, 0), n: V3(0, 1, 0), on: false, g: null };   // the point the tool in the hand will work at, drawn over everything by aimFrame (08e-aim.js)
 function toolPose(name, v, q, rate, w, n) {                  // w: the point the tool is working at, when that is not its own origin. n: which way the wood looks there
   const u = tools[name].userData; u.t[0] = v.x; u.t[1] = v.y; u.t[2] = v.z; u.q = (u.q || new THREE.Quaternion()).copy(q); u.rate = rate; (u.w || (u.w = V3(0, 0, 0))).copy(w || v); (u.n || (u.n = V3(0, 1, 0))).copy(n || AXV[1]); u.fix = false;
+  AIM.on = !!w; if (w) { AIM.at.copy(w); AIM.n.copy(u.n); }  // a saw or a drill has its origin off the wood: the bench says where those work (aimSaw, aimDrill)
 }
 /* A tool brought to a face of the wood: stood on it as it would stand on the bench top, whichever way that face looks, so that it lies against the wood and not through it. */
 const QO = new THREE.Quaternion();
@@ -460,8 +462,18 @@ function drillTarget(pk, t) {
   const p = pk.object.userData.p, f = faceOf(pk), ax = f.ax, sg = f.sg; if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
   const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
   if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
-  else for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1); l[i] = clamp(snap(l[i]), -mx, mx); }
-  return { p, ax, sg, l, r, thick: h[ax] * 2 };
+  let lines = 0; if (p.st.kind !== 'round') for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1), c = drillCatch(p, l, i, h[i]); lines += c[1]; l[i] = clamp(c[0], -mx, mx); }
+  return { p, ax, sg, l, r, thick: h[ax] * 2, lines };
+}
+/* The bit is drawn to what a hand would set its point on: where pencil lines cross, a line, the middle, or a whole centimetre in from the nearer edge, when the pointer is within
+   a few pixels of it. Gives [where, 1 if that is a pencil line]. */
+function drillCatch(p, l, i, hi) {
+  const raw = l[i], reach = 9 / pxPerCm(p, V3(l[0], l[1], l[2]), i); let best = null, bd = reach, line = 0;
+  for (const m of p.marks) { const v = i === 0 && !m.along ? m.x : i === 2 && m.along ? m.z : null; if (v != null && Math.abs(v - raw) < bd) { bd = Math.abs(v - raw); best = v; line = 1; } }
+  if (best != null) return [best, line];
+  const cm = Math.sign(raw || 1) * (hi - Math.round(hi - Math.abs(raw)));                                     // a whole centimetre from the nearer edge
+  for (const v of [0, cm]) if (Math.abs(v - raw) < Math.min(bd, 4 / pxPerCm(p, V3(l[0], l[1], l[2]), i) + 0.0001)) { bd = Math.abs(v - raw); best = v; }
+  return [best != null ? best : snap(raw), 0];
 }
 const BLADE = { mesh: new THREE.Object3D(), ext: 0.12, hy: 0, hz: 0 };
 function blocked(p, x, a, rip) {                             // is another part lying where the blade has to go?

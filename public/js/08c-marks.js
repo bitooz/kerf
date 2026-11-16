@@ -34,7 +34,8 @@ function markAim(p, pk) {                                    // where the pencil
   let line = null, bd = tick ? 0 : fine ? 0.05 : Math.max(0.3, 6 / pxPerCm(p, l, 0)); for (const m of p.marks) { if (m.along || m.kind) continue; const d = Math.abs(m.x - (fine ? x : l.x)); if (d < bd) { bd = d; line = m; } }
   const at = tick ? tick.x : line ? line.x : x; if (at !== x) SB.hx = at; return { x: at, tick, line };
 }
-function markLine(p, g, t) {                                 // the pencil's click: a line across, squared from the crow's foot if there is one. Clicking a line rubs it out, and its crow's foot with it
+function markLine(p, g, t) {                                 // the pencil's click: a line across, squared from the crow's foot if there is one. Shift-clicking a line rubs it out, and its crow's foot with it
+  if (g.line && !mouse.shift) { toast('That line is drawn already. Shift-click it to rub it out.'); return; }      // a second click on a line is a slip of the hand far more often than an eraser
   const i = g.line ? p.marks.indexOf(g.line) : -1;
   if (i >= 0) { const x0 = p.marks[i].x; for (let j = p.marks.length - 1; j >= 0; j--) { const m = p.marks[j]; if (!m.along && (j === i || (m.kind === 1 && Math.abs(m.x - x0) < 0.03))) { p.mesh.remove(m.mesh); p.marks.splice(j, 1); } } return; }
   addMark(p, g.tick ? { x: g.x, w: t.lw, from: g.tick.from, f: g.tick.f, fs: g.tick.fs, xo: 1 } : { x: g.x, w: t.lw });

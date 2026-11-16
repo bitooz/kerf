@@ -224,7 +224,10 @@ let nextFn = null, toastT = 0;
 function step(title, say, keys) { el.step.textContent = title; el.say.textContent = say; el.keys.textContent = keys || 'Scroll: zoom · Right-drag or Q/E: look around'; }
 function setNext(label, fn) { nextFn = fn || null; el.next.hidden = !label; if (label) { el.next.textContent = label; const k = document.createElement('kbd'); k.textContent = 'Space'; el.next.appendChild(k); } }
 function toast(msg) { el.toast.textContent = msg; el.toast.classList.add('on'); toastT = 2.6; }
-function tip(text) { if (!text || !mouse.seen) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.textContent = text; const flip = mouse.cx > window.innerWidth - 340; el.tip.style.left = mouse.cx + 'px'; el.tip.style.top = mouse.cy + 'px'; el.tip.style.transform = flip ? 'translate(calc(-100% - 16px),18px)' : ''; }
+function tip(text) { if (!text || !mouse.seen) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.textContent = text; const flip = mouse.cx > window.innerWidth - 340; let x = mouse.cx, y = mouse.cy, tr = flip ? 'translate(calc(-100% - 16px),18px)' : '';
+  if (SB.on && AIM.g && AIM.g.visible && tools[tool().m]) { [x, y] = toolTop(tools[tool().m], AIM.at); tr = 'translate(-50%,-100%)';
+    if (y <= 84) { const v = VA.copy(AIM.at).project(camera); y = (1 - v.y) / 2 * window.innerHeight + 24; tr = 'translate(-50%,0)'; } }      // the tool runs off the top of the screen: under the sight instead      // over the top of the tool, as the tape's reading is: not on the wood being worked
+  el.tip.style.left = x + 'px'; el.tip.style.top = y + 'px'; el.tip.style.transform = tr; }
 function meter(label, value, frac, z0, z1, bad) {
   if (!label) { el.meter.hidden = true; return; } el.meter.hidden = false; $('mlab').textContent = label; $('mval').textContent = value;
   $('mzone').hidden = !(z1 > z0); $('mzone').style.left = z0 * 100 + '%'; $('mzone').style.width = (z1 - z0) * 100 + '%'; const f = $('mfill'); f.style.width = clamp(frac, 0, 1) * 100 + '%'; f.classList.toggle('bad', !!bad);
