@@ -205,6 +205,7 @@ function initAudio() {
   A.sandG = G(0); chain(loop(0.6), F('highpass', 3200), A.sandG, A.master);
   A.drO = ctx.createOscillator(); A.drO.type = 'sawtooth'; A.drO.frequency.value = 96; A.drG = G(0); chain(A.drO, F('lowpass', 800), A.drG, A.master); A.drO.start();
   A.drNG = G(0); chain(loop(1.1), F('bandpass', 2600, 0.8), A.drNG, A.master);
+  A.penBP = F('bandpass', 4300, 1.1); A.penG = G(0); chain(loop(1.7), F('highpass', 1800), A.penBP, A.penG, A.master);      // graphite, or a knife's point, dragged over the grain
   chain(loop(0.3), F('lowpass', 160), G(0.03), A.master);                                 // room tone
   A.on = true;
 }
