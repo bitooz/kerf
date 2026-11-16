@@ -80,7 +80,7 @@ function sbUpdate(dt) {
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera), at = tline || ctag ? toolTop(tools[m], b) : [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight - 10];      // over the top of the measuring tool, clear of it; or between the two parts
       if (tag.textContent !== label) { const i = label.indexOf('\n'); tag.textContent = ''; tag.append(mk('b', '', i < 0 ? label : label.slice(0, i)), i < 0 ? '' : label.slice(i)); } tag.style.left = at[0] + 'px'; tag.style.top = at[1] + 'px'; if (!tline && !ctag && v.z > 1) tag.hidden = true; } }
   aimFrame(k !== 'hand' && k !== 'caliper' && !SB.drag);                     // the sight on the wood where the tool will work
-  drawBall(); const sel = SB.sel; selBox.visible = !!sel; if (sel) selBox.box.copy(SB.hold === sel.grp || loose(sel) ? gbox(groupOf(sel)) : sel.box);
+  drawBall(); const sel = SB.sel && !SB.sel.gone ? SB.sel : null, sps = sel ? (SB.hold === sel.grp || loose(sel) ? groupOf(sel) : [sel]) : []; selBox.visible = !!sel; if (sel) selBox.box.copy(sps.length > 1 ? gbox(sps) : sel.box); selGlow(k === 'hand' ? sps : []);       // only while the hand is held: the other tools pick out what they touch as well
   return text;
 }
 
