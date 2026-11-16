@@ -29,8 +29,10 @@ function sbUpdate(dt) {
     if (SB.pen && !SB.pen.p.gone) { const pe = SB.pen, q = pe.p, mk2 = pe.k, h = [q.hx, q.hy, q.hz], nl = V3(0, 0, 0).setComponent(pe.f, pe.fs), at = q.mesh.localToWorld(V3(mk2.x, 0, 0).setComponent(pe.lat, mk2.s[1]).setComponent(pe.f, pe.fs * h[pe.f]));   // the pencil running along the square
       const n = nl.clone().applyQuaternion(q.mesh.quaternion), ax = VA.set(1, 0, 0).applyQuaternion(q.mesh.quaternion); squareAt(q, { point: at, object: q.mesh, face: { normal: nl } }, mk2.x, pe.side);
       toolOn(m, at, n, 0.02, 0, Math.atan2(-ax.z, ax.x) + 0.4 + (pe.side > 0 ? Math.PI : 0), 0, 40); AIM.u = V3(0, 0, 0).crossVectors(n, ax); posed = true; text = 'drawing · ' + cm2(Math.abs(mk2.s[1] - mk2.s[0])) + ' cm of line'; }
-    else if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
-      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = cm2(z + p.hz) + ' cm | ' + cm2(p.hz - z) + ' cm from the edges'; } else text = 'Too narrow for that.'; }
+    else if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else if (p.st.kind !== 'box') z = roundAngle(p, pk.point); else z = aimZ(p, pk.point);
+      if (z != null && p.st.kind !== 'box') { toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = 'snaps an ink line along its whole length, here' + (p.marks.some(k => k.along && Math.abs(k.z - z) < 0.2) ? ' · Shift-click rubs it out' : ''); }
+      else if (t.gauge && p.st.kind !== 'box') text = NOFENCE;
+      else if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = cm2(z + p.hz) + ' cm | ' + cm2(p.hz - z) + ' cm from the edges'; } else text = 'Too narrow for that.'; }
     else if (p) { const g = markAim(p, pk); if (g) { const x = g.x, side = (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1), at = squareAt(p, pk, x, side), ax = VA.set(1, 0, 0).applyQuaternion(p.mesh.quaternion);      // the square in the other hand (C puts it on the other side of the line), and the pencil against its blade, leaning away from it
         showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, at || pk.point, pickN(pk), 0.02, 0, Math.atan2(-ax.z, ax.x) + 0.4 + (at && side > 0 ? Math.PI : 0), 0, 22); AIM.u = V3(0, 0, 0).crossVectors(pickN(pk), ax); posed = true; text = (g.tick ? 'drag along the square to draw your line · ' : g.line ? 'on your line · Shift-click rubs it out · ' : '') + cmS(x + p.hx) + ' cm | ' + cmS(p.hx - x) + ' cm'; } }
   } else if (k === 'saw') {
@@ -63,18 +65,21 @@ function sbUpdate(dt) {
         if (ringPrev.parent !== g.p.mesh) g.p.mesh.add(ringPrev); ringPrev.visible = true; ringPrev.scale.setScalar(g.r); const n = VB.copy(AXV[g.ax]).multiplyScalar(g.sg);
         ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(m, g.p, g.ax, g.sg, g.l, -1.2, 24); aimDrill(g); posed = true;
         const hh = [g.p.hx, g.p.hy, g.p.hz], nm = ['end', 'face', 'edge'];
-        text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => cm2(hh[i] - Math.abs(g.l[i])) + ' cm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
-      } else if (g) text = 'Drill into the end of a dowel, not its side.';
+        text = (g.side ? cm2(g.p.hx - Math.abs(g.l[0])) + ' cm from the end · ' + (g.l[3 - g.ax] ? mm2(Math.abs(g.l[3 - g.ax])) + ' mm off the middle' : 'across the middle') : g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => cm2(hh[i] - Math.abs(g.l[i])) + ' cm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
+      } else if (g) text = g.bad;
     }
   } else if (k === 'tslot') { const r = tslotFrame(dt, t, pk, p, m); text = r[0]; posed = r[1]; drOn = r[2]; }
   else if (k === 'chisel' || k === 'fret' || k === 'rasp' || k === 'nail') { const r = (k === 'chisel' ? chiselFrame : k === 'fret' ? fretFrame : k === 'rasp' ? raspFrame : nailFrame)(dt, t, pk, p, m); text = r[0]; posed = r[1]; rub = !!r[2]; sawOn = !!r[3]; }
   else if (k === 'sand') { if (p) { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; rub = S.down; } }
   else if (k === 'plane') {
     if (p) { const f = faceOf(pk);
-      if (!loose(p)) text = 'Knock it loose before planing it.'; else if (p.st.kind !== 'box') text = 'A dowel cannot be planed.'; else if (f.ax === 0) text = 'Plane along the grain, not across the end.';
-      else { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down; text = (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
+      if (!loose(p)) text = 'Knock it loose before planing it.';
+      else { const F = p.st.kind !== 'box' && f.ax !== 0 ? facetAt(p, pk, Infinity, true) : null; if (F) showFacet(p, F); blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; rub = S.down;      // end grain, and a dowel's side: 07f-round.js
+        text = f.ax === 0 ? 'end grain · ' + cmS(p.L) + ' cm long · a pass takes ' + mm2(t.cut) + ' mm off' : F ? 'a shaving ' + mm2(t.cut) + ' mm deep along the round' : (f.ax === 1 ? 'thickness ' + mm2(p.hy * 2) : 'width ' + mm2(p.hz * 2)) + ' mm'; } }
   } else if (k === 'shave') {
-    if (p) { const f = faceOf(pk); if (p.st.kind !== 'box') text = 'A dowel is round already.'; else if (f.ax === 0) text = 'Work along a corner, not across the end.';
+    if (p) { const f = faceOf(pk), F = p.st.kind !== 'box' && f.ax !== 0 ? facetAt(p, pk, SHAVELEN) : null, e = f.ax === 0 ? endEdge(p, pk) : null;      // along a dowel, a shaving; on an end, its edge chamfered (07f-round.js)
+      if (F) { showFacet(p, F); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'a shaving ' + mm2(t.cut) + ' mm deep along the round'; }
+      else if (f.ax === 0) { if (!e) text = 'Bring it to an edge of the end to chamfer it.'; else { blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'chamfers this edge of the end, ' + mm2(t.cut) + ' mm a pass'; } }
       else { const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2); blockPose(m, p, pk, S.down ? 0 : 1); posed = true; rub = S.down; text = 'this corner is rounded ' + mm2(p.er[i]) + ' mm'; } }
   } else if (k === 'paint' || k === 'carve' || k === 'letters') {
     if (p) { toolOn(m, pk.point, pickN(pk), 0.05, 0, handYaw(pk.point, pickN(pk)), 0, 34); posed = true; rub = S.down && k !== 'letters'; if (k === 'letters') text = SB.text.trim() ? '“' + SB.text + '”' : 'Type some words in the box first'; }

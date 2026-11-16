@@ -35,8 +35,7 @@ function chopPts(c) {
 }
 function chiselDown(pk, p, t) {
   const c = SB.chop; if (c && c.stage === 'chop') { if (p === c.p) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.32; } else endChop(); return; }
-  if (!p) return; SB.sel = p; if (p.st.kind !== 'box') { toast('A dowel cannot be chiselled.'); return; }
-  const f = flatFace(p, pk); if (!f) { toast('Set the chisel square on a flat face.'); return; }
+  if (!p) return; SB.sel = p; const f = toolFace(p, pk, true); if (!f) { toast('Set the chisel square on a flat face.'); return; }      // a dowel's side too: the flat laid to it (07f-round.js)
   const [iu, iv] = UV[f.ax], h = half(p), u = magnet(snap(f.l[iu]), h[iu]), v = magnet(snap(f.l[iv]), h[iv]); SB.chop = { p, ax: f.ax, sg: f.sg, s: f.s, u0: u, v0: v, u1: u, v1: v, stage: 'mark', dove: SB.dove, lean: SAW_ANGLES[SB.lean] * Math.PI / 180, depth: 0, rep: 0 };
 }
 function chopBlow(t) {
@@ -55,7 +54,7 @@ function chiselFrame(dt, t, pk, p, m) {
   if (c) { showOutline(outLine, c.p, c.ax, c.s + c.sg * 0.012, chopPts(c), true); const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
     if (c.stage === 'mark') text = mm2(Math.min(r.ub, h[iu]) - Math.max(r.ua, -h[iu])) + ' × ' + mm2(Math.min(r.vb, h[iv]) - Math.max(r.va, -h[iv])) + ' mm' + (c.dove ? ' · dovetail' : c.lean ? ' · leaning ' + SAW_ANGLES[SB.lean] + '°' : '') + ' · ' + (SB.thru ? 'right through' : 'stop at ' + mm2(SB.stop) + ' mm');
     else { text = mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm'; meter('Depth', mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm', c.depth / c.stop, 0, 0, false); if (S.down && pk && p === c.p) { c.rep -= dt; if (c.rep <= 0) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.17; } } } }
-  else if (p) { const f = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = 'A dowel cannot be chiselled.'; else if (!f) text = 'Set the chisel square on a flat face.';
+  else if (p) { const f = toolFace(p, pk, false); if (!f) text = 'Set the chisel square on a flat face.'; else if (f.round) text = sideAt(p, f); else if (p.st.kind !== 'box' && f.ax === 0) text = mm2(Math.hypot(f.l[1], f.l[2])) + ' mm off the middle of its end';
     else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[f.ax].map(i => cm2(h[i] - Math.abs(snap(f.l[i]))) + ' cm from the ' + nm[i]).join(' · '); } }
   if (pk) toolOn(m, pk.point, pickN(pk), (SB.swing > 0 ? 2.2 : 0.1), 0, 0.4, 0, 45); return [text, !!pk];
 }
@@ -101,8 +100,9 @@ function inset(P, k) {                                       // the same outline
 }
 function fretDown(pk, p, t) {
   const f = SB.fret; if (f && f.stage === 'saw') { if (p !== f.p) { SB.fret = null; toast('Left unsawn.'); } return; }
-  if (!p) return; SB.sel = p; if (p.st.kind !== 'box') { toast(flushAt(p, pk.point) ? 'A dowel cannot be sawn to a shape. To trim it flush with the face, use a hand saw.' : 'A dowel cannot be sawn to a shape.'); return; } if (!loose(p)) { toast('Knock it loose before sawing a shape out of it.'); return; }
-  const fc = flatFace(p, pk); if (!fc) { toast('Mark the shape on a flat face.'); return; } const [iu, iv] = UV[fc.ax], free = FSHAPES[SB.fshape][0] === 'free', u = free ? fc.l[iu] : snap(fc.l[iu]), v = free ? fc.l[iv] : snap(fc.l[iv]);
+  if (!p) return; SB.sel = p; if (!loose(p)) { toast('Knock it loose before sawing a shape out of it.'); return; }
+  const fc = toolFace(p, pk, true); if (!fc) { toast('Mark the shape on a flat face.'); return; }      // on a dowel, on the flat laid to its side, and sawn through it (07f-round.js)
+  const [iu, iv] = UV[fc.ax], free = FSHAPES[SB.fshape][0] === 'free', u = free ? fc.l[iu] : snap(fc.l[iu]), v = free ? fc.l[iv] : snap(fc.l[iv]);
   SB.fret = { p, ax: fc.ax, sg: fc.sg, s: fc.sg * half(p)[fc.ax], stage: 'mark', shape: FSHAPES[SB.fshape][0], u0: u, v0: v, u1: u, v1: v, path: [[u, v]], up: screenUp(p, fc.ax), prog: 0 };
 }
 /* A blade cannot start in the middle of a board. For a shape that lies inside the part (a circle, a window) a hole is drilled through the waste first and the blade threaded
@@ -144,36 +144,38 @@ function fretFrame(dt, t, pk, p, m) {
     let left = f.prog, at = f.show[0]; const P = f.show, n = P.length + (f.out.closed ? 1 : 0); for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i % P.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= left) { at = [a[0] + (b[0] - a[0]) * left / (d || 1), a[1] + (b[1] - a[1]) * left / (d || 1)]; break; } left -= d; at = b; }
     const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = f.s; l[iu] = at[0]; l[iv] = at[1]; fretHold(m, f, at, Math.sin(S.time * 18) * (S.down ? 0.9 : 0), 40);
     meter('Sawn', Math.round(f.prog / f.len * 100) + '%', f.prog / f.len, 0, 0, false); sawOn = true; aSet('sawBP', 'frequency', S.sawDir > 0 ? 2600 : 1900, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.3 * (S.down ? 1 : 0)); return [mm2(f.len - f.prog) + ' mm to go', true, false, true]; }
-  else if (p && !f) { const fc = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = flushAt(p, pk.point) ? 'A dowel cannot be sawn to a shape. To trim it flush, use a hand saw.' : 'A dowel cannot be sawn to a shape.'; else if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.';
+  else if (p && !f) { const fc = toolFace(p, pk, false); if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.'; else if (fc.round) text = sideAt(p, fc) + ' · ' + FSHAPES[SB.fshape][1].toLowerCase();
     else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[fc.ax].map(i => cm2(h[i] - Math.abs(snap(fc.l[i]))) + ' cm from the ' + nm[i]).join(' · ') + ' · ' + FSHAPES[SB.fshape][1].toLowerCase(); } }
   if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [text, !!pk, false, sawOn];
 }
 
 /* ---- rasp, knife, drawknife: take the corner off an edge. The new corners can be taken off in turn, which is how a square block becomes a round shape */
 function nearCrease(p, l) {
-  let best = null, bd = 1.5; for (const e of partCreases(p)) { const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], dz = e.b[2] - e.a[2], L2 = dx * dx + dy * dy + dz * dz; if (L2 < 0.04) continue; const t = clamp(((l[0] - e.a[0]) * dx + (l[1] - e.a[1]) * dy + (l[2] - e.a[2]) * dz) / L2, 0, 1), c = [e.a[0] + dx * t, e.a[1] + dy * t, e.a[2] + dz * t], d = Math.hypot(c[0] - l[0], c[1] - l[1], c[2] - l[2]);
-    if (d < bd) { bd = d; const L = Math.sqrt(L2); best = { c, e: [dx / L, dy / L, dz / L], n1: e.n1, n2: e.n2, a: e.a, b: e.b }; } }
+  let best = null, bd = 1.5; for (const e of partCreases(p)) { if (e.seam) continue; const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], dz = e.b[2] - e.a[2], L2 = dx * dx + dy * dy + dz * dz; if (L2 < 0.04) continue; const t = clamp(((l[0] - e.a[0]) * dx + (l[1] - e.a[1]) * dy + (l[2] - e.a[2]) * dz) / L2, 0, 1), c = [e.a[0] + dx * t, e.a[1] + dy * t, e.a[2] + dz * t], d = Math.hypot(c[0] - l[0], c[1] - l[1], c[2] - l[2]);
+    if (d < bd) { bd = d; const L = Math.sqrt(L2); best = { c, e: [dx / L, dy / L, dz / L], n1: e.n1, n2: e.n2, a: e.a, b: e.b, soft: e.soft }; } }
   if (!best) return null; const B = best, same = (u, v) => kdot(u, v) > 0.9999, at = q => (q[0] - B.c[0]) * B.e[0] + (q[1] - B.c[1]) * B.e[1] + (q[2] - B.c[2]) * B.e[2], off = q => { const t = at(q); return Math.hypot(q[0] - B.c[0] - B.e[0] * t, q[1] - B.c[1] - B.e[1] * t, q[2] - B.c[2] - B.e[2] * t); };
   let s0 = at(B.a), s1 = at(B.b), grew = true; if (s0 > s1) { const t = s0; s0 = s1; s1 = t; }             // the same corner often comes in several lengths end to end: they are worked as one
   const kin = partCreases(p).filter(e => ((same(e.n1, B.n1) && same(e.n2, B.n2)) || (same(e.n1, B.n2) && same(e.n2, B.n1))) && off(e.a) < 1e-3 && off(e.b) < 1e-3).map(e => { const a = at(e.a), b = at(e.b); return a < b ? [a, b] : [b, a]; });
   while (grew) { grew = false; for (const k of kin) if (k[0] < s1 + 1e-3 && k[1] > s0 - 1e-3 && (k[0] < s0 - 1e-6 || k[1] > s1 + 1e-6)) { s0 = Math.min(s0, k[0]); s1 = Math.max(s1, k[1]); grew = true; } }
-  B.s0 = s0; B.s1 = s1; return B;
+  B.s0 = s0; B.s1 = s1; if (B.soft) { B.s0 = -Infinity; B.s1 = Infinity; } return B;      // where one side is round (a dowel's end), the flat runs on across the round as far as the tool reaches
 }
 function raspCut(r, t) {
+  if (r.F) return facetCut(r.p, r.F, t.sizes[sizeI(t)], t.leaves ? Math.max(r.p.rough, t.leaves) : Math.min(r.p.rough, 0.2));      // on a round, where there is no corner: a flat (07f-round.js)
   const p = r.p, e = r.e, nb = [e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]], nl = Math.hypot(nb[0], nb[1], nb[2]); if (nl < 1e-4) return; nb[0] /= nl; nb[1] /= nl; nb[2] /= nl;
   const d = t.sizes[sizeI(t)] * Math.min(2, Math.hypot(e.n1[0] - e.n2[0], e.n1[1] - e.n2[1], e.n1[2] - e.n2[2]) / nl);      // the flat it leaves is as wide on a blunt corner as on a square one, so it takes less off
   const c = e.c, R = d * 3 + 0.3, L = t.len / 2, ec = kdot(e.e, c), t1 = Math.min(L, e.s1), t0 = Math.max(-L, e.s0), K = [[-nb[0], -nb[1], -nb[2], -(kdot(nb, c) - d)], [e.n1[0], e.n1[1], e.n1[2], kdot(e.n1, c)], [e.n2[0], e.n2[1], e.n2[2], kdot(e.n2, c)]], cut = { K };     // the wedge between the two faces and the new flat, and nothing beyond it
   if (t1 - t0 < 0.02) return; K.push([e.e[0], e.e[1], e.e[2], ec + t1], [-e.e[0], -e.e[1], -e.e[2], -(ec + t0)]); const m = Math.max(t1, -t0) + R + d; cut.lo = c.map(v => v - m); cut.hi = c.map(v => v + m);
-  const w = p.mesh.localToWorld(V3(c[0], c[1], c[2])); dust(w.x, w.y + 0.2, w.z, 3, 1.5, 9, 0); const q = addCut(p, cut); if (q) { q.rough = t.leaves ? Math.max(q.rough, t.leaves) : Math.min(q.rough, 0.2); applyLook(q); } scratch();
+  const w = p.mesh.localToWorld(V3(c[0], c[1], c[2])); dust(w.x, w.y + 0.2, w.z, 3, 1.5, 9, 0); const q = addCut(p, cut); if (q) { q.rough = t.leaves ? Math.max(q.rough, t.leaves) : Math.min(q.rough, 0.2); applyLook(q); } scratch(); return q;
 }
 function raspFrame(dt, t, pk, p, m) {
   let text = null, rub = false; SB.rasp = null;
-  if (p) { if (p.st.kind !== 'box') text = 'Only square timber can be shaped this way.'; else { const l = p.mesh.worldToLocal(FV[0].copy(pk.point)).toArray(), e = nearCrease(p, l);
-    if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
+  if (p) { { const l = p.mesh.worldToLocal(FV[0].copy(pk.point)).toArray(), F0 = p.st.kind !== 'box' ? facetAt(p, pk, t.len) : null, e = F0 ? null : nearCrease(p, l), F = F0 || (e ? null : facetAt(p, pk, t.len));      // on a dowel's side, a flat; at its end, a chamfer
+    if (F) { SB.rasp = { p, F }; showFacet(p, F); text = 'takes a flat ' + mm2(t.sizes[sizeI(t)]) + ' mm deep off the round here'; rub = S.down; }
+    else if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
       if (outLine.parent !== p.mesh) p.mesh.add(outLine); const g = outLine.geometry.attributes.position; g.setXYZ(0, a[0], a[1], a[2]); g.setXYZ(1, b[0], b[1], b[2]); g.needsUpdate = true; outLine.geometry.setDrawRange(0, 2); outLine.visible = true;
       text = 'takes ' + mm2(t.sizes[sizeI(t)]) + ' mm off this corner'; rub = S.down; } }
-    if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : VD.copy(pickN(pk));
-      raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
+    if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, F = SB.rasp && SB.rasp.F, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : F ? VD.set(F.n[0], F.n[1], F.n[2]).applyQuaternion(q) : VD.copy(pickN(pk));
+      raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : F ? VC.set(1, 0, 0).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
     else toolOn(m, pk.point, pickN(pk), (S.down ? 0.1 : 0.8), 0, cam.caz + 0.6, 0, 34); }
   return [text, !!p, rub];
 }

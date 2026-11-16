@@ -139,7 +139,7 @@ function downDone(c) {
   const p = c.p, was = SB.sel === p, H = p.hx * 2, d = Math.min(c.depth, c.stop), thru = d >= H - 1e-3; let N = c.N; const s = c.lx, k = c.k, e = c.e, n0 = SB.pieces.length;
   p.mesh.remove(c.kf); c.kf.geometry.dispose(); SB.cut = null; S.spd = 0; let q = p;
   if (d > c.from + 0.02) {
-    if (p.st.kind !== 'box' && !p.cuts.length && !p.nails.length && !Object.keys(p.art).length && p.holes.every(h => Math.hypot(h.p[1], h.p[2]) < 1e-3) && Math.abs(c.a) > 1e-4) {
+    if (p.st.kind !== 'box' && !p.cuts.length && !p.nails.length && !Object.keys(p.art).length && !p.marks.some(m => m.along) && p.holes.every(h => Math.hypot(h.p[1], h.p[2]) < 1e-3) && Math.abs(c.a) > 1e-4) {
       p.mesh.quaternion.multiply(QT.setFromAxisAngle(AXV[0], c.a)); touch(p); N = V3(0, 0, 1); c.O = V3(0, 0, s); }     // a plain dowel is all one way round: turned about its own length so the line is square to its frame, and the pieces come out 38 × 18, not slantwise in a box
     const K = [[N.x, N.y, N.z, s + k / 2], [-N.x, -N.y, -N.z, -(s - k / 2)]], lo = [e.x > 0 ? p.hx - d : -p.hx - 1, -p.hy - 1, -p.hz - 1], hi = [e.x > 0 ? p.hx + 1 : -p.hx + d, p.hy + 1, p.hz + 1];
     if (!thru) K.push([-e.x, 0, 0, -(p.hx - d)]); else { lo[0] = -p.hx - 1; hi[0] = p.hx + 1; }

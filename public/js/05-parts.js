@@ -34,7 +34,7 @@ function carryArt(p, q, c, keep) {                           // copy what was pa
     put(B.ctx, A.cv); if (A.cut) put(cutOf(B), A.cut); B.tex.needsUpdate = true; }
 }
 function artAt(p, pk, make) {                                // the layer under the pointer and the spot on its canvas
-  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg, make); if (!L || !L.mesh.visible) return null; const h = ray.intersectObject(L.mesh, false)[0]; if (!h || !h.uv) return null;
+  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg, make); if (!L || !L.mesh.visible) return null; L.mesh.updateMatrixWorld(); const h = ray.intersectObject(L.mesh, false)[0];      // a layer made this moment has not been placed by a frame yet if (!h || !h.uv) return null;
   return { L, x: h.uv.x * L.cv.width, y: (1 - h.uv.y) * L.cv.height };
 }
 function drawSeg(L, t, x0, y0, x1, y1, spd) {
@@ -304,10 +304,10 @@ function markMat(p, m) {                                     // pencil on wood: 
 }
 const MKV = V3(0, 0, 0);
 function addMark(p, m) {
-  const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along, s: m.s && !round && !m.along && !(m.kind === 1) ? [m.s[0], m.s[1]] : null };   /* s: a stroke of the pencil, from where to where across its face (f, fs); none, the line goes all the way round */   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along, s: m.s && !round && !m.along && !(m.kind === 1) ? [m.s[0], m.s[1]] : null };   /* s: a stroke of the pencil, from where to where across its face (f, fs); none, the line goes all the way round */   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
   if (k.kind && Math.abs(k.lz) > latOf(p, k) + 0.05) return;                             // a crow's foot whose wood has been sawn away
-  const mesh = round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));
-  if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; mesh.onBeforeRender = (r, sc, cam) => { mesh.scale.y = Math.max(1, 1.4 * mesh.getWorldPosition(MKV).distanceTo(cam.position) * Math.tan(cam.fov * Math.PI / 360) * 2 / window.innerHeight / w); }; }   /* a pixel and a half wide at the least */ else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
+  const mesh = round && k.along ? roundLine(p, k) : round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));      // on a dowel, a line along it is snapped at an angle round it, z (07f-round.js)
+  if (round && k.along) {} else if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; mesh.onBeforeRender = (r, sc, cam) => { mesh.scale.y = Math.max(1, 1.4 * mesh.getWorldPosition(MKV).distanceTo(cam.position) * Math.tan(cam.fov * Math.PI / 360) * 2 / window.innerHeight / w); }; }   /* a pixel and a half wide at the least */ else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
   p.mesh.add(mesh); k.mesh = mesh; p.marks.push(k);
 }
 function holeDisc(p, h, exit) {
@@ -323,7 +323,7 @@ function remake(p, o) {                                      // a new part stand
   for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue; if ([0, 1, 2].some(i => i !== h.ax && Math.abs(h.p[i] - c[i]) > nh[i] + h.d / 2)) continue;
     const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
     if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
-  for (const m of p.marks) if (!o.keepM || o.keepM(m)) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w, from: m.from, kind: m.kind, f: m.f, fs: m.fs, lz: m.lz - (m.f === 2 ? c[1] : c[2]), ld: m.ld, xo: m.xo, s: m.s ? m.s.map(v => v - (m.f === 2 ? c[1] : c[2])) : null });
+  for (const m of p.marks) if ((!o.keepM || o.keepM(m)) && !(m.along && p.st.kind !== 'box' && st.kind === 'box')) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w, from: m.from, kind: m.kind, f: m.f, fs: m.fs, lz: m.lz - (m.f === 2 ? c[1] : c[2]), ld: m.ld, xo: m.xo, s: m.s ? m.s.map(v => v - (m.f === 2 ? c[1] : c[2])) : null });
   for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
   if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); glueCarry(p, q); return o.asIs || !q.cells ? q : tighten(q);
 }
@@ -340,6 +340,7 @@ function tighten(p) {                                        // after a cut a pa
   if (!p.cells) return p; if (!p.cells.length) { removePiece(p); return null; }
   if (p.cells.length > 1) { const big = sunder(p); if (big) return big; }
   const b = cellsBox(p.cells), e = [p.ext, p.hy, p.hz]; if ([0, 1, 2].every(i => Math.abs(b.lo[i] + e[i]) < 0.004 && Math.abs(b.hi[i] - e[i]) < 0.004)) return p;
+  if (p.st.kind !== 'box' && Math.abs(b.lo[0] + e[0]) < 0.004 && Math.abs(b.hi[0] - e[0]) < 0.004 && [1, 2].every(i => b.lo[i] + e[i] < 0.15 && e[i] - b.hi[i] < 0.15)) return p;   // a dowel with a notch in its side, or a flat along it no deeper than 1.5 mm, is still a dowel: it goes in its hole, and is driven and sawn off as one
   const q = recut(p, b); q.grp = p.grp; q.float = p.float; if (SB.sel === p) SB.sel = q; removePiece(p); return q;
 }
 function addCut(p, cut) { p.cuts.push(cut); regeo(p); return tighten(p); }
@@ -451,7 +452,7 @@ function raspPose(name, at, along, out, slide, rate) {      // along: the corner
   toolPose(name, P.copy(at).addScaledVector(H, slide - 9), SQ.setFromRotationMatrix(RASPW.makeBasis(H, Y, Z).multiply(RASPU)), rate, at, out);
 }
 function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain, its handle (the models' -x end) toward you
-  const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]);
+  const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? endWay(p) : AXV[0]);      // on an end, across its level side (07f-round.js)
   if (p.mesh.worldToLocal(VA.copy(camera.position)).sub(p.mesh.worldToLocal(VB.copy(pk.point))).dot(x) > 0) x.negate(); const z = V3(0, 0, 0).crossVectors(x, y);
   const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30, pk.point, n);
 }
@@ -460,8 +461,10 @@ function idle(name, kind, pk) {                              // a tool with noth
   if (pk) toolOn(name, h, pickN(pk), r[0], r[1], r[2], r[3], r[4]); else toolTo(name, h.x, h.y + r[0], h.z, r[1], r[2], r[3], r[4]);
 }
 function drillTarget(pk, t) {
-  const p = pk.object.userData.p, f = faceOf(pk), ax = f.ax, sg = f.sg; if (p.st.kind === 'round' && ax !== 0) return { p, bad: true };
+  const p = pk.object.userData.p, rs = roundSide(p, pk), f = rs || faceOf(pk), ax = f.ax, sg = f.sg;      // across a dowel too, square to the flat laid to its side (07f-round.js), for a pin or a peg
   const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
+  if (rs) { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel: it would cut it in two. Take a smaller one ([).' }; const j = 3 - ax, mx = p.st.r - r - 0.1, c = drillCatch(p, l, 0, h[0]);
+    l[j] = Math.abs(l[j]) < 0.3 ? 0 : clamp(snap(l[j]), -mx, mx); l[0] = clamp(c[0], -(h[0] - r - 0.1), h[0] - r - 0.1); return { p, ax, sg, l, r, thick: h[ax] * 2, lines: c[1], side: true }; }      // through its middle, unless pointed well off it
   if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
   let lines = 0; if (p.st.kind !== 'round') for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1), c = drillCatch(p, l, i, h[i]); lines += c[1]; l[i] = clamp(c[0], -mx, mx); }
   return { p, ax, sg, l, r, thick: h[ax] * 2, lines };
