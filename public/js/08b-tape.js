@@ -221,9 +221,7 @@ function tapeKeys(a) {                                       // the line of keys
 /* Where a label can stand on the screen so as not to cover a tool: over the top of it. In pixels. */
 const TBX = new THREE.Box3(), TC = V3(0, 0, 0);
 function toolTop(g, at) {
-  let bb = g.userData.bb; if (!bb) { bb = new THREE.Box3();                                                   // the box round what is seen of it, found once. From the triangles, not the points: the tape's case shares its points with the blade it has lost
-    for (const c of g.children) if (c.isMesh && c.visible) { const pos = c.geometry.attributes.position, ix = c.geometry.index, n = ix ? ix.count : pos.count; TBX.makeEmpty(); for (let i = 0; i < n; i++) TBX.expandByPoint(TC.fromBufferAttribute(pos, ix ? ix.getX(i) : i)); if (!TBX.isEmpty()) bb.union(TBX.applyMatrix4(c.matrix)); }
-    if (bb.isEmpty()) bb.setFromCenterAndSize(V3(0, 0, 0), V3(1, 1, 1)); g.userData.bb = bb; }
+  const bb = toolBox(g);
   const W = window.innerWidth, H = window.innerHeight; let top = (1 - TC.copy(at).project(camera).y) / 2 * H; const x = (TC.x + 1) / 2 * W;
   for (let i = 0; i < 8; i++) { TC.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(g.matrixWorld).project(camera); if (TC.z < 1) top = Math.min(top, (1 - TC.y) / 2 * H); }
   return [clamp(x, 120, W - 120), Math.max(84, top - 10)];
