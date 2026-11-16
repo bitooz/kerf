@@ -419,15 +419,20 @@ function applyHold(name, kind) {
   HQ.setFromAxisAngle(u.n, g[0]); if (g[1] && !FLAT[kind]) HQ.multiply(QT.setFromAxisAngle(level(SV[4], cam.caz + Math.PI / 2, u.n), -g[1]));
   u.q.premultiply(HQ); SV[5].set(u.t[0] - u.w.x, u.t[1] - u.w.y, u.t[2] - u.w.z).applyQuaternion(HQ); u.t[0] = u.w.x + SV[5].x; u.t[1] = u.w.y + SV[5].y; u.t[2] = u.w.z + SV[5].z;
 }
-/* A saw is held as on film (models/notes): the handle up toward the sawyer and the toe down, the teeth set first on the far corner; as the cut goes down the saw is brought level
-   across the top. SAWTILT: how steeply each is held to begin, in radians: a Western panel saw near 40°, a frame saw a little less, a ryoba pulled lower, a dozuki almost level.
+/* A saw is held as on film (notes.md): over the wood, the handle up toward the sawyer and the toe set on the far corner, the blade rising from it toward the hand; so it shows
+   which way the cut will go, and nothing of it is down in the bench. In the cut it is down in the kerf at the line, the teeth at the depth reached, near level: the handle is
+   raised only as far as the toe can dip and stay above the underside of the wood, which is less and less as the cut goes down. SAWTILT: how steeply each is held over the wood
+   (a Western panel saw near 40°, a frame saw a little less, a ryoba lower, a dozuki almost level). SAWTOE: how far each model's toe runs out past its origin.
    The handle is on the side the view is from. y over the half thickness is a saw over the wood; under it, a saw in its cut, that far down. */
-const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SCL = V3(0, 0, 0);
+const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SAWTOE = { saw: 24, ryoba: 15, dozuki: 12, frame: 36 }, SAWTEETH = { saw: 0.4, ryoba: 0.2, dozuki: 0.1, frame: 3.3 }, SCL = V3(0, 0, 0);   // SAWTEETH: how far the lowest of the saw (the points of the teeth; the frame saw's handles) stands below the model's origin
 function sawPose(name, p, x, a, rip, s, y, off, rate) {
-  const cl = p.mesh.worldToLocal(SCL.copy(camera.position)), hs = (rip ? cl.x : cl.z) >= 0 ? 1 : -1, k = clamp((p.hy - y) / (2 * p.hy), 0, 1), tilt = (SAWTILT[name] || 0.5) * (1 - k) + 0.1 * k;
+  const cl = p.mesh.worldToLocal(SCL.copy(camera.position)), hs = (rip ? cl.x : cl.z) >= 0 ? 1 : -1, toe = SAWTOE[name] || 20, base = SAWTILT[name] || 0.5;
+  let tilt;
+  if (y > p.hy) { tilt = base; const run = toe * Math.cos(tilt); y += toe * Math.sin(tilt);                                              // over the wood: the toe's tip on the far corner (on the pointer, ripping)
+    off = rip ? off + hs * run : -hs * (p.hz - 0.2) + hs * run * Math.cos(a); }
+  else { const th = SAWTEETH[name] || 0.2; y = Math.max(y, th - p.hy); const room = Math.max(0, p.hy + y - th); tilt = Math.min(base * 0.3, Math.asin(clamp(room / toe, 0, 1))); }   // in the cut: the points of the teeth no lower than the underside; room is how far above it they are
   const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], (rip ? Math.PI / 2 : a) + (hs < 0 ? Math.PI : 0))); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI));
   q.multiply(QT.setFromAxisAngle(AXV[0], -tilt));                                                                                      // the handle raised, away from the wood
-  if (!rip) off -= hs * (p.hz / Math.cos(a) - 0.3) * (1 - k);                                                                           // the teeth on the far corner, coming to the middle as it goes down
   toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate); tools[name].userData.fix = true;
 }
 function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate, null, V3(n.x, n.y, n.z).applyQuaternion(p.mesh.quaternion)); }
