@@ -116,7 +116,7 @@ function tapePoint(ln, sg, sp) {                             // the reading the 
   let d = Math.round(raw / step) * step, note = ''; if (d > sp.L - 0.05) d = Math.floor((sp.L - 0.05) / step) * step; if (d < step) d = Math.min(step, sp.L / 2);
   let best = Math.min(step * 0.75, 7 / ppc); const tryAt = (v, say) => { const e = Math.abs(v - raw); if (v > 0.05 && v < sp.L - 0.05 && e < best) { best = e; d = v; note = say; } };      // what is worth catching wins over the steps beside it, but leaves each of them some room
   if (!ln.ax) { for (const m of p.marks) if (!m.along) tryAt(sg * (sp.ex - m.x), m.kind ? 'on your mark' : 'on the pencil line'); for (const v of tapeLens(p)) tryAt(v + sp.off, 'a length on the cut list'); }      // the plan's lengths are along the middle of the part
-  else if (ln.ax === 2) for (const m of p.marks) if (m.along) tryAt(sg * (sp.ex - m.z), 'on the pencil line');
+  else if (ln.ax === 2) for (const m of p.marks) if (m.along && p.st.kind === 'box') tryAt(sg * (sp.ex - m.z), 'on the pencil line');
   return { d: Math.round(d * 100) / 100, note, step };
 }
 const tapeTyped = () => { const v = TAPE.inp ? parseFloat(TAPE.inp.value.replace(',', '.')) : NaN; return isFinite(v) ? Math.round(v * 100) / 100 : null; };   // the length in the box: typed in centimetres, to a tenth of a millimetre
@@ -167,6 +167,7 @@ function tapeAim(pk) {
 function tapeMark(a) {                                       // where the measure reads: the tape leaves a crow's foot at the edge of its blade, the square and the ruler a line across. Either remembers which end it was measured from. Says whether it drew one
   if (!a || a.end || a.p.gone || a.past) return false; const p = a.p, ln = a.ln;
   if (ln.ax) {                                                                                                                                 // across the part: a line along it at that width, which the rip saw takes to; through its thickness, nothing can be drawn
+    if (p.st.kind !== 'box') { toast(cmS(a.d) + ' cm across. A line along a dowel is snapped with the ink line (key 3).'); return false; }      // a dowel's line along it is held as an angle round it (07f-round.js)
     if (ln.ax !== 2 || ln.f !== 1) { toast(cmS(a.d) + ' cm across. Nothing is drawn on a face this narrow: lines along a part go on its wide face.'); return false; }
     if (p.marks.some(m => m.along && Math.abs(m.z - a.x) < 0.05)) { toast('There is a line there already, ' + cmS(a.d) + ' cm from the edge.'); return false; }
     addMark(p, { z: a.x, along: true, w: TB.pencil.lw || 0.07, from: a.sg }); scratch(); toast('A line along the part, ' + cmS(a.d) + ' cm from the edge. A rip saw (the ryoba, C to rip) takes to it.'); return true; }
