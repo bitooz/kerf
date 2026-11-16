@@ -24,21 +24,28 @@ const sawHalf = (p, v) => Math.abs(v.x) * p.hx + Math.abs(v.y) * p.hy + Math.abs
    the lowest of the saw (the points of the teeth; the frame saw's handles) stands below the model's origin. The handle is on the side the view is from.
    e: the way in (sawWay), or for the flush cut the side of the part as a number. y over the half thickness is a saw over the wood; under it, a saw in its cut, that far down. */
 const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SAWTOE = { saw: 24, ryoba: 15, dozuki: 12, frame: 36 }, SAWTEETH = { saw: 0.4, ryoba: 0.2, dozuki: 0.1, frame: 3.3 }, SCL = V3(0, 0, 0), SWM = new THREE.Matrix4(), SAWHELD = { on: false };
+/* Which way the sawyer is, in the part's frame: back from the eye along the way it looks, and down the screen. Not from the eye to the line: looking straight down, the eye is
+   right over the line and that way is nothing, so the saw swung round to whatever was left of it. From above, toward you is the bottom of the screen. */
+const EYEQ = new THREE.Quaternion();
+function eyeWay(p) { const m = camera.matrixWorld.elements; return SCL.set(m[8] - m[4], m[9] - m[5], m[10] - m[6]).applyQuaternion(EYEQ.copy(p.mesh.quaternion).invert()); }
 function sawFrame(p, x, a, rip, e) {                         // the blade's own axes in the part's frame: N square to the blade, B along it toward the handle; O, the middle of the line
   const N = rip ? V3(0, 0, 1) : V3(Math.cos(a), 0, -Math.sin(a)), B = V3(0, 0, 0).crossVectors(N, e).normalize(), O = rip ? V3(0, 0, x) : V3(x, 0, 0);
-  if (p.mesh.worldToLocal(SCL.copy(camera.position)).sub(O).dot(B) < 0) { N.negate(); B.negate(); } return { N, B, O };
+  if (eyeWay(p).dot(B) < 0) { N.negate(); B.negate(); } return { N, B, O };
 }
 function sawPose(name, p, x, a, rip, e, y, off, rate) {
   SAWHELD.on = false; const flush = typeof e === 'number'; if (flush) e = V3(0, e, 0); const { N, B, O } = sawFrame(p, x, a, rip, e), toe = SAWTOE[name] || 20, base = SAWTILT[name] || 0.5, ca = Math.cos(a), he = sawHalf(p, e), hb = rip ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize());
   let tilt, t;                                                                                                                         // t: how far along the blade's line from its middle, toward the handle
   if (y > he) { tilt = base;                                                                                                            // over the wood: the toe's tip on the far corner (on the pointer, ripping)
-    const c = p.mesh.worldToLocal(camera.position.clone()).sub(O), up = c.dot(e) / c.length(); c.addScaledVector(e, -c.dot(e)).normalize(); SAWHELD.on = !flush && Math.abs(c.dot(B)) < 0.9;
-    if (SAWHELD.on) { B.copy(c.applyAxisAngle(e, Math.sign(SCL.crossVectors(c, B).dot(e)) * 0.3)); N.crossVectors(e, B); tilt = clamp(Math.asin(clamp(up, 0, 1)) - 0.2, 0.12, base); }   // a line across the view: held pointing away at the line, a little to the side and below the eye, until you step round behind it
+    const c0 = p.mesh.worldToLocal(camera.position.clone()).sub(O), up = c0.dot(e) / c0.length(), c = eyeWay(p).clone(); c.addScaledVector(e, -c.dot(e)).normalize(); SAWHELD.on = !flush && Math.abs(c.dot(B)) < 0.9;
+    if (SAWHELD.on) { B.copy(c.applyAxisAngle(e, Math.sign(SCL.crossVectors(c, B).dot(e)) * 0.3 * clamp((1 - up) * 3, 0, 1))); N.crossVectors(e, B); tilt = clamp(Math.asin(clamp(up, 0, 1)) - 0.2, 0.12, base); }   // a line across the view: held pointing away at the line, a little to the side and below the eye (straight up the screen, from above), until you step round behind it
     const run = toe * Math.cos(tilt); y += toe * Math.sin(tilt); t = SAWHELD.on ? run : rip ? Math.sign(B.x) * off + run : (-(hb - 0.2) + run * ca) / ca; }
   else { const th = SAWTEETH[name] || 0.2; y = Math.max(y, th - he); const room = Math.max(0, he + y - th); tilt = Math.min(base * 0.3, Math.asin(clamp(room / toe, 0, 1)));   // in the cut: the points of the teeth no lower than the underside
     t = rip ? Math.sign(B.x) * off : off / ca; }
   const q = p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(SWM.makeBasis(N, e, B))).multiply(QT.setFromAxisAngle(AXV[0], -tilt));   // blade upright, teeth down into the face, handle raised
-  toolPose(name, p.mesh.localToWorld(O.clone().addScaledVector(B, t).addScaledVector(e, y)), q, rate); tools[name].userData.fix = true;
+  /* Held over the wood (not in its cut, and not laid flat for a flush cut) it is in your hand like any tool: Option and two fingers, or , . < >, turn it and tip it about the toe's
+     tip where it touches the wood (applyHold). The click still puts it in the line. In the cut it goes as the cut has it. */
+  const free = y > he && !flush, tip = free ? p.mesh.localToWorld(O.clone().addScaledVector(B, t - toe * Math.cos(tilt)).addScaledVector(e, y - toe * Math.sin(tilt))) : null;
+  toolPose(name, p.mesh.localToWorld(O.clone().addScaledVector(B, t).addScaledVector(e, y)), q, rate, tip, free ? e.clone().applyQuaternion(p.mesh.quaternion) : null); tools[name].userData.fix = !free;
 }
 /* Nobody saws from the side. The sawyer stands behind the line, the eye over the back of the blade and the arm in line with it, so that the stroke goes away and comes back:
    that is how one sees that the saw runs true, and it is why the stroke here is a drag up and down the screen. So when a cut is started the view steps round behind the
