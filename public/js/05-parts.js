@@ -437,9 +437,9 @@ function strikePose(name, at, n, raise, rate) {              // at: the point st
 /* A fret saw standing in its cut: the blade through the wood and leaning toward the hand, its frame turned so that it is seen from the side. FRET: how far the blade runs beyond the model's origin. */
 const FRET = { coping: 8, mawashi: 12.2, gangsi: 13.8 };
 function fretPose(name, at, n, bob, rate) {                  // bob: how far along its blade the stroke has it just now
-  const [X, Y, Z, A, H, P] = SV; level(A, cam.caz + 0.7, n); Z.copy(n).multiplyScalar(Math.cos(0.5)).addScaledVector(A, Math.sin(0.5));
-  X.set(Math.sin(cam.caz), 0.5, Math.cos(cam.caz)); X.addScaledVector(Z, -X.dot(Z)).normalize(); Y.crossVectors(Z, X);
-  toolPose(name, P.copy(at).addScaledVector(Z, (FRET[name] || 8) - 1.6 + bob), SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z)), rate, at, n);
+  const [X, Y, Z, A, H, P] = SV; Z.copy(n);                                                                                    // held upright over the wood, as it will go into it: the frame out to the side, seen side on
+  Y.setFromMatrixColumn(camera.matrixWorld, 0); Y.addScaledVector(Z, -Y.dot(Z)); if (Y.lengthSq() < 1e-4) Y.set(1, 0, 0); Y.normalize(); X.crossVectors(Y, Z);
+  toolPose(name, P.copy(at).addScaledVector(Z, (FRET[name] || 8) + 1 + bob), SQ.setFromRotationMatrix(M4.makeBasis(X, Y, Z)), rate, at, n);      // held over the wood, the blade's end a centimetre above it: not in it
 }
 /* A rasp or a file laid to the wood: along the corner it is taking off (or over the face, when it is at no corner), its flat on the wood, the far end low and the handle out toward the hand.
    The models stand leaning on their tips, 0.55 from upright, flat face to the back: RASPU undoes that. */
