@@ -118,7 +118,7 @@ function newPiece(o) {
   const er = (o.er || [0, 0, 0, 0]).slice(); for (let i = 0; i < 4; i++) er[i] = box ? Math.max(0, Math.min(er[i], st.w - er[i ^ 1], st.t - er[3 - i])) : 0;   // two rounded corners cannot overlap on a face
   const base = spMats(o.sp), long = base.long.clone(), end = base.end.clone(), id = ++SB.n, hz = box ? st.w / 2 : st.r;
   const p = { id, st, sp: o.sp, L: o.L, off: o.off || 0, skL, skR, hx: o.L / 2, hy: box ? st.t / 2 : st.r, hz, ext: o.L / 2 + Math.max(Math.abs(Math.tan(skL)), Math.abs(Math.tan(skR))) * hz,
-    mesh: null, long, end, grp: id, er, art: {}, holes: [], marks: [], cuts: box && o.cuts ? o.cuts : [], nails: [], uo: o.uo ? o.uo.slice() : [0, 0], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
+    mesh: null, long, end, grp: id, er, art: {}, holes: [], marks: [], cuts: o.cuts || [], nails: [], uo: o.uo ? o.uo.slice() : [0, 0], rough: o.rough == null ? 0.6 : o.rough, fin: o.fin || 'bare', float: false, box: new THREE.Box3() };
   const mesh = p.mesh = new THREE.Mesh(build(p), box ? [end, end, long, long, long, long] : [long, end, end]);
   mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); mesh.userData.p = p; shaded(p); SB.pieces.push(p); SB.meshes.push(mesh); applyLook(p); touch(p); return p;
 }
@@ -330,6 +330,7 @@ function remake(p, o) {                                      // a new part stand
 function recut(p, b, extra) {                                // p made again from timber that just fills the box b (in p's own frame), with every cut it has and those in extra. A mitred end or a rounded corner becomes a cut like any other
   const size = [0, 1, 2].map(i => b.hi[i] - b.lo[i]), c = [0, 1, 2].map(i => (b.hi[i] + b.lo[i]) / 2), cuts = p.cuts.concat(extra || []), half = [p.hx, p.hy, p.hz];
   if (p.skL || p.skR) for (const pl of stockPlanes(p).slice(0, 2)) cuts.push({ K: [[-pl.n[0], -pl.n[1], -pl.n[2], -pl.d]] });
+  if (p.st.kind !== 'box') for (const pl of stockPlanes(p).slice(2)) cuts.push({ K: [[-pl.n[0], -pl.n[1], -pl.n[2], -pl.d, 0, 0, 0]] });     // a piece of a dowel: its round side, as the cuts that leave it
   const sg = [[1, 1], [1, -1], [-1, -1], [-1, 1]];
   for (let i = 0; i < 4; i++) { const r = p.er[i]; if (r <= 0.01) continue; const cy = sg[i][0] * (p.hy - r), cz = sg[i][1] * (p.hz - r), a1 = -i * Math.PI / 2, a0 = a1 + Math.PI / 2;
     for (let k = 0; k < 6; k++) { const a = a0 + (a1 - a0) * (k + 0.5) / 6; cuts.push({ K: [[0, -Math.cos(a), -Math.sin(a), -(cy * Math.cos(a) + cz * Math.sin(a) + r), 0, cy, cz]] }); } }
