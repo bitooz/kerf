@@ -2,6 +2,7 @@
 'use strict';
 /* ---------- input */
 function sbDown() {
+  if (SB.noRoom && ROOMLESS[tool().kind]) { toast(SB.noRoom); return; }                       // the tool could not get in there
   const pk = sbPick(), p = pk ? pk.object.userData.p : null, t = tool(), k = t.kind;
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
   if (k === 'dist') { if (TAPE.inp) TAPE.inp.blur(); tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
@@ -105,6 +106,7 @@ function sbMove(dx, dy, dtm) {
     if (f.stage === 'mark') { const l = facePoint(f.p, f.ax, f.s); if (!l) return; if (f.shape === 'free') { const q = f.path[f.path.length - 1]; if (Math.hypot(l[iu] - q[0], l[iv] - q[1]) > 0.08 && f.path.length < 4000) f.path.push([l[iu], l[iv]]); } else { f.u1 = snap(l[iu]); f.v1 = snap(l[iv]); } }
     else { if (f.need || f.wait) return; const moved = Math.abs(dy); if (moved < 0.5) return; S.spd = lerp(S.spd, moved / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1; f.prog += moved * 0.02 * t.rate / SPECIES[f.p.sp].hard / clamp(half(f.p)[f.ax] * 2 / 1.8, 0.6, 3);
       if (Math.random() < 0.5) { const w = tools[t.m].position; dust(w.x, w.y, w.z, 1, 1, 8, 0); } if (f.prog >= f.len) fretFinish(t); }
+  } else if (SB.noRoom && ROOMLESS[k] && S.down) { return;
   } else if (k === 'rasp' && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); if (!SB.rasp) return; SB.acc += px; if (SB.acc >= t.pass) { SB.acc = 0; raspCut(SB.rasp, t); SB.rasp = null; }
   } else if (SB.pen && S.down) { S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); penMove();
