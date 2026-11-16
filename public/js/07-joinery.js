@@ -56,7 +56,7 @@ function chiselFrame(dt, t, pk, p, m) {
     if (c.stage === 'mark') text = mm2(Math.min(r.ub, h[iu]) - Math.max(r.ua, -h[iu])) + ' × ' + mm2(Math.min(r.vb, h[iv]) - Math.max(r.va, -h[iv])) + ' mm' + (c.dove ? ' · dovetail' : c.lean ? ' · leaning ' + SAW_ANGLES[SB.lean] + '°' : '') + ' · ' + (SB.thru ? 'right through' : 'stop at ' + mm2(SB.stop) + ' mm');
     else { text = mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm'; meter('Depth', mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm', c.depth / c.stop, 0, 0, false); if (S.down && pk && p === c.p) { c.rep -= dt; if (c.rep <= 0) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.17; } } } }
   else if (p) { const f = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = 'A dowel cannot be chiselled.'; else if (!f) text = 'Set the chisel square on a flat face.';
-    else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[f.ax].map(i => mm2(h[i] - Math.abs(snap(f.l[i]))) + ' mm from the ' + nm[i]).join(' · '); } }
+    else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[f.ax].map(i => cm2(h[i] - Math.abs(snap(f.l[i]))) + ' cm from the ' + nm[i]).join(' · '); } }
   if (pk) toolOn(m, pk.point, pickN(pk), (SB.swing > 0 ? 2.2 : 0.1), 0, 0.4, 0, 45); return [text, !!pk];
 }
 
@@ -126,7 +126,7 @@ function fretFrame(dt, t, pk, p, m) {
     const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = f.s; l[iu] = at[0]; l[iv] = at[1]; const w = f.p.mesh.localToWorld(V3(l[0], l[1], l[2])); fretPose(m, w, VE.copy(AXV[f.ax]).multiplyScalar(f.sg).applyQuaternion(f.p.mesh.quaternion), Math.sin(S.time * 18) * (S.down ? 0.9 : 0), 40);
     meter('Sawn', Math.round(f.prog / f.len * 100) + '%', f.prog / f.len, 0, 0, false); sawOn = true; aSet('sawBP', 'frequency', S.sawDir > 0 ? 2600 : 1900, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.3 * (S.down ? 1 : 0)); return [mm2(f.len - f.prog) + ' mm to go', true, false, true]; }
   else if (p) { const fc = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = flushAt(p, pk.point) ? 'A dowel cannot be sawn to a shape. To trim it flush, use a hand saw.' : 'A dowel cannot be sawn to a shape.'; else if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.';
-    else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[fc.ax].map(i => mm2(h[i] - Math.abs(snap(fc.l[i]))) + ' mm from the ' + nm[i]).join(' · ') + ' · ' + FSHAPES[SB.fshape][1].toLowerCase(); } }
+    else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[fc.ax].map(i => cm2(h[i] - Math.abs(snap(fc.l[i]))) + ' cm from the ' + nm[i]).join(' · ') + ' · ' + FSHAPES[SB.fshape][1].toLowerCase(); } }
   if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [text, !!pk, false, sawOn];
 }
 

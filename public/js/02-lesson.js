@@ -156,7 +156,7 @@ function toHoles() {
   guideX = add(new THREE.BoxGeometry(1, 0.012, 0.06), ghost, 0, 0, 0, false); guideZ = add(new THREE.BoxGeometry(0.06, 0.012, 1), ghost, 0, 0, 0, false); guideX.visible = guideZ.visible = false;
   ring = add(new THREE.RingGeometry(PLAN.legR - 0.08, PLAN.legR + 0.05, 40), kerfGhost, 0, 0, 0, false); ring.rotation.x = -Math.PI / 2; ring.visible = false;
   curRow('sock');
-  step('4 · Mark four sockets', 'The seat is face down. Each leg sits ' + mm(PLAN.inset) + ' mm in from both edges. Click once near each corner to pencil a cross. Click again in a corner to move its cross.', 'Scroll: zoom · Right-drag or Q/E: look around');
+  step('4 · Mark four sockets', 'The seat is face down. Each leg sits ' + cm2(PLAN.inset) + ' cm in from both edges. Click once near each corner to pencil a cross. Click again in a corner to move its cross.', 'Scroll: zoom · Right-drag or Q/E: look around');
 }
 function seatHover() {
   const s = S.seat, top = MAT + PLAN.seatT, p = pointOnY(top); S.hover = p ? p.clone() : null; if (!p) return null;
@@ -309,7 +309,7 @@ function update(dt) {
   if (S.mode === 'holes') {
     const h = seatHover(); guideX.visible = guideZ.visible = !!h;
     if (h) { const y = MAT + PLAN.seatT + 0.012; guideX.scale.x = h.ex; guideX.position.set(h.x + h.sx * h.ex / 2, y, h.z); guideZ.scale.z = h.ez; guideZ.position.set(h.x, y, h.z + h.sz * h.ez / 2);
-      toolTo('pencil', h.x, y, h.z, 0, 0.4, 0, 22); tipText = mm(h.ex) + ' mm from the side · ' + mm(h.ez) + ' mm from the ' + (h.sz > 0 ? 'front' : 'back'); } else toolHome('pencil');
+      toolTo('pencil', h.x, y, h.z, 0, 0.4, 0, 22); tipText = cm2(h.ex) + ' cm from the side · ' + cm2(h.ez) + ' cm from the ' + (h.sz > 0 ? 'front' : 'back'); } else toolHome('pencil');
   }
   if (S.mode === 'drill') {
     const top = MAT + PLAN.seatT, bit = tools.drill.userData.bit;

@@ -20,7 +20,7 @@ function sbUpdate(dt) {
   else if (k === 'caliper') { const c = calFrame(dt, pk, p, m); text = c.text; posed = c.posed; ctag = c.tag; }
   else if (k === 'mark') {
     if (p && t.along) { let z = null; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind === 'box' && SB.gauge <= p.hz * 2 - 0.2) z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = aimZ(p, pk.point);
-      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = mm2(z + p.hz) + ' mm | ' + mm2(p.hz - z) + ' mm from the edges'; } else text = 'Too narrow for that.'; }
+      if (z != null) { showPrev(ghostLine, p, 0, 0, z, p.hx * 2, p.hy * 2 + 0.04, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = cm2(z + p.hz) + ' cm | ' + cm2(p.hz - z) + ' cm from the edges'; } else text = 'Too narrow for that.'; }
     else if (p) { const g = markAim(p, pk); if (g) { const x = g.x, at = squareAt(p, pk, x, g.tick && g.tick.from ? g.tick.from : -1);      // the square in the other hand, and the pencil against its blade
         showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, at || pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true; text = (g.tick ? 'click: square a line across your mark · ' : g.line ? 'on your line · Shift-click rubs it out · ' : '') + cmS(x + p.hx) + ' cm | ' + cmS(p.hx - x) + ' cm'; } }
   } else if (k === 'saw') {
@@ -51,7 +51,7 @@ function sbUpdate(dt) {
         if (ringPrev.parent !== g.p.mesh) g.p.mesh.add(ringPrev); ringPrev.visible = true; ringPrev.scale.setScalar(g.r); const n = VB.copy(AXV[g.ax]).multiplyScalar(g.sg);
         ringPrev.position.set(g.l[0], g.l[1], g.l[2]).addScaledVector(n, 0.016); ringPrev.quaternion.setFromUnitVectors(AXV[2], n); drillPose(m, g.p, g.ax, g.sg, g.l, -1.2, 24); aimDrill(g); posed = true;
         const hh = [g.p.hx, g.p.hy, g.p.hz], nm = ['end', 'face', 'edge'];
-        text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => mm2(hh[i] - Math.abs(g.l[i])) + ' mm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
+        text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => cm2(hh[i] - Math.abs(g.l[i])) + ' cm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
       } else if (g) text = 'Drill into the end of a dowel, not its side.';
     }
   } else if (k === 'chisel' || k === 'fret' || k === 'rasp' || k === 'nail') { const r = (k === 'chisel' ? chiselFrame : k === 'fret' ? fretFrame : k === 'rasp' ? raspFrame : nailFrame)(dt, t, pk, p, m); text = r[0]; posed = r[1]; rub = !!r[2]; sawOn = !!r[3]; }
@@ -89,10 +89,10 @@ const PL = (s, L, x, y, z, o, mit) => ({ s, L, pos: [x, y, z], o: o || 'xyz', mi
 const four = f => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => f(a, b));
 const PLANS = [
   { id: 'board', name: 'Cutting board', level: 1, note: 'One cut. Then sand it right down and oil it.', parts: [PL('slab', 40, 0, 1.6, 0)] },
-  { id: 'stool', name: 'Stool', level: 1, note: 'Four Ø38 sockets in the seat, 20 mm deep and 60 mm in from the edges.', parts: [PL('slab', 30, 0, 43.6, 0), ...four((a, b) => PL('d38', 44, a * 9, 22, b * 9, 'yxz'))] },
+  { id: 'stool', name: 'Stool', level: 1, note: 'Four Ø38 sockets in the seat, 20 mm deep and 6 cm in from the edges.', parts: [PL('slab', 30, 0, 43.6, 0), ...four((a, b) => PL('d38', 44, a * 9, 22, b * 9, 'yxz'))] },
   { id: 'crate', name: 'Crate', level: 1, note: 'The short ends fit between the long sides.', parts: [PL('b30', 40, 0, 0.9, 0), PL('b15', 40, 0, 9.3, 14.1, 'xzy'), PL('b15', 40, 0, 9.3, -14.1, 'xzy'), PL('b15', 26.4, 19.1, 9.3, 0, 'zxy'), PL('b15', 26.4, -19.1, 9.3, 0, 'zxy')] },
   { id: 'frame', name: 'Picture frame', level: 2, note: 'Set the saw to 45°, and turn it the other way for the second end. Lengths are along the centre of the board.', parts: [PL('b6', 34, 0, 0.9, 17, 'xyz', [-45, 45]), PL('b6', 34, 0, 0.9, -17, 'xyz', [45, -45]), PL('b6', 34, 17, 0.9, 0, 'zyx', [-45, 45]), PL('b6', 34, -17, 0.9, 0, 'zyx', [45, -45])] },
-  { id: 'rack', name: 'Coat rack', level: 2, note: 'Five Ø19 sockets, 10 mm deep, 150 mm apart.', parts: [PL('b15', 80, 0, 7.5, 0, 'xzy'), ...[-30, -15, 0, 15, 30].map(x => PL('d19', 10, x, 7.5, 4.9, 'zyx'))] },
+  { id: 'rack', name: 'Coat rack', level: 2, note: 'Five Ø19 sockets, 10 mm deep, 15 cm apart.', parts: [PL('b15', 80, 0, 7.5, 0, 'xzy'), ...[-30, -15, 0, 15, 30].map(x => PL('d19', 10, x, 7.5, 4.9, 'zyx'))] },
   { id: 'car', name: 'Toy car', level: 2, note: 'Two Ø10 holes through the body for the axles. Each wheel is a 15 mm slice of Ø38 dowel with a Ø10 hole in its centre.', parts: [PL('sq4', 16, 0, 2.6, 0), PL('sq4', 6, -2, 6.6, 0), PL('d10', 8, 5, 1.9, 0, 'zyx'), PL('d10', 8, -5, 1.9, 0, 'zyx'), ...four((a, b) => PL('d38', 1.5, a * 5, 1.9, b * 3, 'zyx'))] },
   { id: 'bench', name: 'Bench', level: 2, note: 'The rail runs between the two legs, on edge.', parts: [PL('b30', 100, 0, 42.9, 0), PL('b30', 42, 40, 21, 0, 'yxz'), PL('b30', 42, -40, 21, 0, 'yxz'), PL('b10', 78.2, 0, 28, 0, 'xzy')] },
   { id: 'shelf', name: 'Bookshelf', level: 2, note: 'Four shelves between two sides.', parts: [PL('b20', 90, 30.9, 45, 0, 'yxz'), PL('b20', 90, -30.9, 45, 0, 'yxz'), ...[6, 33, 60, 87].map(y => PL('b20', 60, 0, y, 0))] },
