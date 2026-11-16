@@ -150,15 +150,16 @@ function fretFrame(dt, t, pk, p, m) {
 
 /* ---- rasp, knife, drawknife: take the corner off an edge. The new corners can be taken off in turn, which is how a square block becomes a round shape */
 function nearCrease(p, l) {
-  let best = null, bd = 1.5; for (const e of partCreases(p)) { const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], dz = e.b[2] - e.a[2], L2 = dx * dx + dy * dy + dz * dz; if (L2 < 0.04) continue; const t = clamp(((l[0] - e.a[0]) * dx + (l[1] - e.a[1]) * dy + (l[2] - e.a[2]) * dz) / L2, 0, 1), c = [e.a[0] + dx * t, e.a[1] + dy * t, e.a[2] + dz * t], d = Math.hypot(c[0] - l[0], c[1] - l[1], c[2] - l[2]);
-    if (d < bd) { bd = d; const L = Math.sqrt(L2); best = { c, e: [dx / L, dy / L, dz / L], n1: e.n1, n2: e.n2, a: e.a, b: e.b }; } }
+  let best = null, bd = 1.5; for (const e of partCreases(p)) { if (e.seam) continue; const dx = e.b[0] - e.a[0], dy = e.b[1] - e.a[1], dz = e.b[2] - e.a[2], L2 = dx * dx + dy * dy + dz * dz; if (L2 < 0.04) continue; const t = clamp(((l[0] - e.a[0]) * dx + (l[1] - e.a[1]) * dy + (l[2] - e.a[2]) * dz) / L2, 0, 1), c = [e.a[0] + dx * t, e.a[1] + dy * t, e.a[2] + dz * t], d = Math.hypot(c[0] - l[0], c[1] - l[1], c[2] - l[2]);
+    if (d < bd) { bd = d; const L = Math.sqrt(L2); best = { c, e: [dx / L, dy / L, dz / L], n1: e.n1, n2: e.n2, a: e.a, b: e.b, soft: e.soft }; } }
   if (!best) return null; const B = best, same = (u, v) => kdot(u, v) > 0.9999, at = q => (q[0] - B.c[0]) * B.e[0] + (q[1] - B.c[1]) * B.e[1] + (q[2] - B.c[2]) * B.e[2], off = q => { const t = at(q); return Math.hypot(q[0] - B.c[0] - B.e[0] * t, q[1] - B.c[1] - B.e[1] * t, q[2] - B.c[2] - B.e[2] * t); };
   let s0 = at(B.a), s1 = at(B.b), grew = true; if (s0 > s1) { const t = s0; s0 = s1; s1 = t; }             // the same corner often comes in several lengths end to end: they are worked as one
   const kin = partCreases(p).filter(e => ((same(e.n1, B.n1) && same(e.n2, B.n2)) || (same(e.n1, B.n2) && same(e.n2, B.n1))) && off(e.a) < 1e-3 && off(e.b) < 1e-3).map(e => { const a = at(e.a), b = at(e.b); return a < b ? [a, b] : [b, a]; });
   while (grew) { grew = false; for (const k of kin) if (k[0] < s1 + 1e-3 && k[1] > s0 - 1e-3 && (k[0] < s0 - 1e-6 || k[1] > s1 + 1e-6)) { s0 = Math.min(s0, k[0]); s1 = Math.max(s1, k[1]); grew = true; } }
-  B.s0 = s0; B.s1 = s1; return B;
+  B.s0 = s0; B.s1 = s1; if (B.soft) { B.s0 = -Infinity; B.s1 = Infinity; } return B;      // where one side is round (a dowel's end), the flat runs on across the round as far as the tool reaches
 }
 function raspCut(r, t) {
+  if (r.F) return facetCut(r.p, r.F, t.sizes[sizeI(t)], t.leaves ? Math.max(r.p.rough, t.leaves) : Math.min(r.p.rough, 0.2));      // on a round, where there is no corner: a flat (07f-round.js)
   const p = r.p, e = r.e, nb = [e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]], nl = Math.hypot(nb[0], nb[1], nb[2]); if (nl < 1e-4) return; nb[0] /= nl; nb[1] /= nl; nb[2] /= nl;
   const d = t.sizes[sizeI(t)] * Math.min(2, Math.hypot(e.n1[0] - e.n2[0], e.n1[1] - e.n2[1], e.n1[2] - e.n2[2]) / nl);      // the flat it leaves is as wide on a blunt corner as on a square one, so it takes less off
   const c = e.c, R = d * 3 + 0.3, L = t.len / 2, ec = kdot(e.e, c), t1 = Math.min(L, e.s1), t0 = Math.max(-L, e.s0), K = [[-nb[0], -nb[1], -nb[2], -(kdot(nb, c) - d)], [e.n1[0], e.n1[1], e.n1[2], kdot(e.n1, c)], [e.n2[0], e.n2[1], e.n2[2], kdot(e.n2, c)]], cut = { K };     // the wedge between the two faces and the new flat, and nothing beyond it
@@ -167,12 +168,13 @@ function raspCut(r, t) {
 }
 function raspFrame(dt, t, pk, p, m) {
   let text = null, rub = false; SB.rasp = null;
-  if (p) { if (p.st.kind !== 'box') text = 'Only square timber can be shaped this way.'; else { const l = p.mesh.worldToLocal(FV[0].copy(pk.point)).toArray(), e = nearCrease(p, l);
-    if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
+  if (p) { { const l = p.mesh.worldToLocal(FV[0].copy(pk.point)).toArray(), F0 = p.st.kind !== 'box' ? facetAt(p, pk, t.len) : null, e = F0 ? null : nearCrease(p, l), F = F0 || (e ? null : facetAt(p, pk, t.len));      // on a dowel's side, a flat; at its end, a chamfer
+    if (F) { SB.rasp = { p, F }; showFacet(p, F); text = 'takes a flat ' + mm2(t.sizes[sizeI(t)]) + ' mm deep off the round here'; rub = S.down; }
+    else if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
       if (outLine.parent !== p.mesh) p.mesh.add(outLine); const g = outLine.geometry.attributes.position; g.setXYZ(0, a[0], a[1], a[2]); g.setXYZ(1, b[0], b[1], b[2]); g.needsUpdate = true; outLine.geometry.setDrawRange(0, 2); outLine.visible = true;
       text = 'takes ' + mm2(t.sizes[sizeI(t)]) + ' mm off this corner'; rub = S.down; } }
-    if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : VD.copy(pickN(pk));
-      raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
+    if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, F = SB.rasp && SB.rasp.F, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : F ? VD.set(F.n[0], F.n[1], F.n[2]).applyQuaternion(q) : VD.copy(pickN(pk));
+      raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : F ? VC.set(1, 0, 0).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
     else toolOn(m, pk.point, pickN(pk), (S.down ? 0.1 : 0.8), 0, cam.caz + 0.6, 0, 34); }
   return [text, !!p, rub];
 }

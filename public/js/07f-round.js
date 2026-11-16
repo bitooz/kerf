@@ -28,17 +28,18 @@ const sideAt = (p, f) => cm2(p.hx - Math.abs(f.l[0])) + ' cm from the end' + (Ma
    square to the line from the round's middle to the point, d below the surface there, so passes at the same place go deeper and passes round it bring it toward a smaller
    round. Where on a part a round surface is: a dowel's side, or a side shaded as round (a dowel's piece, a rounded corner), with the middle it is round about. */
 function roundAt(p, pk) {
-  if (!pk || !pk.face || Math.abs(pk.face.normal.x) > 0.5) return null;
+  if (!pk || !pk.face || Math.abs(pk.face.normal.x) > 0.5) return null; if (p.st.kind !== 'box') return [0, 0];      // a dowel's side, the flats already on it as well: they are worked down toward a smaller round
   if (p.skin) { const i = p.mesh.geometry.userData.poly, q = i && pk.faceIndex != null && p.skin[i[pk.faceIndex]], sm = q && q.pl.sm; return sm && sm.ax === 0 ? [sm.c[0], sm.c[1]] : null; }
   return p.st.kind !== 'box' ? [0, 0] : null;
 }
 function facetAt(p, pk, len) {                               // the flat a stroke here would take off: { c (the point, in the part's frame), n (out, square to the length), x0, x1 }, or null
   const C = roundAt(p, pk); if (!C) return null; const l = p.mesh.worldToLocal(RSV.copy(pk.point)).toArray(), dy = l[1] - C[0], dz = l[2] - C[1], rho = Math.hypot(dy, dz); if (rho < 0.05) return null;
   const all = len >= p.hx * 2, x0 = all ? -p.ext - 1 : l[0] - len / 2, x1 = all ? p.ext + 1 : l[0] + len / 2;
-  return { c: l, n: [0, dy / rho, dz / rho], C, rho, x0, x1 };
+  return { c: l, n: [0, dy / rho, dz / rho], C, rho, x0, x1, all };
 }
-function facetCut(p, F, d, rough) {                          // take the flat off. Returns the part as it now is
-  const n = F.n, k = n[1] * F.C[0] + n[2] * F.C[1] + F.rho - d, cut = { K: [[0, -n[1], -n[2], -k], [1, 0, 0, F.x1], [-1, 0, 0, -F.x0]], lo: [F.x0, -p.hy - 1, -p.hz - 1], hi: [F.x1, p.hy + 1, p.hz + 1] };
+function facetCut(p, F, d, rough) {                          // take the flat off, leaving the surface as rough as given. It runs out at its ends, as a stroke does, not in a step. Returns the part as it now is
+  const n = F.n, k = n[1] * F.C[0] + n[2] * F.C[1] + F.rho - d, g = d / Math.min(2, (F.x1 - F.x0) / 3), xr = F.x1 - d / g, xl = F.x0 + d / g;
+  const cut = { K: F.all ? [[0, -n[1], -n[2], -k]] : [[0, -n[1], -n[2], -k], [g, -n[1], -n[2], g * xr - k], [-g, -n[1], -n[2], -g * xl - k]], lo: [F.x0, -p.hy - 1, -p.hz - 1], hi: [F.x1, p.hy + 1, p.hz + 1] };
   const w = p.mesh.localToWorld(V3(F.c[0], F.c[1], F.c[2])); dust(w.x, w.y + 0.2, w.z, 3, 1.5, 9, 0);
   const q = addCut(p, cut); if (q) { q.rough = rough != null ? rough : q.rough; applyLook(q); } scratch(); return q;
 }

@@ -340,7 +340,7 @@ function tighten(p) {                                        // after a cut a pa
   if (!p.cells) return p; if (!p.cells.length) { removePiece(p); return null; }
   if (p.cells.length > 1) { const big = sunder(p); if (big) return big; }
   const b = cellsBox(p.cells), e = [p.ext, p.hy, p.hz]; if ([0, 1, 2].every(i => Math.abs(b.lo[i] + e[i]) < 0.004 && Math.abs(b.hi[i] - e[i]) < 0.004)) return p;
-  if (p.st.kind !== 'box' && Math.abs(b.lo[0] + e[0]) < 0.004 && Math.abs(b.hi[0] - e[0]) < 0.004 && [1, 2].every(i => b.lo[i] + e[i] < e[i] / 3 && e[i] - b.hi[i] < e[i] / 3)) return p;   // a dowel with a flat or a notch along its side is still a dowel: it goes in its hole, and is driven and sawn off as one
+  if (p.st.kind !== 'box' && Math.abs(b.lo[0] + e[0]) < 0.004 && Math.abs(b.hi[0] - e[0]) < 0.004 && [1, 2].every(i => b.lo[i] + e[i] < 0.15 && e[i] - b.hi[i] < 0.15)) return p;   // a dowel with a notch in its side, or a flat along it no deeper than 1.5 mm, is still a dowel: it goes in its hole, and is driven and sawn off as one
   const q = recut(p, b); q.grp = p.grp; q.float = p.float; if (SB.sel === p) SB.sel = q; removePiece(p); return q;
 }
 function addCut(p, cut) { p.cuts.push(cut); regeo(p); return tighten(p); }

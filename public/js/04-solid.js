@@ -108,11 +108,11 @@ function weld(polys) {                                       // where the corner
     if (added) { p.v = nv; p.fan = true; } }
   return polys;
 }
-function creases(polys) {                                    // the outward corners of a part: the edges a rasp or a knife can take off
+function creases(polys) {                                    // the outward corners of a part: the edges a rasp or a knife can take off. seam: where two flats of one round surface meet, which is no corner; soft: one side of it is round
   const q = v => Math.round(v[0] * 2e3) + ',' + Math.round(v[1] * 2e3) + ',' + Math.round(v[2] * 2e3), seen = new Map(), out = [];
   for (const p of polys) { const v = p.v, m = v.length; for (let i = 0; i < m; i++) { const a = v[i], b = v[(i + 1) % m], ka = q(a), kb = q(b); if (ka === kb) continue; const k = ka < kb ? ka + '|' + kb : kb + '|' + ka, o = seen.get(k);
     if (!o) { seen.set(k, { p, a, b }); continue; } if (kdot(o.p.n, p.n) > 0.9995) continue;
-    const e = [o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]], mo = kcross(e, o.p.n); if (kdot(mo, p.n) > 1e-6) out.push({ a: o.a, b: o.b, n1: o.p.n, n2: p.n }); } }
+    const e = [o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]], mo = kcross(e, o.p.n); if (kdot(mo, p.n) > 1e-6) { const s1 = o.p.pl.sm, s2 = p.pl.sm; out.push({ a: o.a, b: o.b, n1: o.p.n, n2: p.n, seam: !!(s1 && s2 && s1.ax === s2.ax && Math.abs(s1.c[0] - s2.c[0]) < 1e-6 && Math.abs(s1.c[1] - s2.c[1]) < 1e-6), soft: !!(s1 || s2) }); } } }
   return out;
 }
 function meshArrays(polys, U) {                              // triangles, with the grain laid on as it is on a plain board. U: hx, hy, off and how far the part's middle has moved (oy, oz)
