@@ -17,7 +17,7 @@ function sbDown() {
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
-    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, w = fl ? { e: V3(0, faceSign(p), 0) } : sawWay(p, rip); if (w.bad) { toast(w.bad); return; } const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
+    const fl = flushAt(p, pk.point); if (!fl && !loose(p)) return; const rip = !fl && SB.rip && !!t.rip, w = fl ? { e: V3(0, faceSign(p), 0) } : sawWay(p, rip); if (w.bad) { toast(w.bad); return; } if (w.down) { downStart(p, pk, t, w.e); return; } const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf); if (x == null) return;
     if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
@@ -94,10 +94,10 @@ function sbMove(dx, dy, dtm) {
   } else if (k === 'saw' && SB.cut && S.down) {
     const c = SB.cut, z = clamp(c.z + dy * 0.11, -15, 15), moved = Math.abs(z - c.z) / 0.11; c.z = z; if (moved < 0.5) return;
     S.spd = lerp(S.spd, Math.abs(dy) / dtm * 1000, 0.3); S.sawDir = dy > 0 ? 1 : -1;
-    let rate = 0.00135 / SPECIES[c.p.sp].hard * t.rate * ((t.pull ? dy > 0 : dy < 0) ? 1.7 : 0.25) * (c.rip ? clamp(18 / c.p.L, 0.25, 0.8) : 1);
+    let rate = 0.00135 / SPECIES[c.p.sp].hard * t.rate * ((t.pull ? dy > 0 : dy < 0) ? 1.7 : 0.25) * (c.rip ? clamp(18 / c.p.L, 0.25, 0.8) : c.down ? clamp(4 / (c.hb * 2), 0.35, 1.5) : 1);   // down a stood part: as hard as the line across its top is long
     if (t.bind && S.spd > FAST) { rate *= 0.3; if (toastT <= 0) toast('Too fast. The blade is binding.'); }
-    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld((c.rip ? V3(c.at + c.z * 0.6, 0, c.lx) : V3(c.lx, 0, 0)).addScaledVector(c.e, c.he - c.depth)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
-    if (c.depth >= c.he * 2) sbFinishCut();
+    c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld((c.down ? c.O.clone() : c.rip ? V3(c.at + c.z * 0.6, 0, c.lx) : V3(c.lx, 0, 0)).addScaledVector(c.e, c.he - c.depth)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
+    if (c.depth >= (c.down ? c.stop : c.he * 2)) sbFinishCut();
   } else if (k === 'drill' && SB.drill && S.down && !t.power) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); drillBy(px * t.gain / SPECIES[SB.drill.p.sp].hard / Math.sqrt(SB.drill.h.d));
   } else if (k === 'chisel' && SB.chop && SB.chop.stage === 'mark' && S.down) {
@@ -134,7 +134,7 @@ function shave(p, f, t) {                                    // take one shaving
   q.rough = Math.min(p.rough, t.leaves); applyLook(q); removePiece(p); if (was) SB.sel = q; scratch(); sbRefresh();
 }
 function sbFinishCut() {
-  const c = SB.cut, p = c.p, was = SB.sel === p; let a;
+  const c = SB.cut, p = c.p, was = SB.sel === p; let a; if (c.down) return downDone(c);
   if (c.rip) {
     const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
     const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || (m.z < c.lx) === (zc < c.lx) });
@@ -161,7 +161,7 @@ function sbKey(k, e) {
   if (k === 'v') { toggleGhost(); return true; }
   if (k === ',' || k === '.' || k === '<' || k === '>') {      // the tool turned in the hand, or tipped
     if (SB.tool !== 'hand' && tool().kind !== 'dist') { const g = SB.grip[SB.tool] || (SB.grip[SB.tool] = [0, 0]); if (k === ',' || k === '.') g[0] += (k === ',' ? 1 : -1) * Math.PI / 12; else g[1] = clamp(g[1] + (k === '>' ? 1 : -1) * Math.PI / 18, -0.7, 0.7); renderOpts(); } return true; }
-  if (k === 'escape') { SB.meas = null; CAL.pin = null; if (SB.chop) endChop(); if (SB.fret) { SB.fret = null; meter(null); } if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } return true; }
+  if (k === 'escape') { if (SB.cut && SB.cut.down) { downDone(SB.cut); return true; } SB.meas = null; CAL.pin = null; if (SB.chop) endChop(); if (SB.fret) { SB.fret = null; meter(null); } if (SB.nailing) { if (!SB.nailing.p.gone) pullNail(SB.nailing.p, SB.nailing.n); SB.nailing = null; } return true; }
   if (k === 'home' || k === 'h') { fitAll(); return true; }
   if (k === 'z') { const pk = sbPick(), p = pk ? pk.object.userData.p : SB.sel; if (p) lookAt(gbox(groupOf(p)).clone(), 4.4, true); return true; }
   const t = tool();
