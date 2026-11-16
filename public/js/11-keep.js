@@ -81,7 +81,7 @@ async function pack(obj) { const raw = new TextEncoder().encode(JSON.stringify(o
 async function unpack(buf) { let b = new Uint8Array(buf); if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); return JSON.parse(new TextDecoder().decode(b)); }
 function sharePicture() {                                    // the bench as it is being looked at, 1200 by 630, for the card that shows where a link is posted. Nothing but the room and the work is in it
   return new Promise(res => { try {
-    const hide = [selBox, measLine, outLine, doneLine, ghostLine, kerfPrev, ringPrev, ...TAPE.dots, TAPE.hook, TAPE.blade, MARKS.sq, ...MARKS.dots, AIM.g].filter(Boolean).concat(Object.values(tools)).filter(o => o.visible); for (const o of hide) o.visible = false; renderer.render(scene, camera); for (const o of hide) o.visible = true;
+    const hide = [selBox, measLine, outLine, doneLine, ghostLine, kerfPrev, ringPrev, ...TAPE.dots, TAPE.hook, TAPE.blade, MARKS.sq, ...MARKS.dots, AIM.g].filter(Boolean).concat(Object.values(tools)).filter(o => o.visible); for (const o of hide) o.visible = false; selGlow([]); renderer.render(scene, camera); for (const o of hide) o.visible = true;
     const src = renderer.domElement, c = document.createElement('canvas'); c.width = 1200; c.height = 630; const k = Math.max(1200 / src.width, 630 / src.height), w = 1200 / k, h = 630 / k;
     c.getContext('2d').drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 1200, 630); c.toBlob(b => res(b && b.size <= 400 * 1024 ? b : null), 'image/jpeg', 0.84);
   } catch (e) { res(null); } });
@@ -180,3 +180,19 @@ $('exfbx').addEventListener('click', () => need() && job('Building the FBX…', 
     opened(); return; }
   try { const r = await fetch(IO.api + '/' + m[1]); if (!r.ok) throw 0; await loadBench(await unpack(await r.arrayBuffer())); toast('This is your own copy. Change what you like.'); } catch (e) { showGallery(); toast('That link has no bench behind it any more.'); } opened();
 })();
+/* ---------- the tools as they were left: which one is in each slot, and each one's bit, size, nail length and how it is held; the saw's angle, the chisel's stop, the gauge and the finish.
+   Kept in this browser, not with the bench, so that a shared bench does not set anyone's tools. Anything that no longer fits a tool is dropped. */
+function keepTools() {
+  try { localStorage.setItem('mt-tools', JSON.stringify({ slot: SB.slot, bit: SB.bit, size: SB.size, nlen: SB.nlen, grip: SB.grip, ang: SB.ang, lean: SB.lean, stop: SB.stop, thru: SB.thru, gauge: SB.gauge, fin: SB.fin, rip: SB.rip })); } catch (e) {}
+}
+function toolsBack() {
+  let o = null; try { o = JSON.parse(localStorage.getItem('mt-tools') || 'null'); } catch (e) {} if (!o || typeof o !== 'object') return;
+  const idx = (m, list) => { if (!m || typeof m !== 'object') return; for (const id in m) { const t = TB[id], n = t && t[list]; if (n && Number.isInteger(m[id]) && m[id] >= 0 && m[id] < n.length) SB[list === 'bits' ? 'bit' : list === 'sizes' ? 'size' : 'nlen'][id] = m[id]; } };
+  if (o.slot && typeof o.slot === 'object') for (const s in SB.slot) { const t = TB[o.slot[s]]; if (t && t.slot === s) SB.slot[s] = t.id; }
+  idx(o.bit, 'bits'); idx(o.size, 'sizes'); idx(o.nlen, 'lens');
+  if (o.grip && typeof o.grip === 'object') for (const id in o.grip) { const g = o.grip[id]; if (TB[id] && Array.isArray(g) && g.length === 2 && g.every(Number.isFinite)) SB.grip[id] = g; }
+  for (const k of ['ang', 'lean']) if (Number.isInteger(o[k]) && o[k] >= 0 && o[k] < SAW_ANGLES.length) SB[k] = o[k];
+  if (Number.isFinite(o.stop) && o.stop > 0 && o.stop < 50) SB.stop = o.stop; if (Number.isFinite(o.gauge) && o.gauge > 0 && o.gauge < 50) SB.gauge = o.gauge;
+  if (FINS[o.fin]) SB.fin = o.fin; SB.thru = o.thru === true; SB.rip = o.rip === true;
+}
+toolsBack(); window.addEventListener('pagehide', keepTools); document.addEventListener('visibilitychange', () => { if (document.hidden) keepTools(); });

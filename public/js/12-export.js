@@ -2,6 +2,7 @@
 'use strict';
 /* ---- the bench as plain triangles: an object for each part, and in it a set of triangles for each material */
 function benchMeshes(bake) {                                 // bake: stain goes into the picture itself, for formats that will not tint a picture
+  selGlow([]);                                               // the picked-out part's amber pulse is not its colour
   const mats = [], texs = [], mKey = new Map(), tKey = new Map(), objs = [], safe = s => s.replace(/×/g, 'x').replace(/Ø/g, 'd').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const tex = (key, name, canvas, alpha) => { if (!tKey.has(key)) { tKey.set(key, texs.length); texs.push({ name: safe(name), canvas, alpha }); } return tKey.get(key); };
   const mat = (key, make) => { if (!mKey.has(key)) { mKey.set(key, mats.length); const m = make(); m.name = safe(m.name); mats.push(m); } return mKey.get(key); };

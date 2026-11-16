@@ -291,7 +291,7 @@ function pegOf(ps) {                                         // a dowel through 
 const MARK_V = 'varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   MARK_F = 'uniform vec3 uH; uniform vec4 uR; uniform vec3 uM; uniform vec3 uC; varying vec3 vP; varying vec3 vN;\n' +
     'void main() {\n' +
-    '  float d = abs((uM.z > 0.5 ? vP.z : vP.x) - uM.x), aa = max(fwidth(d), 1e-5), a = clamp((uM.y - d) / aa + 0.5, 0.0, 1.0); if (a < 0.02) discard;\n' +
+    '  float d = abs((uM.z > 0.5 ? vP.z : vP.x) - uM.x), aa = max(fwidth(d), 1e-5), hw = max(uM.y, aa), a = clamp((hw - d) / aa + 0.5, 0.0, 1.0) * (hw > uM.y ? 0.75 : 1.0); if (a < 0.02) discard;\n' +      /* never thinner than two pixels on the screen, or a line seen from a step back is gone */
     '  vec3 q = abs(vP), n = abs(vN); float r = vP.y > 0.0 ? (vP.z > 0.0 ? uR.x : uR.y) : (vP.z > 0.0 ? uR.w : uR.z);\n' +      /* the line lies on the faces the stock had, and on an eased corner between them: not on wood laid bare by a cut */
     '  bool face = (n.y > 0.9 && q.y > uH.y - 0.012) || (uM.z < 0.5 && n.z > 0.9 && q.z > uH.z - 0.012);\n' +
     '  if (!face && !(r > 0.01 && q.y > uH.y - r - 0.01 && q.z > uH.z - r - 0.01 && n.x < 0.3)) discard;\n' +
@@ -300,11 +300,12 @@ function markMat(p, m) {                                     // pencil on wood: 
   return new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, extensions: { derivatives: true },
     uniforms: { uH: { value: V3(p.hx, p.hy, p.hz) }, uR: { value: new THREE.Vector4(p.er[0], p.er[1], p.er[2], p.er[3]) }, uM: { value: V3(m.along ? m.z : m.x, m.w / 2, m.along ? 1 : 0) }, uC: { value: graphite.color } } });
 }
+const MKV = V3(0, 0, 0);
 function addMark(p, m) {
   const w = m.w || 0.07, round = p.st.kind !== 'box'; if (m.along && round) return; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along };   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
   if (k.kind && Math.abs(k.lz) > latOf(p, k) + 0.05) return;                             // a crow's foot whose wood has been sawn away
   const mesh = round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));
-  if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; } else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
+  if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; mesh.onBeforeRender = (r, sc, cam) => { mesh.scale.y = Math.max(1, 1.4 * mesh.getWorldPosition(MKV).distanceTo(cam.position) * Math.tan(cam.fov * Math.PI / 360) * 2 / window.innerHeight / w); }; }   /* a pixel and a half wide at the least */ else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
   p.mesh.add(mesh); k.mesh = mesh; p.marks.push(k);
 }
 function holeDisc(p, h, exit) {
@@ -418,8 +419,15 @@ function applyHold(name, kind) {
   HQ.setFromAxisAngle(u.n, g[0]); if (g[1] && !FLAT[kind]) HQ.multiply(QT.setFromAxisAngle(level(SV[4], cam.caz + Math.PI / 2, u.n), -g[1]));
   u.q.premultiply(HQ); SV[5].set(u.t[0] - u.w.x, u.t[1] - u.w.y, u.t[2] - u.w.z).applyQuaternion(HQ); u.t[0] = u.w.x + SV[5].x; u.t[1] = u.w.y + SV[5].y; u.t[2] = u.w.z + SV[5].z;
 }
+/* A saw is held as on film (models/notes): the handle up toward the sawyer and the toe down, the teeth set first on the far corner; as the cut goes down the saw is brought level
+   across the top. SAWTILT: how steeply each is held to begin, in radians: a Western panel saw near 40°, a frame saw a little less, a ryoba pulled lower, a dozuki almost level.
+   The handle is on the side the view is from. y over the half thickness is a saw over the wood; under it, a saw in its cut, that far down. */
+const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SCL = V3(0, 0, 0);
 function sawPose(name, p, x, a, rip, s, y, off, rate) {
-  const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], rip ? Math.PI / 2 : a)); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI));
+  const cl = p.mesh.worldToLocal(SCL.copy(camera.position)), hs = (rip ? cl.x : cl.z) >= 0 ? 1 : -1, k = clamp((p.hy - y) / (2 * p.hy), 0, 1), tilt = (SAWTILT[name] || 0.5) * (1 - k) + 0.1 * k;
+  const q = p.mesh.quaternion.clone().multiply(QT.setFromAxisAngle(AXV[1], (rip ? Math.PI / 2 : a) + (hs < 0 ? Math.PI : 0))); if (s < 0) q.multiply(QT.setFromAxisAngle(AXV[2], Math.PI));
+  q.multiply(QT.setFromAxisAngle(AXV[0], -tilt));                                                                                      // the handle raised, away from the wood
+  if (!rip) off -= hs * (p.hz / Math.cos(a) - 0.3) * (1 - k);                                                                           // the teeth on the far corner, coming to the middle as it goes down
   toolPose(name, p.mesh.localToWorld(rip ? V3(off, s * y, x) : V3(x + Math.tan(a) * off, s * y, off)), q, rate); tools[name].userData.fix = true;
 }
 function drillPose(name, p, ax, sg, l, depth, rate) { const n = V3(0, 0, 0).copy(AXV[ax]).multiplyScalar(sg); toolPose(name, p.mesh.localToWorld(V3(l[0], l[1], l[2]).addScaledVector(n, -depth)), p.mesh.quaternion.clone().multiply(QT.setFromUnitVectors(AXV[1], n)), rate, null, V3(n.x, n.y, n.z).applyQuaternion(p.mesh.quaternion)); }

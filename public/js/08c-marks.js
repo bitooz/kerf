@@ -10,7 +10,7 @@ const STROKE_F = 'uniform vec3 uH; uniform vec4 uA; uniform vec4 uB; uniform vec
   'float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / max(dot(d, d), 1e-6), 0.0, 1.0)); }\n' +
   'void main() {\n' +
   '  bool top = uF.x < 1.5; float nn = top ? vN.y : vN.z, pp = top ? vP.y : vP.z, hh = top ? uH.y : uH.z; if (nn * uF.y < 0.9 || pp * uF.y < hh - 0.012) discard;\n' +      /* on its own face only, and only where that face still is */
-  '  vec2 q = vec2(vP.x, top ? vP.z : vP.y); float d = min(seg(q, uA.xy, uA.zw), seg(q, uB.xy, uB.zw)), aa = max(fwidth(d), 1e-5), a = clamp((uF.z - d) / aa + 0.5, 0.0, 1.0); if (a < 0.02) discard;\n' +
+  '  vec2 q = vec2(vP.x, top ? vP.z : vP.y); float d = min(seg(q, uA.xy, uA.zw), seg(q, uB.xy, uB.zw)), aa = max(fwidth(d), 1e-5), hw = max(uF.z, aa), a = clamp((hw - d) / aa + 0.5, 0.0, 1.0) * (hw > uF.z ? 0.75 : 1.0); if (a < 0.02) discard;\n' +      /* two pixels wide at the least, as the lines are */
   '  gl_FragColor = vec4(uC, a);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}';
 function strokes(p, k, A, B) {                               // two pencil strokes on the face a mark is on, each [u0, v0, u1, v1]: u along the part, v across the face
   const m = new THREE.Mesh(p.mesh.geometry, new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: STROKE_F, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, extensions: { derivatives: true },

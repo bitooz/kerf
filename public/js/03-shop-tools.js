@@ -12,6 +12,7 @@ const STOCK = [
 const STOCKBY = {}; for (const s of STOCK) STOCKBY[s.id] = s;
 const STOCK_LEN = 120, STEP = 4, SNAP = 0.7, EPS = 0.005, SAW_ANGLES = [-45, -30, -22.5, -15, 0, 15, 22.5, 30, 45];
 const dim = v => String(Math.round(v * 100) / 10);                          // centimetres in, plain millimetres out
+const cm2 = cm => String(Math.round(cm * 100) / 100);                     // where a thing is on the wood: centimetres, to a tenth of a millimetre at most
 const mm2 = cm => { const v = Math.round(cm * 400) / 40; return v.toFixed(Math.abs(v * 2 - Math.round(v * 2)) < 1e-9 ? 1 : 2); };
 function mkStock(w, t) { const f = STOCK.find(s => s.kind === 'box' && Math.abs(s.w - w) < 0.01 && Math.abs(s.t - t) < 0.01); if (f) return f; const a = dim(Math.min(w, t)), b = dim(Math.max(w, t)); return { id: 'x' + a + 'x' + b, name: 'Board ' + a + ' × ' + b, short: a + '×' + b, kind: 'box', w, t }; }
 const sameStock = (a, b) => a.kind === b.kind && (a.kind === 'round' ? Math.abs(a.r - b.r) < 0.01 : Math.abs(Math.min(a.w, a.t) - Math.min(b.w, b.t)) < 0.03 && Math.abs(Math.max(a.w, a.t) - Math.max(b.w, b.t)) < 0.03);

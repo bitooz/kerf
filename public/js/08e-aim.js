@@ -27,3 +27,11 @@ function aimFrame(show) {
   const k = camera.position.distanceTo(AIM.at) * Math.tan(camera.fov * Math.PI / 360) * 2 / window.innerHeight;     // a pixel, in centimetres, where the sight is
   g.quaternion.copy(AQ.setFromUnitVectors(AZ, AIM.n)); g.position.copy(AIM.at).addScaledVector(AIM.n, 0.02); g.scale.setScalar(AIMPX * k);
 }
+/* The part or piece picked out with the hand pulses a deeper amber than the rest, so that it is plain which one the keys and the buttons below will move. A box of thin lines round it was
+   not enough to see on pale wood, and light added to pale wood only washes out: its own colour is darkened toward amber instead, and given back by applyLook when it is let go. */
+let GLOW = []; const GT = new THREE.Color();
+function selGlow(ps) {
+  for (const p of GLOW) if (!ps.includes(p) && !p.gone) applyLook(p);
+  const k = 0.5 + 0.5 * Math.sin(performance.now() / 260); GT.setRGB(1, 0.78 - 0.1 * k, 0.45 - 0.15 * k);      // a slow pulse: the eye finds what moves
+  for (const p of ps) { applyLook(p); p.long.color.multiply(GT); p.end.color.multiply(GT); } GLOW = ps.slice();
+}
