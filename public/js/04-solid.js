@@ -66,7 +66,7 @@ function convexParts(pts) {                                  // ear clipping, th
   return polys;
 }
 function cutShapes(cut) {                                    // the convex shapes a cut is made of, each a list of planes facing outward
-  if (cut.K) return [{ pl: cut.K.map(k => mkPlane(k, k[3], k.length > 4 ? { ax: k[4], c: [k[5], k[6]] } : null)), lo: cut.lo || null, hi: cut.hi || null }];
+  if (cut.K) return [{ pl: cut.K.map(k => { const pl = mkPlane(k, k[3], k.length > 4 ? { ax: k[4], c: [k[5], k[6]] } : null); if (cut.sh) pl.sh = cut.sh; return pl; }), lo: cut.lo || null, hi: cut.hi || null }];   // sh: the inside of a slot, in shadow
   const [iu, iv] = UV[cut.ax], P = cut.pts, n = P.length, arc = i => { for (const a of cut.arcs || []) if (a[0] <= a[1] ? i >= a[0] && i < a[1] : i >= a[0] || i < a[1]) return a; return null; }, out = [];
   const ends = [mkPlane(cut.ax === 0 ? [1, 0, 0] : cut.ax === 1 ? [0, 1, 0] : [0, 0, 1], cut.a1), mkPlane(cut.ax === 0 ? [-1, 0, 0] : cut.ax === 1 ? [0, -1, 0] : [0, 0, -1], -cut.a0)], side = new Map();
   for (const poly of convexParts(P)) { const pl = [], lo = [0, 0, 0], hi = [0, 0, 0]; lo[cut.ax] = cut.a0; hi[cut.ax] = cut.a1; lo[iu] = lo[iv] = Infinity; hi[iu] = hi[iv] = -Infinity;
@@ -165,7 +165,7 @@ function stockPlanes(p) {                                     // the faces of th
   const tl = Math.tan(p.skL), tr = Math.tan(p.skR), ends = [mkPlane([1, 0, -tr], p.hx), mkPlane([-1, 0, tl], p.hx)];
   if (p.st.kind === 'box') return ends.concat([mkPlane([0, 1, 0], p.hy), mkPlane([0, -1, 0], p.hy), mkPlane([0, 0, 1], p.hz), mkPlane([0, 0, -1], p.hz)]);
   const n = p.st.r > 0.6 ? 24 : 16, d = p.st.r * Math.cos(Math.PI / n);                              // a dowel: a many-sided bar lying just inside the round one, corner up, so it enters any hole the round one would and stands as high
-  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; ends.push(mkPlane([0, Math.cos(a), Math.sin(a)], d)); } return ends;
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; ends.push(mkPlane([0, Math.cos(a), Math.sin(a)], d, { ax: 0, c: [0, 0] })); } return ends;   // shaded as the round it stands for
 }
 function holeCut(h, half) {                                  // a drilled hole as a cut: a many-sided prism that is shaded as a round one
   const n = h.d < 1.5 ? 16 : 24, R = h.d / 2 / Math.cos(Math.PI / n), [iu, iv] = UV[h.ax], pts = [], s = h.sg * half[h.ax]; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; pts.push([h.p[iu] + R * Math.cos(a), h.p[iv] + R * Math.sin(a)]); }
@@ -182,9 +182,9 @@ function plainCells(p) {                                     // a part no edge t
   const c0 = cellOf(stockPlanes(p)); let cells = c0 ? [c0] : []; if (p.st.kind === 'box') return eased(p, cells);
   const half = [p.hx, p.hy, p.hz]; for (const h of p.holes) if (realHole(h)) cells = applyCut(cells, holeCut(h, half)); return cells;
 }
-function build(p) {                                          // the mesh of a part. A plain board or dowel is made the quick way; anything cut into, or drilled, is made from its cells
-  p.cr = null; p.box1 = null; p.sk1 = null; p.sf = null; p.cm = null;
-  if (p.st.kind !== 'box' || !(p.cuts.length || p.holes.some(realHole))) { p.cells = null; p.skin = null; return timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); }
+function build(p) {                                          // the mesh of a part. A plain board or dowel is made the quick way; anything cut into, or a drilled board, is made from its cells (a dowel sawn into down its end too)
+  p.cr = null; p.box1 = null; p.sk1 = null; p.sf = null; p.cm = null; const box = p.st.kind === 'box';
+  if (!(p.cuts.length || (box && p.holes.some(realHole)))) { p.cells = null; p.skin = null; return timberGeo(p.st, p.L, p.off, p.skL, p.skR, p.er); }
   const n = p.cuts.length, ok = c => c && c.n <= n && (c.n === 0 || p.cuts[c.n - 1] === c.last), from = ok(p.cc) ? p.cc : ok(p.cp) ? p.cp : null; let cells;
   if (from) { cells = from.cells; p.spl = from.spl; } else { const pls = stockPlanes(p), c0 = cellOf(pls); for (const pl of pls) pl.st = 1; cells = c0 ? [c0] : []; p.spl = pls; }
   for (let i = from ? from.n : 0; i < n; i++) cells = applyCut(cells, p.cuts[i]); if (!from || from.n < n) { if (from) p.cp = from; p.cc = { n, cells, last: n ? p.cuts[n - 1] : null, spl: p.spl }; } 
@@ -192,7 +192,7 @@ function build(p) {                                          // the mesh of a pa
   const half = [p.hx, p.hy, p.hz]; for (const h of p.holes) if (realHole(h)) cells = applyCut(cells, holeCut(h, half)); p.cells = cells;                          // the solid shape is the shape that is seen: holes and rounded corners stop other parts, or let them by, as they look they should
   const polys = weld(skin(cells)), G = meshArrays(polys, { hx: p.hx, hy: p.hy, off: p.off, oy: p.uo[0], oz: p.uo[1] }), g = new THREE.BufferGeometry(), ne = G[0].pos.length / 3, nl = G[1].pos.length / 3; p.skin = polys;
   g.setAttribute('position', new THREE.Float32BufferAttribute(G[0].pos.concat(G[1].pos), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(G[0].nor.concat(G[1].nor), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(G[0].uv.concat(G[1].uv), 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(G[0].col.concat(G[1].col), 3));
-  g.addGroup(0, ne, 0); g.addGroup(ne, nl, 2); g.userData.poly = G[0].poly.concat(G[1].poly); return g;
+  g.addGroup(0, ne, box ? 0 : 1); g.addGroup(ne, nl, box ? 2 : 0); g.userData.poly = G[0].poly.concat(G[1].poly); return g;
 }
 function shaded(p) { const v = !!p.skin; if (p.long.vertexColors !== v) { p.long.vertexColors = p.end.vertexColors = v; p.long.needsUpdate = p.end.needsUpdate = true; } }
 function regeo(p) { p.mesh.geometry.dispose(); p.mesh.geometry = build(p); shaded(p); for (const m of p.marks) if (m.mesh.material !== graphite) { m.mesh.geometry = p.mesh.geometry; for (const c of m.mesh.children) c.geometry = p.mesh.geometry; } for (const h of p.holes) { if (h.mesh) h.mesh.visible = !p.skin ? h.depth > 0.04 : !!h.live; if (h.exit) h.exit.visible = !p.skin; } for (const k in p.art) fitLayer(p, p.art[k]); }
@@ -200,7 +200,7 @@ const partCells = p => p.cells || p.box1 || (p.box1 = plainCells(p));
 const partSkin = p => p.skin || p.sk1 || (p.sk1 = weld(skin(partCells(p))));
 const partCreases = p => p.cr || (p.cr = creases(partSkin(p)));
 function shiftCut(k, c) {                                    // the same cut, described from a part whose middle has moved by c
-  if (k.K) return { K: k.K.map(q => { const r = [q[0], q[1], q[2], q[3] - (q[0] * c[0] + q[1] * c[1] + q[2] * c[2])]; if (q.length > 4) r.push(q[4], q[5] - c[UV[q[4]][0]], q[6] - c[UV[q[4]][1]]); return r; }), lo: k.lo && k.lo.map((v, i) => v - c[i]), hi: k.hi && k.hi.map((v, i) => v - c[i]) };
+  if (k.K) return { sh: k.sh, K: k.K.map(q => { const r = [q[0], q[1], q[2], q[3] - (q[0] * c[0] + q[1] * c[1] + q[2] * c[2])]; if (q.length > 4) r.push(q[4], q[5] - c[UV[q[4]][0]], q[6] - c[UV[q[4]][1]]); return r; }), lo: k.lo && k.lo.map((v, i) => v - c[i]), hi: k.hi && k.hi.map((v, i) => v - c[i]) };
   const [iu, iv] = UV[k.ax], o = { ax: k.ax, a0: k.a0 - c[k.ax], a1: k.a1 - c[k.ax], pts: k.pts.map(q => [q[0] - c[iu], q[1] - c[iv]]) }; if (k.keep) o.keep = 1; if (k.arcs) o.arcs = k.arcs.map(a => [a[0], a[1], a[2] - c[iu], a[3] - c[iv]]); return o;
 }
 function cutNear(k, h) {                                     // can this cut still reach wood in a part of half-size h? One that cannot is forgotten

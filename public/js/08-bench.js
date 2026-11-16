@@ -36,14 +36,16 @@ function sbUpdate(dt) {
   } else if (k === 'saw') {
     const c = SB.cut, rip = SB.rip && !!t.rip, a0 = rip ? 0 : SAW_ANGLES[SB.ang] * Math.PI / 180;
     if (c) {
-      const q = c.p; sawPose(m, q, c.lx, c.a, c.rip, c.e, c.he - c.depth, (c.rip ? c.at : 0) + c.z * 0.6, 60); posed = sawOn = true;
-      clipPlane.normal.copy(c.e).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld(VA.set(c.rip ? 0 : c.lx, 0, c.rip ? c.lx : 0).addScaledVector(c.e, c.he - c.depth)));
+      const q = c.p; sawPose(m, q, c.lx, c.a, c.down ? 'down' : c.rip, c.e, c.he - c.depth, (c.rip ? c.at : 0) + c.z * 0.6, 60); posed = sawOn = true;
+      clipPlane.normal.copy(c.e).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld((c.down ? VA.copy(c.O) : VA.set(c.rip ? 0 : c.lx, 0, c.rip ? c.lx : 0)).addScaledVector(c.e, c.he - c.depth)));
+      if (c.down) text = (Math.round(Math.min(c.depth, c.stop) * 10) / 10).toFixed(1) + ' of ' + cmS(c.stop) + ' cm down' + (c.stop < c.p.hx * 2 - 1e-3 ? ', to your line' : ', right through');
       meter('Stroke speed', S.spd > FAST ? (t.bind ? 'too fast' : 'fast') : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, t.bind ? 1 / 1.5 : 1, t.bind && S.spd > FAST);
       aSet('sawBP', 'frequency', S.sawDir > 0 ? 2100 : 1450, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.4 * (S.down ? 1 : 0));
     } else if (p) {
-      const fl = flushAt(p, pk.point);
+      const fl = endDown(p, pk) ? null : flushAt(p, pk.point);
       if (fl) { const x = fl.sg * (p.hx - fl.proud + t.kerf / 2); showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, p.hz * 2 + 0.05); sawPose(m, p, x, 0, false, faceSign(p), p.hy + 1.2, 0, 22); aimSaw(p, x, 0, false, pk.point, faceSign(p)); posed = true; text = 'Saw it off flush: ' + mm2(fl.proud) + ' mm stands proud'; }
       else if (!loose(p)) text = 'Glued parts cannot be sawn. Knock it loose with the mallet first.'; else if (sawWay(p, rip).bad) { text = sawWay(p, rip).bad; sawUp(m, VA.set(pk.point.x, p.box.max.y, pk.point.z)); posed = true; }      // held up in the hand over it, pointing away, teeth down: ready, not cutting (07d-saw.js)
+      else if (sawWay(p, rip).down) { const r = downFrame(p, pk, t, m); text = r[0]; posed = r[1]; }
       else { const e = sawWay(p, rip).e, a = sawAngle(p, e, a0), x = rip ? aimZ(p, pk.point, t.kerf) : aimX(p, pk.point, a, t.kerf), onLine = CATCH.on ? ' · on the pencil line' : CATCH.tick ? ' · only a mark here: draw a line across it along the square with the pencil or the knife (key 3), and the saw takes to the line' : '';
         if (x == null) text = 'Too small to cut that way.'; else if (blocked(p, x, a, rip, e)) text = 'Something is lying in the way of the saw.';
         else if (rip) { showPrev(kerfPrev, p, 0, 0, x, p.ext * 2 + 0.05, p.hy * 2 + 0.05, t.kerf); sawPose(m, p, x, 0, true, e, sawHalf(p, e) + 1.2, clamp(SB.hl, -p.hx + 6, p.hx - 6), 22); aimSaw(p, x, 0, true, pk.point, e); posed = true; text = mm2(x + p.hz - t.kerf / 2) + ' mm | ' + mm2(p.hz - x - t.kerf / 2) + ' mm wide' + onLine + (SAWHELD.on ? ' · click, and you step round behind the line to saw it' : ''); }
