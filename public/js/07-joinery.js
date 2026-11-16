@@ -100,8 +100,9 @@ function inset(P, k) {                                       // the same outline
 }
 function fretDown(pk, p, t) {
   const f = SB.fret; if (f && f.stage === 'saw') { if (p !== f.p) { SB.fret = null; toast('Left unsawn.'); } return; }
-  if (!p) return; SB.sel = p; if (p.st.kind !== 'box') { toast(flushAt(p, pk.point) ? 'A dowel cannot be sawn to a shape. To trim it flush with the face, use a hand saw.' : 'A dowel cannot be sawn to a shape.'); return; } if (!loose(p)) { toast('Knock it loose before sawing a shape out of it.'); return; }
-  const fc = flatFace(p, pk); if (!fc) { toast('Mark the shape on a flat face.'); return; } const [iu, iv] = UV[fc.ax], free = FSHAPES[SB.fshape][0] === 'free', u = free ? fc.l[iu] : snap(fc.l[iu]), v = free ? fc.l[iv] : snap(fc.l[iv]);
+  if (!p) return; SB.sel = p; if (!loose(p)) { toast('Knock it loose before sawing a shape out of it.'); return; }
+  const fc = toolFace(p, pk, true); if (!fc) { toast('Mark the shape on a flat face.'); return; }      // on a dowel, on the flat laid to its side, and sawn through it (07f-round.js)
+  const [iu, iv] = UV[fc.ax], free = FSHAPES[SB.fshape][0] === 'free', u = free ? fc.l[iu] : snap(fc.l[iu]), v = free ? fc.l[iv] : snap(fc.l[iv]);
   SB.fret = { p, ax: fc.ax, sg: fc.sg, s: fc.sg * half(p)[fc.ax], stage: 'mark', shape: FSHAPES[SB.fshape][0], u0: u, v0: v, u1: u, v1: v, path: [[u, v]], up: screenUp(p, fc.ax), prog: 0 };
 }
 /* A blade cannot start in the middle of a board. For a shape that lies inside the part (a circle, a window) a hole is drilled through the waste first and the blade threaded
@@ -143,7 +144,7 @@ function fretFrame(dt, t, pk, p, m) {
     let left = f.prog, at = f.show[0]; const P = f.show, n = P.length + (f.out.closed ? 1 : 0); for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i % P.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= left) { at = [a[0] + (b[0] - a[0]) * left / (d || 1), a[1] + (b[1] - a[1]) * left / (d || 1)]; break; } left -= d; at = b; }
     const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = f.s; l[iu] = at[0]; l[iv] = at[1]; fretHold(m, f, at, Math.sin(S.time * 18) * (S.down ? 0.9 : 0), 40);
     meter('Sawn', Math.round(f.prog / f.len * 100) + '%', f.prog / f.len, 0, 0, false); sawOn = true; aSet('sawBP', 'frequency', S.sawDir > 0 ? 2600 : 1900, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.3 * (S.down ? 1 : 0)); return [mm2(f.len - f.prog) + ' mm to go', true, false, true]; }
-  else if (p && !f) { const fc = p.st.kind === 'box' ? flatFace(p, pk) : null; if (p.st.kind !== 'box') text = flushAt(p, pk.point) ? 'A dowel cannot be sawn to a shape. To trim it flush, use a hand saw.' : 'A dowel cannot be sawn to a shape.'; else if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.';
+  else if (p && !f) { const fc = toolFace(p, pk, false); if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.'; else if (fc.round) text = sideAt(p, fc) + ' · ' + FSHAPES[SB.fshape][1].toLowerCase();
     else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[fc.ax].map(i => cm2(h[i] - Math.abs(snap(fc.l[i]))) + ' cm from the ' + nm[i]).join(' · ') + ' · ' + FSHAPES[SB.fshape][1].toLowerCase(); } }
   if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [text, !!pk, false, sawOn];
 }
