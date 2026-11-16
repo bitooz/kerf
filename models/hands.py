@@ -17,7 +17,7 @@ import lib
 from lib import tool, MATS
 
 MATS['skin'] = dict(c=0xc8906f, m=0, r=0.55)
-MATS['nail'] = dict(c=0xead0c4, m=0, r=0.3)
+MATS['nail'] = dict(c=0xd49e8c, m=0, r=0.42)                  # the pink of the nail bed through the nail; it reads white if it is any paler
 MATS['sleeve'] = dict(c=0x4b5562, m=0, r=0.95)               # a blue-grey work shirt, the cuff buttoned at the wrist
 
 # a finger: its knuckle (x, y, z), the lengths of its three bones, its radius at the knuckle, how far it fans out (degrees, toward the thumb)
@@ -343,3 +343,4 @@ def sleeve(t):
         rings.append(ring)
     lip = [[(x * 0.86, y * 0.86, 0.45) for x, y, z in rings[0]], [(x * 0.83, y * 0.83, -1.6) for x, y, z in rings[0]]]   # the inside of the cuff
     t.loft(lip[::-1] + rings, 'sleeve', caps=True, sharp=70)
+    if META: print('HANDMETA', json.dumps(META))                  # built last: what the game needs (HMETA in public/js/08g-hands.js)

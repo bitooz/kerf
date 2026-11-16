@@ -9,7 +9,7 @@ const HMETA = { fist: { at: V3(0, -2.95, 7.55), ax: V3(0.9135, 0, 0.4067) },    
   pen: { at: V3(2.166, -6.972, 11.43), ax: V3(0.1706, 0.9363, -0.3069) },                // the pencil between thumb and finger, ax from its point back toward its end
   low: -3.25, palm: 5.5 };                                                                 // how far below the wrist the flat hand reaches, and where along it the middle of the palm is
 const ARM = { fore: 26, upper: 29, shoulder: 17 };
-const HANDS = { on: true, ready: false, R: null, L: null, bend: [0, 0], off: null };
+const HANDS = { on: true, ready: false, R: null, L: null, bend: [0, 0], low: [false, false] };      // bend: each wrist's bend, degrees; low: its elbow is below the bench top
 try { HANDS.on = localStorage.getItem('mt-hands') !== '0'; } catch (e) {}
 const HV = [0, 1, 2, 3, 4, 5, 6, 7].map(() => V3(0, 0, 0)), HQ1 = new THREE.Quaternion(), HMX = new THREE.Matrix4(), HMY = new THREE.Matrix4(), HRAY = new THREE.Raycaster(), HH = V3(0, 0, 0);
 
@@ -20,10 +20,10 @@ const HV = [0, 1, 2, 3, 4, 5, 6, 7].map(() => V3(0, 0, 0)), HQ1 = new THREE.Quat
 const PENHELD = { pencil: 1, shirabiki: 1, flat: 1, roundb: 1, liner: 1, maobi: 1, vtool: 1, maruto: 1, kedao: 1, pyro: 1, kiridashi: 1, letters: 1 };
 const GRIPAT = {
   saw: [['R', 'fist', [0, 6.8, 33.7], [0, 0.97, -0.25]]],                                                          // through the closed handle, the index along the blade
-  no4: [['R', 'fist', [-8.4, 6.6, 0], [0.25, 0.97, 0]], ['L', 'flat', [8.5, 7.3, 0], [0, 1, 0], [1, 0, 0]]],       // the tote, and the palm on the knob
-  kanna: [['R', 'flat', [-8.5, 4.1, 0], [0, 1, 0], [1, 0, 0]], ['L', 'flat', [9.5, 4.1, 0], [0, 1, 0], [1, 0, 0]]],
+  no4: [['R', 'fist', [-8.4, 6.6, 0], [0.25, 0.97, 0]], ['L', 'flat', [8.5, 7.3, 0], [0, 1, 0], null]],       // the tote, and the palm on the knob
+  kanna: [['R', 'flat', [-8.5, 4.1, 0], [0, 1, 0], null], ['L', 'flat', [9.5, 4.1, 0], [0, 1, 0], null]],
   baozi: [['R', 'fist', [-3.6, 3.15, 6.6], [0, 0, -1]], ['L', 'fist', [-3.6, 3.15, -6.6], [0, 0, 1]]],            // both fists on the cross handle, thumbs in
-  block: [['R', 'flat', [0, 3.5, 0], [0, 1, 0], [1, 0, 0]]],
+  block: [['R', 'flat', [0, 3.5, 0], [0, 1, 0], null]],
   shave: [['R', 'fist', [-1.2, 1.6, 9.5], [0, 0, -1]], ['L', 'fist', [-1.2, 1.6, -9.5], [0, 0, 1]]],
   nankin: [['R', 'fist', [0, 0.9, 11.5], [0, 0, -1]], ['L', 'fist', [0, 0.9, -11.5], [0, 0, 1]]],
   sashigane: [['R', 'flat', [12, 0.1, 1.6], [0, 1, 0], null]], rulet: [['R', 'flat', [-30, 0.1, 0], [0, 1, 0], null]], luban: [['R', 'flat', [10, 0.6, 0], [0, 1, 0], null]],
@@ -56,12 +56,16 @@ function mkArm(side) {
   for (const k of ['fist', 'pen', 'flat', 'open']) { const g = dress('hand_' + k); g.scale.x = side; g.visible = false; g.matrixAutoUpdate = false; scene.add(g); a.poses[k] = g; }
   a.sleeve.scale.x = side; a.sleeve.visible = false; a.sleeve.matrixAutoUpdate = false; scene.add(a.sleeve); return a;
 }
+const handObjs = () => HANDS.ready ? [HANDS.R, HANDS.L].flatMap(a => [...Object.values(a.poses), a.sleeve]) : [];    // for whatever takes a picture of the work alone
 whenModels(() => {
   if (!MODEL.tools.hand_fist) return;
   for (const m of MODEL.mats) if (m.name === 'sleeve') { m.transparent = true; m.onBeforeCompile = sh => {            // the sleeve fades out toward the elbow: the body behind it is not drawn
       sh.vertexShader = 'varying float vArmZ;\nvarying float vArmD;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvArmZ = position.z; vArmD = -mvPosition.z;');
       sh.fragmentShader = 'varying float vArmZ;\nvarying float vArmD;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= smoothstep(-26.0, -17.0, vArmZ) * smoothstep(14.0, 34.0, vArmD);'); }; }   // and close to your eye, so that your own arm does not fill the view
-    else if (m.name === 'skin') m.emissive = new THREE.Color(0.045, 0.012, 0.004);                                        // light coming back out through the skin: its shadows are warm, not grey
+    else if (m.name === 'skin' || m.name === 'nail') { if (m.name === 'skin') m.emissive = new THREE.Color(0.045, 0.012, 0.004);   // light coming back out through the skin: its shadows are warm, not grey
+      m.transparent = true; m.onBeforeCompile = sh => {                                                                  // a hand almost at your eye is see-through, so that it does not blind the view
+        sh.vertexShader = 'varying float vArmD;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvArmD = -mvPosition.z;');
+        sh.fragmentShader = 'varying float vArmD;\n' + sh.fragmentShader.replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\ndiffuseColor.a *= smoothstep(5.0, 15.0, vArmD);'); }; }
   HANDS.R = mkArm(1); HANDS.L = mkArm(-1); HANDS.ready = true;
 });
 function toggleHands() { HANDS.on = !HANDS.on; try { localStorage.setItem('mt-hands', HANDS.on ? '1' : '0'); } catch (e) {} toast(HANDS.on ? 'Your hands are shown (Y hides them).' : 'Hands hidden (Y shows them).'); }
@@ -89,11 +93,14 @@ function armTo(a) {
   const n = HV[0].copy(S).sub(W).normalize(), k = (L1 * L1 - L2 * L2 + d * d) / (2 * d), r = Math.sqrt(Math.max(0, L1 * L1 - k * k)), c = HV[1].copy(W).addScaledVector(n, k);
   const hz = HV[2].setFromMatrixColumn(a.R, 2), e0 = HV[3].copy(W).addScaledVector(hz, -L1).sub(c); e0.addScaledVector(n, -e0.dot(n));
   if (e0.lengthSq() < 1e-4) e0.set(0, -1, 0).addScaledVector(n, n.y); a.E.copy(c).addScaledVector(e0.normalize(), r);
-  const fz = HV[4].copy(W).sub(a.E).normalize(); HANDS.bend[a.side > 0 ? 0 : 1] = Math.round(Math.acos(clamp(fz.dot(hz), -1, 1)) * 180 / Math.PI);
+  if (benchHit(a.E)) {                                                                                                   // an elbow does not go down into the bench: it swings up round the line from wrist to shoulder, as little as will clear it
+    const v = HV[6].crossVectors(n, e0); for (let k = 1; k <= 12; k++) for (const sg of [1, -1]) { const t = sg * k * Math.PI / 12; HV[7].copy(c).addScaledVector(e0, r * Math.cos(t)).addScaledVector(v, r * Math.sin(t)); if (!benchHit(HV[7])) { a.E.copy(HV[7]); k = 99; break; } } }
+  const fz = HV[4].copy(W).sub(a.E).normalize(), i = a.side > 0 ? 0 : 1; HANDS.bend[i] = Math.round(Math.acos(clamp(fz.dot(hz), -1, 1)) * 180 / Math.PI); HANDS.low[i] = benchHit(a.E);
   const fy = HV[5].setFromMatrixColumn(a.R, 1); fy.addScaledVector(fz, -fy.dot(fz)); if (fy.lengthSq() < 1e-4) fy.set(0, 1, 0); fy.normalize();
   HMX.makeBasis(HV[6].crossVectors(fy, fz), fy, fz).setPosition(W).scale(VM.set(a.side, 1, 1)); a.sleeve.matrix.copy(HMX); a.sleeve.matrixWorldNeedsUpdate = true; a.sleeve.visible = true;
 }
 
+const benchHit = v => v.y < 1 && Math.abs(v.x) < 116 && Math.abs(v.z) < 43;                                         // a point inside the bench, or within a centimetre of its top
 /* Where the body is: standing at the bench on your side of the work, as far back as the arms are long, the shoulders a span below your eyes;
    when you crouch to look along the bench, they come down with you, and the arms come up to the work from below the view, not across it. */
 function shoulders(at) {
@@ -107,6 +114,7 @@ function shoulders(at) {
 /* The other hand holds the work down: flat on the part, a hand's breadth to the left of where the tool works and never over the line,
    or on the bench beside it when the part is too small to hold. f: the way the fingers point. */
 function holdWork(a, p, w, h, lineDir) {                                                                             // lineDir: the line a saw is on, which the hand keeps clear of
+  if (a.tp && a.tpOn === p && planted(a, w, h, lineDir)) { flatHand(a, a.tp, a.tpN, a.tpF, 0); return true; }            // a hand holding the work stays put while the tool moves, until the tool comes too near it or goes out of its reach
   const left = HV[2].set(h.z, 0, -h.x);
   if (lineDir) { const s = left.dot(lineDir); left.addScaledVector(lineDir, -s); if (left.lengthSq() < 1e-4) left.set(h.z, 0, -h.x); left.normalize(); }                        // straight across the line, on the left of it
   let got = null;
@@ -116,16 +124,22 @@ function holdWork(a, p, w, h, lineDir) {                                        
     else if (Math.abs(HV[3].x) < 112 && Math.abs(HV[3].z) < 40) { got = [HV[3].setY(0), AXV[1]]; break; }
   }
   if (!got) { a.tp = null; return false; }
-  if (!a.tp) a.tp = got[0].clone(); else a.tp.lerp(got[0], 0.25);                                                     // the hand moves there, it does not jump
   const f = lineDir ? HV[6].copy(lineDir).multiplyScalar(lineDir.dot(h) < 0 ? -1 : 1) : HV[6].copy(h).applyAxisAngle(AXV[1], -0.35);   // beside a saw the fingers lie along the line, not turned in toward the blade
-  flatHand(a, a.tp, got[1], f, 0); return true;
+  if (!a.tp) { a.tp = got[0].clone(); a.tpN = got[1].clone(); a.tpF = f.clone(); } else { a.tp.lerp(got[0], 0.25); a.tpN.copy(got[1]); a.tpF.lerp(f, 0.25).normalize(); }   // it goes there, it does not jump
+  a.tpOn = a.tp.distanceTo(got[0]) < 0.5 ? p : null; flatHand(a, a.tp, a.tpN, a.tpF, 0); return true;
+}
+function planted(a, w, h, lineDir) {                                                                                 // is the hand still where it can stay? Not once you have walked round: then it is put down afresh
+  if (a.tpF.dot(h) < 0.55 || a.tp.distanceTo(a.S) > (ARM.fore + ARM.upper) * 0.9) return false;
+  const d = HV[0].copy(a.tp).sub(w); d.y = 0; const r = d.length(); if (r < 7 || r > 26) return false;
+  if (lineDir) { const across = Math.abs(d.x * lineDir.z - d.z * lineDir.x); if (across < 7) return false; }
+  return true;
 }
 
 /* ---------- every frame, after the tools have moved */
 function handsFrame() {
   if (!HANDS.ready) return; for (const a of [HANDS.R, HANDS.L]) { a.seen = false; }
   if (HANDS.on && SB.on) handsWork();
-  for (const a of [HANDS.R, HANDS.L]) if (!a.seen) { for (const n in a.poses) a.poses[n].visible = false; a.sleeve.visible = false; a.tp = null; } else armTo(a);
+  for (const a of [HANDS.R, HANDS.L]) if (!a.seen) { for (const n in a.poses) a.poses[n].visible = false; a.sleeve.visible = false; a.tp = null; HANDS.bend[a.side > 0 ? 0 : 1] = 0; HANDS.low[a.side > 0 ? 0 : 1] = false; } else armTo(a);
 }
 function handsWork() {
   const t = tool(), k = t.kind, R = HANDS.R, L = HANDS.L;
