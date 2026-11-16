@@ -6,7 +6,7 @@ function sbDown() {
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
   if (k === 'dist') { if (TAPE.inp) TAPE.inp.blur(); tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
   if (k === 'caliper') { calClick(); return; }
-  if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
+  if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'tslot') return tslotDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
   if (!p) return; SB.sel = p;
   if (k === 'angle') { if (!SB.meas || !SB.meas.ang || SB.meas.b) SB.meas = { ang: true, a: p, b: null }; else if (p !== SB.meas.a) SB.meas.b = p; clack(); }
   else if (k === 'mark') {
@@ -34,7 +34,7 @@ function sbDown() {
   else if (k === 'letters') inscribe(p, pk, t);
 }
 function sbUp() {
-  SB.stroke = null; if (SB.pen) penUp();
+  SB.stroke = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
   if (SB.drag) { SB.drag = null; settleAll(); }
   if (SB.drill) drillDone();
   const c = SB.chop; if (c && c.stage === 'mark') { const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
@@ -190,7 +190,7 @@ function viewTo(az, pol) {                                   // look from one si
 }
 function viewGrab(e) {                                       // is this press of the left button for the view? Yes with Alt held, and yes on empty space when no tool is in the middle of something
   if (e.altKey) { orbit = e.shiftKey ? 'pan' : true; viewPivot(true); return true; }
-  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.pen || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
+  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.pen || SB.tsl || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
   if (!pk) { VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true; }
   const p = pk.object.userData.p; if (SB.tool !== 'hand' || loose(p) || SB.hold === p.grp) return false;
   // a joined piece is picked up with a double-click. One press on it only selects the part under the pointer, and a drag from it turns the view about that spot

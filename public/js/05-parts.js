@@ -415,7 +415,7 @@ const QO = new THREE.Quaternion();
 function toolOn(name, at, n, lift, rx, ry, rz, rate) { QO.setFromUnitVectors(AXV[1], n).multiply(QT.setFromEuler(EU.set(rx, ry, rz))); toolPose(name, SV[5].copy(at).addScaledVector(n, lift), QO, rate, at, n); }
 /* The player's own way of holding a tool: turned about the wood's face, and tipped away or toward, about the point it works at. Kept for each tool (SB.grip), set with , . < > or the buttons.
    A saw in its cut stays as the cut has it, and the tools that lie flat or stand square (planes, drills, rules) turn but do not tip. */
-const HQ = new THREE.Quaternion(), FLAT = { plane: 1, sand: 1, shave: 1, drill: 1, dist: 1, rule: 1, caliper: 1, angle: 1 };
+const HQ = new THREE.Quaternion(), FLAT = { plane: 1, sand: 1, shave: 1, drill: 1, tslot: 1, dist: 1, rule: 1, caliper: 1, angle: 1 };
 function applyHold(name, kind) {
   const u = tools[name].userData, g = SB.grip[SB.tool]; if (!g || !u.q || u.fix || !u.w || (!g[0] && !g[1])) return;
   HQ.setFromAxisAngle(u.n, g[0]); if (g[1] && !FLAT[kind]) HQ.multiply(QT.setFromAxisAngle(level(SV[4], cam.caz + Math.PI / 2, u.n), -g[1]));
