@@ -34,7 +34,7 @@ function carryArt(p, q, c, keep) {                           // copy what was pa
     put(B.ctx, A.cv); if (A.cut) put(cutOf(B), A.cut); B.tex.needsUpdate = true; }
 }
 function artAt(p, pk, make) {                                // the layer under the pointer and the spot on its canvas
-  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg, make); if (!L || !L.mesh.visible) return null; const h = ray.intersectObject(L.mesh, false)[0]; if (!h || !h.uv) return null;
+  const f = faceOf(pk), L = artLayer(p, f.ax, f.sg, make); if (!L || !L.mesh.visible) return null; L.mesh.updateMatrixWorld(); const h = ray.intersectObject(L.mesh, false)[0];      // a layer made this moment has not been placed by a frame yet if (!h || !h.uv) return null;
   return { L, x: h.uv.x * L.cv.width, y: (1 - h.uv.y) * L.cv.height };
 }
 function drawSeg(L, t, x0, y0, x1, y1, spd) {
