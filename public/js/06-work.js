@@ -21,13 +21,14 @@ function sbDown() {
     if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
-    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, e: w.e, he: sawHalf(p, w.e), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down';
+    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, e: w.e, he: sawHalf(p, w.e), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down'; if (!fl) sawStand(p, x, a, rip, w.e);
   }
   else if (k === 'drill') {
     const g = drillTarget(pk, t); if (g.bad) return;
     let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } h.live = true; if (p.skin) regeo(p); SB.drill = { p, h, thick: g.thick };
   }
+  else if ((k === 'plane' || k === 'shave') && p.st.kind === 'box' && faceOf(pk).ax !== 0) stepBehind(pk.point.clone(), V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), false);      // you plane from the end of the board
   else if (k === 'glue') sbGlue(p);
   else if (k === 'mallet') { if (!SB.blow) SB.blow = Object.assign(blowAim(p, pk), { t: 0, p, hit: false }); }      // the mallet is swung: what the blow does, it does as it lands (blowLands)
   else if (k === 'brush') { if (SB.face) faceFinish(p, pk); else { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); } }

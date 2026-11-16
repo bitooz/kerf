@@ -449,8 +449,9 @@ function raspPose(name, at, along, out, slide, rate) {      // along: the corner
   H.multiplyScalar(Math.cos(0.26)).addScaledVector(out, Math.sin(0.26)).normalize(); Z.copy(out).addScaledVector(H, -out.dot(H)).normalize(); Y.crossVectors(Z, H);
   toolPose(name, P.copy(at).addScaledVector(H, slide - 9), SQ.setFromRotationMatrix(RASPW.makeBasis(H, Y, Z).multiply(RASPU)), rate, at, out);
 }
-function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain
-  const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]), z = V3(0, 0, 0).crossVectors(x, y);
+function blockPose(name, p, pk, lift) {                      // a plane or a sanding block flat on a face, lined up with the grain, its handle (the models' -x end) toward you
+  const f = faceOf(pk), y = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg), x = V3(0, 0, 0).copy(f.ax === 0 ? AXV[2] : AXV[0]);
+  if (p.mesh.worldToLocal(VA.copy(camera.position)).sub(p.mesh.worldToLocal(VB.copy(pk.point))).dot(x) > 0) x.negate(); const z = V3(0, 0, 0).crossVectors(x, y);
   const n = VB.copy(y).applyQuaternion(p.mesh.quaternion); toolPose(name, VA.copy(pk.point).addScaledVector(n, lift), p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(M4.makeBasis(x, y, z))), 30, pk.point, n);
 }
 function idle(name, kind, pk) {                              // a tool with nothing to do where it is: laid by, over the bench, or against the face of the part it is pointed at
