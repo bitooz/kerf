@@ -6,9 +6,9 @@ function sbUpdate(dt) {
   let text = null, sawOn = false, drOn = false, rub = false; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = outLine.visible = doneLine.visible = false; SB.swing = Math.max(0, SB.swing - dt); AIM.on = false;
   const kx = (SB.held.d ? 1 : 0) - (SB.held.a ? 1 : 0), kz = (SB.held.s ? 1 : 0) - (SB.held.w ? 1 : 0);
   if (kx || kz) { const az = cam.caz, v = 150 * dt * cam.zoom; cam.pan.x += (kx * Math.cos(az) + kz * Math.sin(az)) * v; cam.pan.z += (kz * Math.cos(az) - kx * Math.sin(az)) * v; }
-  const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
+  const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill || SB.tsl, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
   if (pk) S.hover = pk.point.clone(); else { const q = pointOnY(0); S.hover = q ? q.clone() : null; }
-  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible); tapeHide(); marksFrame(k);
+  for (const n in tools) tools[n].visible = n === m && !(n === 'rulet' && rule.visible); tapeHide(); marksFrame(k); if (k !== 'tslot' && TSL.head) TSL.head.visible = false;
   let posed = false, aim = null, tline = null, ctag = null;
   if (SB.blow) { const b = SB.blow; b.t += dt; if (k !== 'mallet') SB.blow = null; else { if (!b.hit && b.t >= BLOW[1]) { b.hit = true; blowLands(b); } strikePose(m, b.at, b.n, blowRaise(b.t), 200); posed = true; if (b.t >= BLOW[3]) SB.blow = null; } }
   if (k === 'hand') { if (p) text = describe(p) + (loose(p) || SB.hold === p.grp ? '' : ' · double-click to pick up'); else if (SB.drag) text = describe(SB.drag.p); }
@@ -57,7 +57,8 @@ function sbUpdate(dt) {
         text = (g.p.st.kind === 'round' ? mm2(Math.hypot(g.l[1], g.l[2])) + ' mm off centre' : [0, 1, 2].filter(i => i !== g.ax).map(i => cm2(hh[i] - Math.abs(g.l[i])) + ' cm from the ' + nm[i]).join(' · ')) + ' · Ø' + dim(g.r * 2) + (g.lines === 2 ? ' · where your lines cross' : g.lines ? ' · on your line' : '');
       } else if (g) text = 'Drill into the end of a dowel, not its side.';
     }
-  } else if (k === 'chisel' || k === 'fret' || k === 'rasp' || k === 'nail') { const r = (k === 'chisel' ? chiselFrame : k === 'fret' ? fretFrame : k === 'rasp' ? raspFrame : nailFrame)(dt, t, pk, p, m); text = r[0]; posed = r[1]; rub = !!r[2]; sawOn = !!r[3]; }
+  } else if (k === 'tslot') { const r = tslotFrame(dt, t, pk, p, m); text = r[0]; posed = r[1]; drOn = r[2]; }
+  else if (k === 'chisel' || k === 'fret' || k === 'rasp' || k === 'nail') { const r = (k === 'chisel' ? chiselFrame : k === 'fret' ? fretFrame : k === 'rasp' ? raspFrame : nailFrame)(dt, t, pk, p, m); text = r[0]; posed = r[1]; rub = !!r[2]; sawOn = !!r[3]; }
   else if (k === 'sand') { if (p) { blockPose(m, p, pk, S.down ? 0 : 1.2); posed = true; text = 'sanded ' + Math.round((1 - p.rough) * 100) + '%'; rub = S.down; } }
   else if (k === 'plane') {
     if (p) { const f = faceOf(pk);

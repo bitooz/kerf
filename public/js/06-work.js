@@ -6,7 +6,7 @@ function sbDown() {
   if (k === 'hand') { SB.sel = p; if (!p || p.grp !== SB.hold) SB.hold = 0; if (p) { const q = pointOnY(pk.point.y); if (q) SB.drag = { p, ps: groupOf(p), y: pk.point.y, off: V3(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z), lift: false, dowel: p.float && dowelIn(p) }; } return; }   /* a dowel held up only by its hole falls once it is out */
   if (k === 'dist') { if (TAPE.inp) TAPE.inp.blur(); tapeMark(tapeAim(pk)); return; }      // a pencil line where the measure reads
   if (k === 'caliper') { calClick(); return; }
-  if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
+  if (k === 'chisel') return chiselDown(pk, p, t); if (k === 'tslot') return tslotDown(pk, p, t); if (k === 'fret') return fretDown(pk, p, t); if (k === 'nail') return nailDown(pk, p, t);
   if (!p) return; SB.sel = p;
   if (k === 'angle') { if (!SB.meas || !SB.meas.ang || SB.meas.b) SB.meas = { ang: true, a: p, b: null }; else if (p !== SB.meas.a) SB.meas.b = p; clack(); }
   else if (k === 'mark') {
@@ -34,7 +34,7 @@ function sbDown() {
   else if (k === 'letters') inscribe(p, pk, t);
 }
 function sbUp() {
-  SB.stroke = null; if (SB.pen) penUp();
+  SB.stroke = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
   if (SB.drag) { SB.drag = null; settleAll(); }
   if (SB.drill) drillDone();
   const c = SB.chop; if (c && c.stage === 'mark') { const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
@@ -59,13 +59,22 @@ function drillBy(amount) {
   if (h.depth >= d.thick) { h.depth = d.thick; h.through = true; h.exit = holeDisc(d.p, h, true); const on = drillOn(d); drillDone(); if (on) SB.drill = on; else clack(); }
   else if (Math.random() < 0.5) { const w = d.p.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2])); dust(w.x, w.y + 0.3, w.z, 1, 2.5, 20, 0); }
 }
+/* A piece lifted that will not come straight up, a wheel a little off the middle of the hole it has to come out of or a tenon leaning on the side of its mortise, is felt
+   about for the way out, as a hand does: up to 5 mm to the side, nearest first. */
+const LIFTS = []; for (const r of [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5]) for (let i = 0; i < 12; i++) LIFTS.push([r * Math.cos(i * Math.PI / 6), r * Math.sin(i * Math.PI / 6)]);
+function liftBy(ps, dy) {
+  if (dy <= 0.01) { sweep(ps, 0, dy, 0); return; } const f = sweep(ps, 0, dy, 0); if (f >= 1) return; const left = dy * (1 - f), m = ps[0].mesh.position, key = m.x.toFixed(3) + ',' + m.y.toFixed(3) + ',' + m.z.toFixed(3);
+  if (LIFTS.fail === key) return;                                                                                                  // already felt about from just here, and there was no way up
+  for (const [ox, oz] of LIFTS) { moveGroup(ps, ox, 0.06, oz); if (!hits(ps)) { moveGroup(ps, 0, -0.06, 0); sweep(ps, 0, left, 0); return; } moveGroup(ps, -ox, -0.06, -oz); }
+  LIFTS.fail = key;
+}
 function sbMove(dx, dy, dtm) {
   const t = tool(), k = t.kind, dr = SB.drag, px = Math.hypot(dx, dy);
   if (k === 'hand' && dr && S.down) {
     const ps = dr.ps, p = dr.p;
     if (mouse.shift) {
       if (!dr.lift) { dr.lift = true; dr.y0 = gbox(ps).min.y; dr.my0 = mouse.cy; }
-      sweep(ps, 0, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y, 0); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
+      liftBy(ps, Math.max(0, dr.y0 + (dr.my0 - mouse.cy) * cam.cd / 1400) - gbox(ps).min.y); snapGroup(ps, 'y'); for (const q of ps) q.float = true; return;
     }
     if (dr.lift) { dr.lift = false; dr.tx = null; dr.y = p.mesh.position.y; const q = pointOnY(dr.y); if (q) dr.off.set(p.mesh.position.x - q.x, 0, p.mesh.position.z - q.z); }
     const q = pointOnY(dr.y); if (!q) return; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
@@ -181,7 +190,7 @@ function viewTo(az, pol) {                                   // look from one si
 }
 function viewGrab(e) {                                       // is this press of the left button for the view? Yes with Alt held, and yes on empty space when no tool is in the middle of something
   if (e.altKey) { orbit = e.shiftKey ? 'pan' : true; viewPivot(true); return true; }
-  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.pen || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
+  if (SB.cut || SB.drill || SB.drag || SB.stroke || SB.pen || SB.tsl || SB.nailing || SB.chop || SB.fret) return false; const pk = sbPick();
   if (!pk) { VW.pend = { x: e.clientX, y: e.clientY, shift: e.shiftKey }; return true; }
   const p = pk.object.userData.p; if (SB.tool !== 'hand' || loose(p) || SB.hold === p.grp) return false;
   // a joined piece is picked up with a double-click. One press on it only selects the part under the pointer, and a drag from it turns the view about that spot

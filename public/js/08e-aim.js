@@ -32,6 +32,7 @@ function aimShape(t, k) {                                    // the bars of this
   const kd = t.kind;
   if (kd === 'mark') { bar(-P(44), 0, -P(7), 0); bar(P(7), 0, P(44), 0); bar(0, -P(8), 0, P(8)); return [S, true, true]; }     // in orange: it lies along the square's steel edge, where a light line is lost                                    // a cross with its long arms along the line it draws
   if (kd === 'saw') { const sp = AIM.span || [-P(30), P(30)], w = Math.max(t.kerf / 2, P(2.5)); bar(sp[0], -w, sp[1], -w); bar(sp[0], w, sp[1], w); bar(sp[0], -w - P(5), sp[0], w + P(5)); bar(sp[1], -w - P(5), sp[1], w + P(5)); return [S, true]; }   // the kerf, across the face from edge to edge
+  if (kd === 'tslot') { const c = tslotCutter(t), R = Math.max(c.R, P(8)); ring(R); ring(Math.max(c.r, P(4)), 16); return [S, true]; }                                  // the head, and the shank inside it
   if (kd === 'drill') { const r = Math.max(t.bits[bitI(t)] / 2, P(6)); ring(r); ticks(r + P(3), r + P(10)); return [S, true]; }                         // the hole at its size
   if (kd === 'carve' || kd === 'paint' || kd === 'letters') { const r = Math.max(t.sizes[sizeI(t)] / 2, P(3)); ring(r, 20); return [S, r > P(5)]; }    // the width of the stroke
   if (kd === 'plane' || kd === 'sand' || kd === 'shave') { const f = PLANESOLE[t.id] || [10, 5]; rect(f[0], f[1]); bar(-P(5), 0, P(5), 0); bar(0, -P(5), 0, P(5)); return [S, false]; }   // the sole on the wood, along the grain
