@@ -336,6 +336,7 @@ function update(dt) {
   for (const n in tools) { const g = tools[n], u = g.userData, k = 1 - Math.exp(-u.rate * dt); g.position.x = lerp(g.position.x, u.t[0], k); g.position.y = lerp(g.position.y, u.t[1], k); g.position.z = lerp(g.position.z, u.t[2], k);
     if (u.q) g.quaternion.slerp(u.q, k); else if (SB.on) g.quaternion.slerp(QT.setFromEuler(EU.set(u.t[3], u.t[4], u.t[5])), k);
     else { g.rotation.x = lerp(g.rotation.x, u.t[3], k); g.rotation.y = lerp(g.rotation.y, u.t[4], k); g.rotation.z = lerp(g.rotation.z, u.t[5], k); } }
+  handsFrame();                                              // the hands go where the tools have just gone (08g-hands.js)
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) el.toast.classList.remove('on'); }
 }
 let last = performance.now();
