@@ -137,7 +137,7 @@ function sbKey(k, e) {
   if (k === 'tab') { openChest(); return true; }
   if (k === '0') { openTimber(); return true; }
   if (k === '[' || k === ']') { stepOpt(k === ']' ? 1 : -1, e.shiftKey); return true; }
-  if (k === 'c') { const tk = tool().kind; if (tk === 'brush') { SB.face = !SB.face; renderOpts(); } else if (tk === 'chisel') { SB.dove = !SB.dove; renderOpts(); } else if (tk === 'fret') { if (!SB.fret) { SB.fshape = (SB.fshape + 1) % FSHAPES.length; renderOpts(); } } else toggleRip(); return true; }
+  if (k === 'c') { const tk = tool().kind; if (tk === 'mark' && !tool().along) { SB.sqFlip = !SB.sqFlip; renderOpts(); } else if (tk === 'brush') { SB.face = !SB.face; renderOpts(); } else if (tk === 'chisel') { SB.dove = !SB.dove; renderOpts(); } else if (tk === 'fret') { if (!SB.fret) { SB.fshape = (SB.fshape + 1) % FSHAPES.length; renderOpts(); } } else toggleRip(); return true; }
   if (k === 'v') { toggleGhost(); return true; }
   if (k === ',' || k === '.' || k === '<' || k === '>') {      // the tool turned in the hand, or tipped
     if (SB.tool !== 'hand' && tool().kind !== 'dist') { const g = SB.grip[SB.tool] || (SB.grip[SB.tool] = [0, 0]); if (k === ',' || k === '.') g[0] += (k === ',' ? 1 : -1) * Math.PI / 12; else g[1] = clamp(g[1] + (k === '>' ? 1 : -1) * Math.PI / 18, -0.7, 0.7); renderOpts(); } return true; }
