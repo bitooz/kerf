@@ -133,8 +133,9 @@ function sbMove(dx, dy, dtm) {
       let q = null; if (f.ax === 0) q = planeEnd(p, f, t); else if (rd) { const F = facetAt(p, pk, Infinity, true); if (F) q = facetCut(p, F, t.cut, Math.min(p.rough, t.leaves)); } else q = shave(p, f, t); if (q && SB.plf) SB.plf.p = q; }
   }
 }
-/* A plane or a spokeshave stays on the face it was set to: a stroke that runs off it onto another face does nothing there. Round a dowel's side it is all one face. */
-const offStroke = (p, f) => { const o = SB.plf; return !!o && (o.p !== p || (o.ax === 0) !== (f.ax === 0) || (p.st.kind === 'box' && (o.ax !== f.ax || o.sg !== f.sg))); };
+/* A plane stays on the face it was set to: a stroke that runs off it onto another face does nothing there. Round a dowel's side it is all one face; and a spokeshave
+   works a corner, which belongs to the two faces either side of it. Neither runs from the side of a part onto its end. */
+const offStroke = (p, f) => { const o = SB.plf; return !!o && (o.p !== p || (o.ax === 0) !== (f.ax === 0) || (p.st.kind === 'box' && tool().kind === 'plane' && (o.ax !== f.ax || o.sg !== f.sg))); };
 function shave(p, f, t) {                                    // take one shaving off a face or an edge
   const w = f.ax === 2 ? p.st.w - t.cut : p.st.w, th = f.ax === 1 ? p.st.t - t.cut : p.st.t; if (Math.min(w, th) < 0.3) { if (toastT <= 0) toast('Any thinner and it will split.'); return; }
   const c = [0, 0, 0]; c[f.ax] = -f.sg * t.cut / 2; const was = SB.sel === p, q = remake(p, { st: mkStock(w, th), c, shave: h => h.ax === f.ax && h.sg === f.sg ? t.cut : 0, keepA: (ax, sg) => !(ax === f.ax && sg === f.sg) });
