@@ -38,6 +38,7 @@ canvas.addEventListener('pointerdown', e => {
   if (e.button === 0) { if (SB.on && viewGrab(e)) return; S.down = true; onDown(); }
 });
 canvas.addEventListener('pointermove', e => {
+  if (S.down && e.pointerType === 'mouse' && !(e.buttons & 1)) release();      // the button came up where we did not hear it (a trackpad's drag can end so): a stroke does not go on following the pointer
   setMouse(e); const dx = e.clientX - mouse.lx, dy = e.clientY - mouse.ly, now = performance.now(), dtm = Math.max(4, now - mouse.lt);
   mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = now;
   if (VW.pend) { if (Math.hypot(e.clientX - VW.pend.x, e.clientY - VW.pend.y) < 5) return; orbit = VW.pend.shift ? 'pan' : true; if (VW.pend.at) VW.piv.copy(VW.pend.at); else viewPivot(false); VW.pend = null; }      // a drag that began on empty space turns the view

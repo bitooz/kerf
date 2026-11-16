@@ -72,7 +72,10 @@ function sbUpdate(dt) {
   if (!posed && k !== 'hand') { idle(m, k, pk); AIM.on = false; } if (k !== 'hand' && k !== 'dist' && k !== 'caliper') applyHold(m, k); if (k !== 'dist') dot(2, null);
   { const sig = k + ':' + (SB.sel && !SB.sel.gone ? SB.sel.id + ':' + SB.sel.grp : 0) + ':' + SB.hold; if (sig !== SB.osig) { SB.osig = sig; if (k === 'hand') renderOpts(); } }       // what can be done to the piece picked out is offered as buttons
   if (!sawOn) aSet('sawG', 'gain', 0); if (!drOn) { aSet('drG', 'gain', 0); aSet('drNG', 'gain', 0); }
-  aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0); S.sandSpd *= Math.exp(-dt * 8);
+  aSet('sandG', 'gain', rub ? clamp(S.sandSpd / 1400, 0, 1) * 0.28 : 0);
+  { const pen = SB.pen && S.down, knife = (t.lw || 1) < 0.05; SB.penTap = Math.max(0, (SB.penTap || 0) - dt);      // the pencil's scratch: louder and brighter the faster it goes, a quick one as it touches down; the knife thinner and higher
+    aSet('penG', 'gain', pen ? Math.max(clamp(S.sandSpd / 900, 0, 1) * (knife ? 0.16 : 0.22), SB.penTap > 0 ? 0.12 : 0) : 0, 0.02); if (pen) aSet('penBP', 'frequency', (knife ? 6800 : 3900) + clamp(S.sandSpd, 0, 1500) + Math.random() * 900, 0.015); }
+  S.sandSpd *= Math.exp(-dt * 8);
   // the measurement that is being taken, or was taken last
   const ms = SB.meas, tag = $('mtag'); let a = null, b = null, label = null;
   if (ms && ms.ang) { if (!SB.pieces.includes(ms.a) || ms.b && !SB.pieces.includes(ms.b)) SB.meas = null; else if (ms.b) { a = ms.a.mesh.position; b = ms.b.mesh.position; label = deg(Math.acos(Math.min(1, Math.abs(axisOf(ms.a).dot(axisOf(ms.b)))))) + ' between them'; } }

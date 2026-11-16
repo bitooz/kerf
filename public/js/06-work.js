@@ -91,7 +91,7 @@ function sbMove(dx, dy, dtm) {
       if (Math.random() < 0.5) { const w = tools[t.m].position; dust(w.x, w.y, w.z, 1, 1, 8, 0); } if (f.prog >= f.len) fretFinish(t); }
   } else if (k === 'rasp' && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); if (!SB.rasp) return; SB.acc += px; if (SB.acc >= t.pass) { SB.acc = 0; raspCut(SB.rasp, t); SB.rasp = null; }
-  } else if (SB.pen && S.down) { penMove();
+  } else if (SB.pen && S.down) { S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); penMove();
   } else if (SB.stroke && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); strokeAt(sbPick(), S.sandSpd);
   } else if (k === 'shave' && S.down) {
