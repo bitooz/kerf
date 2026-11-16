@@ -82,6 +82,14 @@ function layDown(ps) {                                       // says whether it 
   const y = gbox(ps).min.y; if (y < 0) moveGroup(ps, 0, -y, 0); if (hits(ps)) { ps.forEach((p, i) => { p.mesh.position.copy(keep[i][0]); p.mesh.quaternion.copy(keep[i][1]); touch(p); }); return false; }
   return true;
 }
+/* A piece with the middle of its weight out past the edge of the bench would fall to the floor. The other hand catches it, as it does an offcut coming away from the saw,
+   and sets it down on the bench just inside the edge. */
+function caught(ps) {
+  if (ps.some(p => p.float)) return false; let V = 0, cx = 0, cz = 0; for (const p of ps) { const w = weightOf(p), c = p.mesh.localToWorld(V3(w.c[0], w.c[1], w.c[2])); V += w.v; cx += c.x * w.v; cz += c.z * w.v; } if (V < 1e-9) return false; cx /= V; cz /= V;
+  if (Math.abs(cx) <= BENCH[0] && Math.abs(cz) <= BENCH[1]) return false;
+  const dx = clamp(cx, -BENCH[0] + 2, BENCH[0] - 2) - cx, dz = clamp(cz, -BENCH[1] + 2, BENCH[1] - 2) - cz; moveGroup(ps, dx, 0, dz); let up = 0; while (hits(ps) && up < 60) { moveGroup(ps, 0, 1, 0); up++; }
+  if (toastT <= 0) toast('Caught as it came away over the edge, and set down on the bench.'); return true;
+}
 function comeToRest(ps) {                                    // let one piece down, and off anything that does not bear its weight. Says whether it slipped
-  fall(ps); if (layDown(ps)) fall(ps); let slipped = false; for (let i = 0; i < 6; i++) { const u = unsteady(ps); if (!u || !slipOff(ps, u)) break; slipped = true; } return slipped;
+  caught(ps); fall(ps); if (layDown(ps)) fall(ps); let slipped = false; for (let i = 0; i < 6; i++) { const u = unsteady(ps); if (!u || !slipOff(ps, u)) break; slipped = true; } return slipped;
 }
