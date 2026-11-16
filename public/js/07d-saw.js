@@ -23,22 +23,35 @@ const sawHalf = (p, v) => Math.abs(v.x) * p.hx + Math.abs(v.y) * p.hy + Math.abs
    (a Western panel saw near 40°, a frame saw a little less, a ryoba lower, a dozuki almost level). SAWTOE: how far each model's toe runs out past its origin. SAWTEETH: how far
    the lowest of the saw (the points of the teeth; the frame saw's handles) stands below the model's origin. The handle is on the side the view is from.
    e: the way in (sawWay), or for the flush cut the side of the part as a number. y over the half thickness is a saw over the wood; under it, a saw in its cut, that far down. */
-const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SAWTOE = { saw: 24, ryoba: 15, dozuki: 12, frame: 36 }, SAWTEETH = { saw: 0.4, ryoba: 0.2, dozuki: 0.1, frame: 3.3 }, SCL = V3(0, 0, 0), SWM = new THREE.Matrix4();
+const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SAWTOE = { saw: 24, ryoba: 15, dozuki: 12, frame: 36 }, SAWTEETH = { saw: 0.4, ryoba: 0.2, dozuki: 0.1, frame: 3.3 }, SCL = V3(0, 0, 0), SWM = new THREE.Matrix4(), SAWHELD = { on: false };
 function sawFrame(p, x, a, rip, e) {                         // the blade's own axes in the part's frame: N square to the blade, B along it toward the handle; O, the middle of the line
   const N = rip ? V3(0, 0, 1) : V3(Math.cos(a), 0, -Math.sin(a)), B = V3(0, 0, 0).crossVectors(N, e).normalize(), O = rip ? V3(0, 0, x) : V3(x, 0, 0);
   if (p.mesh.worldToLocal(SCL.copy(camera.position)).sub(O).dot(B) < 0) { N.negate(); B.negate(); } return { N, B, O };
 }
 function sawPose(name, p, x, a, rip, e, y, off, rate) {
-  if (typeof e === 'number') e = V3(0, e, 0); const { N, B, O } = sawFrame(p, x, a, rip, e), toe = SAWTOE[name] || 20, base = SAWTILT[name] || 0.5, ca = Math.cos(a), he = sawHalf(p, e), hb = rip ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize());
+  SAWHELD.on = false; const flush = typeof e === 'number'; if (flush) e = V3(0, e, 0); const { N, B, O } = sawFrame(p, x, a, rip, e), toe = SAWTOE[name] || 20, base = SAWTILT[name] || 0.5, ca = Math.cos(a), he = sawHalf(p, e), hb = rip ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize());
   let tilt, t;                                                                                                                         // t: how far along the blade's line from its middle, toward the handle
-  if (y > he) { tilt = base; const run = toe * Math.cos(tilt); y += toe * Math.sin(tilt);                                              // over the wood: the toe's tip on the far corner (on the pointer, ripping)
-    t = rip ? Math.sign(B.x) * off + run : (-(hb - 0.2) + run * ca) / ca; }
+  if (y > he) { tilt = base;                                                                                                            // over the wood: the toe's tip on the far corner (on the pointer, ripping)
+    const c = p.mesh.worldToLocal(camera.position.clone()).sub(O), up = c.dot(e) / c.length(); c.addScaledVector(e, -c.dot(e)).normalize(); SAWHELD.on = !flush && Math.abs(c.dot(B)) < 0.9;
+    if (SAWHELD.on) { B.copy(c.applyAxisAngle(e, Math.sign(SCL.crossVectors(c, B).dot(e)) * 0.3)); N.crossVectors(e, B); tilt = clamp(Math.asin(clamp(up, 0, 1)) - 0.2, 0.12, base); }   // a line across the view: held pointing away at the line, a little to the side and below the eye, until you step round behind it
+    const run = toe * Math.cos(tilt); y += toe * Math.sin(tilt); t = SAWHELD.on ? run : rip ? Math.sign(B.x) * off + run : (-(hb - 0.2) + run * ca) / ca; }
   else { const th = SAWTEETH[name] || 0.2; y = Math.max(y, th - he); const room = Math.max(0, he + y - th); tilt = Math.min(base * 0.3, Math.asin(clamp(room / toe, 0, 1)));   // in the cut: the points of the teeth no lower than the underside
     t = rip ? Math.sign(B.x) * off : off / ca; }
   const q = p.mesh.quaternion.clone().multiply(QT.setFromRotationMatrix(SWM.makeBasis(N, e, B))).multiply(QT.setFromAxisAngle(AXV[0], -tilt));   // blade upright, teeth down into the face, handle raised
   toolPose(name, p.mesh.localToWorld(O.clone().addScaledVector(B, t).addScaledVector(e, y)), q, rate); tools[name].userData.fix = true;
 }
-const BLADE = { mesh: new THREE.Object3D(), ext: 0.12, hy: 0, hz: 0 };
+/* Nobody saws from the side. The sawyer stands behind the line, the eye over the back of the blade and the arm in line with it, so that the stroke goes away and comes back:
+   that is how one sees that the saw runs true, and it is why the stroke here is a drag up and down the screen. So when a cut is started the view steps round behind the
+   saw (you walk round the bench), looking down along the blade from a little to one side, and stays there. A line that already runs away from you moves you hardly at all. */
+function sawStand(p, x, a, rip, e) { const { B, O } = sawFrame(p, x, a, rip, e); stepBehind(p.mesh.localToWorld(O.clone()), B.clone().transformDirection(p.mesh.matrixWorld), true); }
+/* The same for the planes and the spokeshaves, which are pushed (or, the kanna, pulled) along the grain: you stand at the end of the board, not at its side. The view turns
+   about the point under the pointer, which stays where it is on the screen, so the plane does not jump. b: the way the stroke runs, either way; you go to the nearer end. */
+function stepBehind(at, b, centre) {
+  const wrap = d => Math.atan2(Math.sin(d), Math.cos(d)), az0 = cam.az + cam.uaz; let az = Math.atan2(b.x, b.z); if (!centre && Math.abs(wrap(az0 - az)) > Math.PI / 2) az = wrap(az + Math.PI);
+  const to = az + clamp(wrap(az0 - az), -0.25, 0.25), pol0 = clamp(cam.pol + cam.upol, 0.03, 1.56), pol = clamp(pol0, 0.55, 0.95); if (Math.abs(wrap(to - az0)) < 0.02 && pol === pol0) return;
+  VW.piv.copy(at); if (centre) cam.pan.copy(VW.piv).sub(cam.t); orbitBy(wrap(to - az0), pol - pol0, true);
+}
+const BLADE = { mesh:new THREE.Object3D(), ext: 0.12, hy: 0, hz: 0 };
 function blocked(p, x, a, rip, e) {                          // is another part lying where the blade has to go?
   const m = BLADE.mesh, { N, B, O } = sawFrame(p, x, a, rip, e); m.quaternion.copy(p.mesh.quaternion).multiply(QT.setFromRotationMatrix(SWM.makeBasis(N, e, B)));
   m.position.copy(p.mesh.localToWorld(O.addScaledVector(e, 4))); m.updateMatrixWorld(); BLADE.hy = sawHalf(p, e) + 4; BLADE.hz = (rip ? p.ext : sawHalf(p, V3(0, B.y, B.z).normalize()) / Math.cos(a)) + 0.5;

@@ -21,7 +21,7 @@ function sbDown() {
     if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
     let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, p.hy * 2 + 0.03, t.kerf), kerfMat); kf.position.z = x; }
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
-    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, e: w.e, he: sawHalf(p, w.e), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down';
+    p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, e: w.e, he: sawHalf(p, w.e), depth: 0, z: 0, k: t.kerf, at: rip ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0, flush: fl }; el.keys.textContent = 'Hold the button and drag up and down'; if (!fl) sawStand(p, x, a, rip, w.e);
   }
   else if (k === 'drill') {
     const g = drillTarget(pk, t); if (g.bad) return;
