@@ -232,13 +232,18 @@ function sayText(say) {
 }
 function setNext(label, fn) { nextFn = fn || null; el.next.hidden = !label; if (label) { el.next.textContent = label; const k = document.createElement('kbd'); k.textContent = 'Space'; el.next.appendChild(k); } }
 function toast(msg) { el.toast.textContent = msg; el.toast.classList.add('on'); toastT = 2.6; }
-function tip(text) { if (!text || !mouse.seen) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.textContent = text; const flip = mouse.cx > window.innerWidth - 340; let x = mouse.cx, y = mouse.cy, tr = flip ? 'translate(calc(-100% - 16px),18px)' : '';
-  if (SB.on && AIM.g && (AIM.g.visible || (AIM.on && tool().kind === 'saw')) && tools[tool().m]) { [x, y] = toolTop(tools[tool().m], AIM.at); tr = 'translate(-50%,-100%)';
-    if (y <= 84) { const v = VA.copy(AIM.at).project(camera); y = (1 - v.y) / 2 * window.innerHeight + 24; tr = 'translate(-50%,0)'; } }      // the tool runs off the top of the screen: under the sight instead      // over the top of the tool, as the tape's reading is: not on the wood being worked
-  el.tip.style.left = x + 'px'; el.tip.style.top = y + 'px'; el.tip.style.transform = tr;
-  const say = el.say; if (say && say.offsetParent) { const a = el.tip.getBoundingClientRect(), b = say.getBoundingClientRect();      // never over the tool's name and what it does, at the top left: below them instead
-    if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) { el.tip.style.top = (b.bottom + 8) + 'px'; el.tip.style.transform = tr.indexOf('-50%') >= 0 ? 'translate(-50%,0)' : flip ? 'translate(calc(-100% - 16px),0)' : 'translate(16px,0)'; }
-    const c = el.tip.getBoundingClientRect(); if (c.left < 6) el.tip.style.left = (parseFloat(el.tip.style.left) + 6 - c.left) + 'px'; } }      // and not off the left of the screen
+/* What the tool in hand will do where the pointer is, or why it will not, is said in a bar of its own at the foot of the screen, just above the tool's options: never at
+   the pointer, where it lay over the wood being worked and its line. It wraps rather than run off the screen, and the line of keys stands above it. One line's room is kept
+   for it whether it says anything or not, so the keys do not jump as the pointer moves. */
+function tip(text) {
+  const t = el.tip; if (!text || !mouse.seen) t.hidden = true; else { t.hidden = false; if (t.textContent !== text) t.textContent = text; }
+  const H = window.innerHeight, foot = $('foot'), o = $('opts'), tl = $('tools');
+  const base = SB.on ? (!o.hidden && o.childElementCount ? o.getBoundingClientRect().top : !tl.hidden ? tl.getBoundingClientRect().top : H - 16) : H - 16;
+  if (!SB.on) { foot.style.bottom = ''; const f = foot.getBoundingClientRect(); t.style.bottom = (H - (f.height ? f.top : base) + 8) + 'px'; return; }      // the lesson: over the line of keys
+  t.style.bottom = (H - base + 8) + 'px'; t.style.right = ''; if (!t.hidden) { const r = $('topr').getBoundingClientRect(), a = t.getBoundingClientRect(); if (r.height && a.top < r.bottom && a.right > r.left) t.style.right = (window.innerWidth - r.left + 8) + 'px'; }      // clear of the buttons down the right
+  const top = t.hidden ? base - 8 - 30 : Math.min(t.getBoundingClientRect().top, base - 8 - 30);
+  foot.style.bottom = (H - top + 6) + 'px'; el.keys.style.visibility = H < 640 && !t.hidden ? 'hidden' : '';      // a small window: the hint, not the keys, while there is one
+}
 function meter(label, value, frac, z0, z1, bad) {
   if (!label) { el.meter.hidden = true; return; } el.meter.hidden = false; $('mlab').textContent = label; $('mval').textContent = value;
   $('mzone').hidden = !(z1 > z0); $('mzone').style.left = z0 * 100 + '%'; $('mzone').style.width = (z1 - z0) * 100 + '%'; const f = $('mfill'); f.style.width = clamp(frac, 0, 1) * 100 + '%'; f.classList.toggle('bad', !!bad);
