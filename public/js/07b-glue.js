@@ -67,5 +67,5 @@ function glueCarry(p, q) {                                   // a part made agai
 function glueSay(p) {                                        // what the bottle would do here, said before it is done
   const mine = groupOf(p), n = new Set(); for (const q of SB.pieces) if (q.grp !== p.grp && mine.some(a => glues(a, q))) n.add(q.grp); let parts = 0; for (const q of SB.pieces) if (n.has(q.grp)) parts++;
   if (parts) return 'Glue: ' + p.st.name + ' to ' + (parts === 1 ? 'the part' : 'the ' + parts + ' parts') + ' it touches'; const dry = mine.filter(q => q !== p && glues(p, q) && !SB.glued.has(glueKey(p, q))).length;
-  return dry ? 'Glue: ' + p.st.name + ' into the joint that holds it' : mine.length > 1 ? 'It is glued to everything it touches already' : 'Nothing touches ' + p.st.name + ' yet: bring the parts together, then glue';
+  return dry ? 'Glue: ' + p.st.name + ' into the joint that holds it' : mine.length > 1 ? 'It is glued to everything it touches already' : SB.pieces.some(q => q.grp !== p.grp && mine.some(a => solidHit(a, q, -GLUE_GAP))) ? GLUELINE : 'Nothing touches ' + p.st.name + ' yet: bring the parts together, then glue';
 }

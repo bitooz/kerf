@@ -5,8 +5,10 @@
    · the face it is marked on looks up (the blade goes straight down through the board);
    · there is air under every part of the line (the board hangs over the edge of the bench, or lies across two others with the line between them): the blade comes out
      below, and the frame's lower arm runs under the board out to an edge;
+   · the wood is no thicker than the blade can pass through with a stroke to spare (FRETDEPTH);
    · every part of the line is within the frame's reach of an edge that itself hangs over nothing (FRETREACH, how deep the frame is, less a little).
    The mawashibiki has no frame: it needs only the face up and the air below. A piece that comes away over the edge of the bench is caught by the other hand (caught). */
+const FRETDEPTH = { coping: 5, gangsi: 3, mawashi: 8 };      // how thick a piece the blade passes through with a stroke to spare: a coping saw's 16 cm blade, a wire saw's short one, a mawashibiki's long taper
 const FRETREACH = { coping: 12, gangsi: 8.5, mawashi: Infinity }, BENCH = [115, 42], FCLEAR = 8;      // the bench top, to its edges from the middle; how much air the blade wants below the board
 function airBelow(p, f, u, v) {                              // nothing under the board at this point of its face, for as far down as the blade goes
   const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = -f.s; l[iu] = u; l[iv] = v; const W = p.mesh.localToWorld(V3(l[0], l[1], l[2]));
@@ -28,7 +30,8 @@ function fretSamples(f) {                                    // points along the
 }
 function fretCheck(f, t) {                                   // why this shape cannot be sawn as the board lies now, or null
   const p = f.p, n = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg).applyQuaternion(p.mesh.quaternion); if (n.y < 0.97) return 'Lay the board with this face up: the blade goes straight down through it.';
-  const reach = FRETREACH[t.m] == null ? Infinity : FRETREACH[t.m], h = half(p), [iu, iv] = UV[f.ax];
+  const reach = FRETREACH[t.m] == null ? Infinity : FRETREACH[t.m], h = half(p), [iu, iv] = UV[f.ax], T = h[f.ax] * 2, deep = FRETDEPTH[t.id] || Infinity;
+  if (T > deep + 1e-3) return 'The blade has to pass right through and still have a stroke: it saws wood up to ' + cmS(deep) + ' cm thick, and this is ' + cmS(T) + ' cm through. Turn it so a thinner face is up, or saw it with a saw.';
   for (const [u, v] of fretSamples(f)) { if (Math.abs(u) > h[iu] || Math.abs(v) > h[iv]) continue;                                   // a line run in from outside the part is in the air already
     if (!airBelow(p, f, u, v)) return 'The blade comes out below the board: slide it so the line hangs over the edge of the bench, or lay it across two pieces with the line between them.';
     if (reach < Infinity && !fretEdge(f, u, v, reach)) return 'The frame reaches only ' + cm2(reach) + ' cm in from an edge that hangs over nothing, and the line goes further in. Hang it further over, bring the shape nearer an edge, or use the mawashibiki, which has no frame.'; }
