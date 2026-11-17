@@ -305,6 +305,7 @@ function markMat(p, m) {                                     // pencil on wood: 
 const MKV = V3(0, 0, 0);
 function addMark(p, m) {
   const w = m.w || 0.07, round = p.st.kind !== 'box'; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along, s: m.s && !round && !m.along && !(m.kind === 1) ? [m.s[0], m.s[1]] : null };   /* s: a stroke of the pencil, from where to where across its face (f, fs); none, the line goes all the way round */   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
+  k.x = clamp(k.x, -p.hx, p.hx); if (!(round && k.along)) k.z = clamp(k.z, -p.hz, p.hz);                // carried onto a part cut smaller, a line stays on it (as it is read back from a save)
   if (k.kind && Math.abs(k.lz) > latOf(p, k) + 0.05) return;                             // a crow's foot whose wood has been sawn away
   const mesh = round && k.along ? roundLine(p, k) : round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));      // on a dowel, a line along it is snapped at an angle round it, z (07f-round.js)
   if (round && k.along) {} else if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; mesh.onBeforeRender = (r, sc, cam) => { mesh.scale.y = Math.max(1, 1.4 * mesh.getWorldPosition(MKV).distanceTo(cam.position) * Math.tan(cam.fov * Math.PI / 360) * 2 / window.innerHeight / w); }; }   /* a pixel and a half wide at the least */ else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
@@ -394,13 +395,21 @@ function lineCatch(p, l, raw, along, kerf) {
   if (!best) return null; CATCH.on = true; const v = along ? best.z : best.x; return v - (best.from || (raw < v ? 1 : -1)) * kerf / 2;
 }
 function aimX(p, pt, a, kerf) {                              // where a line or a blade lands across a part, measured on its centre line. kerf: it is a saw, of that width, and catches pencil lines
-  const t = Math.tan(a), lo = -p.hx + 0.5 + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - 0.5 - Math.abs(Math.tan(p.skR) - t) * p.hz; CATCH.on = CATCH.tick = false; if (lo > hi) return null;
+  const t = Math.tan(a), m = kerf ? SAWEDGE + kerf / 2 : 0.1, lo = -p.hx + m + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - m - Math.abs(Math.tan(p.skR) - t) * p.hz; CATCH.on = CATCH.tick = false; if (lo > hi) return null;   // a saw trims as little as 1.5 mm off an end, and a pencil line goes as near it as 1 mm
   const l = p.mesh.worldToLocal(VA.copy(pt)), raw = l.x - t * l.z; let x = SB.fine != null && SB.fineP === p ? SB.fine : snap(raw);
   if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, raw, false, kerf); if (c != null && c >= lo && c <= hi) x = c; else { CATCH.on = false; CATCH.tick = p.st.kind === 'box' && !!tickNear(p, l, raw, 8); } }
   x = clamp(x, lo, hi); SB.hx = x; SB.fineP = p; return x;
 }
+/* Where a saw lands along the grain (ripN, 07d-saw.js): on a board lying on its face, across its width, catching a line along it; on its edge, across its thickness; a dowel,
+   across its round. s along N from the middle. */
+const SAWEDGE = 0.15;
+function aimRip(p, pt, kerf, N) {
+  if (p.st.kind === 'box' && Math.abs(N.z) > 0.999) return aimZ(p, pt, kerf);
+  const m = ripHalf(p, N) - SAWEDGE - kerf / 2; CATCH.on = CATCH.tick = false; if (m <= 0) return null; const l = p.mesh.worldToLocal(VA.copy(pt)), fine = SB.fine != null && SB.fineP === p;
+  const s = clamp(fine ? SB.fine : snap(l.y * N.y + l.z * N.z), -m, m); SB.hx = s; SB.fineP = p; SB.hl = l.x; return s;
+}
 function aimZ(p, pt, kerf) {                                 // the same, along a board
-  const m = p.hz - 0.5; CATCH.on = false; if (p.st.kind !== 'box' || m <= 0) return null;
+  const m = p.hz - (kerf ? SAWEDGE + kerf / 2 : 0.5); CATCH.on = false; if (p.st.kind !== 'box' || m <= 0) return null;
   const l = p.mesh.worldToLocal(VA.copy(pt)); let z = SB.fine != null && SB.fineP === p ? SB.fine : snap(l.z);
   if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, l.z, true, kerf); if (c != null && Math.abs(c) <= m) z = c; else CATCH.on = false; }
   z = clamp(z, -m, m); SB.hx = z; SB.fineP = p; SB.hl = l.x; return z;

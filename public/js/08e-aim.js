@@ -18,9 +18,9 @@ function aimSaw(p, x, a, rip, pt, e) {                       // where the blade 
   if (typeof e === 'number') e = V3(0, e, 0);
   if (rip === 'down') { const { B, O, hb } = sawFrame(p, x, a, rip, e), tb = clamp(VB.copy(p.mesh.worldToLocal(VA.copy(pt))).sub(O).dot(B), -hb, hb);      // down a stood part: on its top, along the line
     aimAt(p.mesh.localToWorld(O.addScaledVector(B, tb).addScaledVector(e, sawHalf(p, e))), e.clone().applyQuaternion(p.mesh.quaternion), B.applyQuaternion(p.mesh.quaternion)); AIM.span = [-hb - tb, hb - tb]; return; }
-  const l = p.mesh.worldToLocal(VA.copy(pt)), round = p.st.kind !== 'box', B = V3(0, 0, 0).crossVectors(rip ? V3(0, 0, 1) : V3(Math.cos(a), 0, -Math.sin(a)), e).normalize();
-  const O = rip ? V3(0, 0, x) : V3(x, 0, 0), hb = rip ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize()) / Math.cos(a), tb = round && !rip ? 0 : clamp(VB.copy(l).sub(O).dot(B), -hb, hb);
-  const at = O.addScaledVector(B, tb).addScaledVector(e, sawHalf(p, e)); aimAt(p.mesh.localToWorld(at), e.clone().applyQuaternion(p.mesh.quaternion), B.applyQuaternion(p.mesh.quaternion));
+  const l = p.mesh.worldToLocal(VA.copy(pt)), round = p.st.kind !== 'box', N = rip ? ripN(p, e) : V3(Math.cos(a), 0, -Math.sin(a)), B = V3(0, 0, 0).crossVectors(N, e).normalize();
+  const O = rip ? N.multiplyScalar(x) : V3(x, 0, 0), hb = rip ? p.hx : sawHalf(p, V3(0, B.y, B.z).normalize()) / Math.cos(a), tb = round && !rip ? 0 : clamp(VB.copy(l).sub(O).dot(B), -hb, hb);
+  const at = O.addScaledVector(B, tb).addScaledVector(e, round && rip ? Math.sqrt(Math.max(0, p.hy * p.hy - x * x)) : sawHalf(p, e));      // along a dowel off its middle, the top is lower aimAt(p.mesh.localToWorld(at), e.clone().applyQuaternion(p.mesh.quaternion), B.applyQuaternion(p.mesh.quaternion));
   AIM.span = round && !rip ? [-0.3, 0.3] : [-hb - tb, hb - tb];                                                                // from edge to edge of the face, along the line
 }
 function aimDrill(g) { aimAt(g.p.mesh.localToWorld(VA.set(g.l[0], g.l[1], g.l[2])), VB.copy(AXV[g.ax]).multiplyScalar(g.sg).applyQuaternion(g.p.mesh.quaternion)); }

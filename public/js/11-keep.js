@@ -11,7 +11,7 @@ function layerPng(L, cut) {                                  // a face's paint (
   const d = blankCv(cv) ? null : cv.toDataURL('image/png'); L[k] = { v, d }; return d;
 }
 function partState(p) { const m = p.mesh, o = { s: p.st.kind === 'box' ? [r3(p.st.w), r3(p.st.t)] : [r3(p.st.r)], w: p.sp, L: r3(p.L), p: m.position.toArray().map(r5), q: m.quaternion.toArray().map(r5), g: p.grp };
-    if (p.off) o.o = r3(p.off); if (p.skL || p.skR) o.k = [r5(p.skL), r5(p.skR)]; if (p.er.some(r => r > 0)) o.e = p.er.map(r3); if (p.rough !== 0.6) o.r = r3(p.rough); if (p.fin !== 'bare') o.f = p.fin; if (p.float) o.fl = 1;
+    if (r3(p.off)) o.o = r3(p.off);      // an offset that rounds to nothing is not written, so the part reads back as it was if (p.skL || p.skR) o.k = [r5(p.skL), r5(p.skR)]; if (p.er.some(r => r > 0)) o.e = p.er.map(r3); if (p.rough !== 0.6) o.r = r3(p.rough); if (p.fin !== 'bare') o.f = p.fin; if (p.float) o.fl = 1;
     if (p.holes.length) o.h = p.holes.map(h => [h.ax, h.sg, r3(h.p[0]), r3(h.p[1]), r3(h.p[2]), r3(h.d), r3(h.depth), h.through ? 1 : 0]);
     if (p.marks.length) o.m = p.marks.map(k => k.kind || k.xo || k.s ? [r3(k.x), r3(k.z), k.along ? 1 : 0, r3(k.w), k.from, k.kind, k.f * k.fs, r3(k.lz), k.ld, k.xo ? 1 : 0].concat(k.s ? [r3(k.s[0]), r3(k.s[1])] : []) : k.from ? [r3(k.x), r3(k.z), k.along ? 1 : 0, r3(k.w), k.from] : [r3(k.x), r3(k.z), k.along ? 1 : 0, r3(k.w)]);
     if (p.cuts.length) o.c = p.cuts.map(k => { if (k.K) { const c = { K: k.K.map(q => q.map(r5)) }; if (k.sh) c.sh = k.sh; if (k.lo) { c.lo = k.lo.map(r3); c.hi = k.hi.map(r3); } return c; } const c = { x: k.ax, r: [r5(k.a0), r5(k.a1)], p: [].concat(...k.pts).map(r5) }; if (k.keep) c.k = 1; if (k.arcs && k.arcs.length) c.s = k.arcs.map(a => [a[0], a[1], r5(a[2]), r5(a[3])]); return c; });
@@ -71,7 +71,7 @@ function partFrom(o, jobs) {                                 // one part, from w
     const P = o.p || [], Q = o.q || [], q = p.mesh.quaternion; p.mesh.position.set(num(P[0], -400, 400, 0), num(P[1], -50, 400, 20), num(P[2], -400, 400, 0)); q.set(num(Q[0], -1, 1, 0), num(Q[1], -1, 1, 0), num(Q[2], -1, 1, 0), num(Q[3], -1, 1, 1)); if (q.lengthSq() < 1e-6) q.set(0, 0, 0, 1); q.normalize(); p.float = !!o.fl; touch(p);
     const half = [p.hx, p.hy, p.hz];
     for (const h of (o.h || []).slice(0, 200)) { const ax = h[0]; if (ax !== 0 && ax !== 1 && ax !== 2) continue; addHole(p, { ax, sg: h[1] < 0 ? -1 : 1, p: [num(h[2], -half[0], half[0], 0), num(h[3], -half[1], half[1], 0), num(h[4], -half[2], half[2], 0)], d: num(h[5], 0.1, 10, 1), depth: num(h[6], 0, 2 * half[ax], 0), through: !!h[7] }); }
-    for (const k of (o.m || []).slice(0, 200)) addMark(p, { x: num(k[0], -p.hx, p.hx, 0), z: num(k[1], -p.hz, p.hz, 0), along: !!k[2], w: num(k[3], 0.02, 1, 0.07), from: k[4], kind: k[5] === 1 ? 1 : 0, f: Math.abs(k[6]) === 2 ? 2 : 1, fs: k[6] < 0 ? -1 : 1, lz: num(k[7], -200, 200, 0), ld: k[8], xo: k[9] === 1, s: k.length >= 12 ? [num(k[10], -200, 200, 0), num(k[11], -200, 200, 0)] : null });
+    for (const k of (o.m || []).slice(0, 200)) addMark(p, { x: num(k[0], -p.hx, p.hx, 0), z: p.st.kind !== 'box' && k[2] ? num(k[1], -Math.PI, Math.PI, 0) : num(k[1], -p.hz, p.hz, 0), along: !!k[2],      /* along a dowel, z is the angle round it */ w: num(k[3], 0.02, 1, 0.07), from: k[4], kind: k[5] === 1 ? 1 : 0, f: Math.abs(k[6]) === 2 ? 2 : 1, fs: k[6] < 0 ? -1 : 1, lz: num(k[7], -200, 200, 0), ld: k[8], xo: k[9] === 1, s: k.length >= 12 ? [num(k[10], -200, 200, 0), num(k[11], -200, 200, 0)] : null });
     for (const n of (Array.isArray(o.n) ? o.n : []).slice(0, 400)) { const d = [num(n[3], -1, 1, 0), num(n[4], -1, 1, 1), num(n[5], -1, 1, 0)], l = Math.hypot(d[0], d[1], d[2]); if (l < 0.5) continue; const len = num(n[6], 0.5, 15, 3); addNail(p, { p: [num(n[0], -half[0] - 1, half[0] + 1, 0), num(n[1], -half[1], half[1], 0), num(n[2], -half[2], half[2], 0)], n: d.map(v => v / l), len, t: n[7] === 1 || n[7] === 2 ? n[7] : 0, sunk: len }); }
     if (p.holes.some(realHole)) regeo(p);
     for (const key in o.a || {}) jobs.push(paintBack(p, key, o.a[key]));
@@ -183,7 +183,7 @@ $('exfbx').addEventListener('click', () => need() && job('Building the FBX…', 
 /* ---------- the tools as they were left: which one is in each slot, and each one's bit, size, nail length and how it is held; the saw's angle, the chisel's stop, the gauge and the finish.
    Kept in this browser, not with the bench, so that a shared bench does not set anyone's tools. Anything that no longer fits a tool is dropped. */
 function keepTools() {
-  try { localStorage.setItem('mt-tools', JSON.stringify({ slot: SB.slot, bit: SB.bit, size: SB.size, nlen: SB.nlen, grip: SB.grip, ang: SB.ang, lean: SB.lean, stop: SB.stop, thru: SB.thru, gauge: SB.gauge, fin: SB.fin, rip: SB.rip, sqFlip: !!SB.sqFlip })); } catch (e) {}
+  try { localStorage.setItem('mt-tools', JSON.stringify({ slot: SB.slot, bit: SB.bit, size: SB.size, nlen: SB.nlen, grip: SB.grip, ang: SB.ang, lean: SB.lean, stop: SB.stop, thru: SB.thru, gauge: SB.gauge, fin: SB.fin, sqFlip: !!SB.sqFlip })); } catch (e) {}
 }
 function toolsBack() {
   let o = null; try { o = JSON.parse(localStorage.getItem('mt-tools') || 'null'); } catch (e) {} if (!o || typeof o !== 'object') return;
@@ -193,6 +193,6 @@ function toolsBack() {
   if (o.grip && typeof o.grip === 'object') for (const id in o.grip) { const g = o.grip[id]; if (TB[id] && Array.isArray(g) && g.length === 2 && g.every(Number.isFinite)) SB.grip[id] = g; }
   for (const k of ['ang', 'lean']) if (Number.isInteger(o[k]) && o[k] >= 0 && o[k] < SAW_ANGLES.length) SB[k] = o[k];
   if (Number.isFinite(o.stop) && o.stop > 0 && o.stop < 50) SB.stop = o.stop; if (Number.isFinite(o.gauge) && o.gauge > 0 && o.gauge < 50) SB.gauge = o.gauge;
-  if (FINS[o.fin]) SB.fin = o.fin; SB.thru = o.thru === true; SB.rip = o.rip === true; SB.sqFlip = o.sqFlip === true;
+  if (FINS[o.fin]) SB.fin = o.fin; SB.thru = o.thru === true; SB.sqFlip = o.sqFlip === true;
 }
 toolsBack(); window.addEventListener('pagehide', keepTools); document.addEventListener('visibilitychange', () => { if (document.hidden) keepTools(); });

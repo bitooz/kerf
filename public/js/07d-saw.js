@@ -11,12 +11,25 @@ function sawWay(p, rip) {
   const up = SWU.set(0, 1, 0).applyQuaternion(SWQ.copy(p.mesh.quaternion).invert());
   if (Math.abs(up.x) > 0.978) return { e: V3(Math.sign(up.x), 0, 0), down: true };                                                  // stood on its end: down its length, from the end that is up
   if (p.st.kind === 'box') { if (Math.abs(up.y) > 0.978) return { e: V3(0, Math.sign(up.y), 0) };
-    if (Math.abs(up.z) > 0.978) return rip ? { bad: 'To rip it, lay it on its broad face, or stand it on its end (Hand, then T or F).' } : { e: V3(0, 0, Math.sign(up.z)) };       // lying on its edge, or a square on any side: sawn across from the face that is up
+    if (Math.abs(up.z) > 0.978) return { e: V3(0, 0, Math.sign(up.z)) };       // lying on its edge, or a square on any side: sawn from the face that is up, across it or along it (resawn, as a board is that is to come out thinner)
     return { bad: 'Set it down square to saw it, or stand it straight up (Hand, then T or F).' }; }
   if (Math.abs(up.x) > 0.21) return { bad: 'Stand it straight up to saw down it, or lay it down to saw across it (Hand, then T or F).' };
-  if (rip) return { bad: 'To split a dowel along its length, stand it on its end (Hand, then T or F) and saw down into it.' };
-  return { e: V3(0, up.y, up.z).normalize() };
+  return { e: V3(0, up.y, up.z).normalize() };                                                                                      // a dowel lying down: from its top, across it or split along it
 }
+/* Of the two lines a saw can take across the face that is up of a part lying down, across the grain or along it, it takes the one that runs away from you: the sawyer stands
+   behind the line (sawStand), so the way you look says which cut you mean. Looking along the part from its end, you saw along it; from its side, across it. C takes the other
+   line, for the next cut (SB.line). Any saw takes either: one filed to cut across the grain goes along it more slowly (sbMove). */
+const SLC = V3(0, 0, 0);
+function sawAlong(p, e) {
+  if (SB.line) return SB.line === 'along'; const c = SLC.copy(eyeWay(p)); c.addScaledVector(e, -c.dot(e)); const l = c.length();
+  return l > 1e-3 && Math.abs(c.x) > 0.8 * l;                                                                                         // within about 37° of looking along it
+}
+function sawPick(p) { const w = sawWay(p, false); if (w.bad || w.down) return { w, rip: false }; const rip = sawAlong(p, w.e); SB.lineNow = rip ? 'along' : 'across'; return { w, rip }; }
+/* Along the grain, the blade stands in the plane square to ripN: for a board on its face, square to its width; on its edge, square to its thickness; a dowel, through its middle. */
+const ripN = (p, e) => p.st.kind === 'box' ? (Math.abs(e.y) > 0.5 ? V3(0, 0, 1) : V3(0, 1, 0)) : V3(0, -e.z, e.y).normalize();
+const ripHalf = (p, N) => p.st.kind === 'box' ? sawHalf(p, N) : p.hy;                                                           // how far the wood runs either side of the middle, square to the blade
+const ripAt = p => p.hx > 6 ? clamp(SB.hl, -p.hx + 6, p.hx - 6) : 0;                                                       // where along a long part the stroke is, near the pointer; a short one, over its middle
+const ripSlab = (p, N) => !(p.st.kind === 'box' && Math.abs(N.z) > 0.999);                                                     // taken out as a kerf through the cells (ripDone), not by re-making the board narrower (sbFinishCut)
 /* Down a part stood on its end. The line across its top: at angle a about the part's own length (0: along y), s from the middle. u runs along it, N is square to it, O is the
    middle of the line where it crosses the wood, hb half its length there. */
 function downLine(p, a, s) {
@@ -50,7 +63,7 @@ function downStop(p, e, from) { const H = p.hx * 2; let d = H; for (const m of p
 /* A loose peg stood up in a hole, pointed at on its top end, is sawn down into that end (a slot for a wedge); pointed at on its side, it is sawn off flush (flushAt). */
 const endDown = (p, pk) => loose(p) && faceOf(pk).ax === 0 && !!sawWay(p, false).down;
 const sawAngle = (p, e, a) => Math.abs(e.y) < 0.978 ? 0 : a;      // a dowel that has rolled, or a board on its edge, is sawn square: the angle is set about the part's own up, which is then not the room's
-const sawHalf = (p, v) => Math.abs(v.x) * p.hx + Math.abs(v.y) * p.hy + Math.abs(v.z) * p.hz;      // half the part's size along a direction of its own frame: how deep the cut goes is twice this along the way in
+const sawHalf = (p, v) => Math.abs(v.x) * p.hx + (p.st.kind === 'box' ? Math.abs(v.y) * p.hy + Math.abs(v.z) * p.hz : Math.hypot(v.y, v.z) * p.hy);      // half the part's size along a direction of its own frame: how deep the cut goes is twice this along the way in. A dowel is as deep whichever way round it lies
 /* A saw is held as on film (notes.md): over the wood, the handle up toward the sawyer and the toe set on the far corner, the blade rising from it toward the hand; so it shows
    which way the cut will go, and nothing of it is down in the bench. In the cut it is down in the kerf at the line, the teeth at the depth reached, near level: the handle is
    raised only as far as the toe can dip and stay above the underside of the wood, which is less and less as the cut goes down. SAWTILT: how steeply each is held over the wood
@@ -65,7 +78,7 @@ const SAWTILT = { saw: 0.7, frame: 0.6, ryoba: 0.42, dozuki: 0.2 }, SAWTOE = { s
    right over the line and that way is nothing, so the saw swung round to whatever was left of it. From above, toward you is the bottom of the screen. */
 const EYEQ = new THREE.Quaternion();
 function eyeWay(p) { const m = camera.matrixWorld.elements; return SCL.set(m[8] - m[4], m[9] - m[5], m[10] - m[6]).applyQuaternion(EYEQ.copy(p.mesh.quaternion).invert()); }
-/* A saw over wood it cannot cut (a dowel or a board leaning, or a board balanced on its edge to rip): held as it is over wood it can (SAWHELD), pointing away from you with the toe a few cm over the pointer,
+/* A saw over wood it cannot cut (a dowel or a board leaning): held as it is over wood it can (SAWHELD), pointing away from you with the toe a few cm over the pointer,
    the handle raised and, seen from low down, a little to your right, so it shows its side; not crossing the view broadside. No sight: there is no cut.
    Option and two fingers still turn it about the point. */
 const SUP = V3(0, 0, 0), SUR = V3(0, 0, 0), SUQ = new THREE.Quaternion();
@@ -77,7 +90,7 @@ function sawUp(name, at) {
   toolPose(name, w.clone().addScaledVector(d, toe * Math.cos(tilt)).addScaledVector(AXV[1], toe * Math.sin(tilt)), SUQ, 22, w, AXV[1]); AIM.on = false;
 }
 function sawFrame(p, x, a, rip, e) {                         // the blade's own axes in the part's frame: N square to the blade, B along it toward the handle; O, the middle of the line. rip 'down': down a stood part (downLine)
-  const dn = rip === 'down', L = dn ? downLine(p, a, x) : null, N = dn ? L.N : rip ? V3(0, 0, 1) : V3(Math.cos(a), 0, -Math.sin(a)), B = V3(0, 0, 0).crossVectors(N, e).normalize(), O = dn ? L.O : rip ? V3(0, 0, x) : V3(x, 0, 0);
+  const dn = rip === 'down', L = dn ? downLine(p, a, x) : null, N = dn ? L.N : rip ? ripN(p, e) : V3(Math.cos(a), 0, -Math.sin(a)), B = V3(0, 0, 0).crossVectors(N, e).normalize(), O = dn ? L.O : rip ? N.clone().multiplyScalar(x) : V3(x, 0, 0);
   if (eyeWay(p).dot(B) < 0) { N.negate(); B.negate(); } return { N, B, O, hb: dn ? L.hb : 0 };
 }
 function sawPose(name, p, x, a, rip, e, y, off, rate) {
@@ -148,5 +161,17 @@ function downDone(c) {
     const w = p.mesh.localToWorld(c.O.clone().addScaledVector(e, p.hx - d)); dust(w.x, w.y, w.z, 14, 2, 12, 0);
     if (SB.pieces.length > n0) { const ws = p.st.kind === 'box' ? sawHalf(p, N) : p.hy, sq = p.st.kind !== 'box' || Math.abs(N.y) > 0.999 || Math.abs(N.z) > 0.999; toast(!sq ? 'Sawn down its length, in two.' : (p.st.kind === 'box' ? 'Sawn down its length: ' : 'Split: ') + mm2(s - k / 2 + ws) + ' mm and ' + mm2(ws - s - k / 2) + ' mm across.'); }
     else toast('A kerf ' + (Math.round(d * 10) / 10) + ' cm down the end.'); }
+  if (was && !q.gone) SB.sel = q; setTool(SB.tool); settleAll(); sbRefresh();
+}
+/* Sawn along the grain through a board on its edge, or a dowel lying down: the kerf is taken out of the wood the whole length, as a cut like any other, and the part is in
+   two (sunder). A plain dowel is first turned about its length so the kerf is square to its frame, as when split standing (downDone). */
+function ripDone(c) {
+  const p = c.p, was = SB.sel === p, k = c.k, n0 = SB.pieces.length, ws = ripHalf(p, c.N), s = c.lx; let N = c.N;
+  if (c.kf) { p.mesh.remove(c.kf); c.kf.geometry.dispose(); } SB.cut = null; S.spd = 0;
+  if (p.st.kind !== 'box' && plainDowel(p) && Math.abs(N.z) < 0.9999) { p.mesh.quaternion.multiply(QT.setFromAxisAngle(AXV[0], Math.atan2(-N.y, N.z))); touch(p); N = V3(0, 0, 1); }
+  const K = [[N.x, N.y, N.z, s + k / 2], [-N.x, -N.y, -N.z, -(s - k / 2)]], lo = [-p.ext - 1, -p.hy - 1, -p.hz - 1], hi = [p.ext + 1, p.hy + 1, p.hz + 1];      // the whole length, to the tips of a mitred end
+  for (const i of [1, 2]) if (Math.abs(N.getComponent(i)) > 0.999) { const m = s / N.getComponent(i); lo[i] = m - k / 2 - 0.01; hi[i] = m + k / 2 + 0.01; }     // square to a side: the cut's own box is the kerf's, so the pieces either side forget it
+  const q = addCut(p, { K, lo, hi }) || p; clack(); const w = p.mesh.localToWorld(N.clone().multiplyScalar(s)); dust(w.x, w.y, w.z, 22, 2, 14, 0);
+  if (SB.pieces.length <= n0) toast('Sawn along it, but it still holds together.'); else toast('Sawn along it: ' + mm2(s - k / 2 + ws) + ' mm and ' + mm2(ws - s - k / 2) + ' mm ' + (p.st.kind !== 'box' ? 'across.' : 'thick.'));
   if (was && !q.gone) SB.sel = q; setTool(SB.tool); settleAll(); sbRefresh();
 }
