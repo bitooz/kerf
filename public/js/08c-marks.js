@@ -76,7 +76,7 @@ function markPrev(p, g, lw) {                                 // the line, shown
 }
 const markSays = (p, g) => {                                  // the reading over it: where the line is, and what C does
   const h = [p.hx, p.hy, p.hz][g.ax], what = g.ax === 0 ? 'across, ' + cmS(g.v + p.hx) + ' cm from one end and ' + cmS(p.hx - g.v) + ' cm from the other' : g.side ? 'along it here' : (g.f === 0 ? 'across the end, ' : 'along the grain, ') + mm2(g.v + h) + ' mm from one ' + (g.ax === 2 ? 'edge' : 'face') + ' and ' + mm2(h - g.v) + ' mm from the other';
-  return (g.line ? 'Your line is here, ' + what + '. Shift-click rubs it out.' : (g.tick ? 'Drag along the square to draw the line ' : 'Click to draw a line ') + what + '.') + (g.oc && !g.line ? ' On sawn wood it is drawn along a rule.' : '') + ' Press\u00a0C to draw it ' + (g.f === 0 ? 'the other way' : g.ax ? 'across' : 'along the grain') + ' instead.';
+  return (g.line ? 'Your line is here, ' + what + '. Shift-click rubs it out.' : (g.side ? 'Click to draw a line ' : !g.ax && !g.oc ? 'Drag along the square to draw a line ' : 'Drag to draw a line ') + what + '.') + (g.oc && !g.line ? ' On sawn wood it is drawn along a rule.' : '') + ' Press\u00a0C to draw it ' + (g.f === 0 ? 'the other way' : g.ax ? 'across' : 'along the grain') + ' instead.';
 };
 /* The ink line and the gauge: a line along the part. The ink line is snapped on the face it is pointed at; the gauge's fence runs along a flat face and its pin scribes the face
    pointed at (a board's face, its edge, the rim of a piece cut round), at its distance from that fence; on an end it scribes across the end, from the nearer face. */

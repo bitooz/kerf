@@ -239,7 +239,7 @@ function tip(text) {
   const t = el.tip; if (!text || !mouse.seen) t.hidden = true; else { t.hidden = false; if (t.textContent !== text) t.textContent = text; }
   const H = window.innerHeight, foot = $('foot'), o = $('opts'), tl = $('tools');
   const base = SB.on ? (!o.hidden && o.childElementCount ? o.getBoundingClientRect().top : !tl.hidden ? tl.getBoundingClientRect().top : H - 16) : H - 16;
-  if (!SB.on) { foot.style.bottom = ''; const f = foot.getBoundingClientRect(); t.style.bottom = (H - (f.height ? f.top : base) + 8) + 'px'; return; }      // the lesson: over the line of keys
+  if (!SB.on) { foot.style.bottom = ''; t.style.right = ''; el.keys.style.visibility = ''; const f = foot.getBoundingClientRect(); t.style.bottom = (H - (f.height ? f.top : base) + 8) + 'px'; return; }      // the lesson: over the line of keys
   t.style.bottom = (H - base + 8) + 'px'; t.style.right = ''; if (!t.hidden) { const r = $('topr').getBoundingClientRect(), a = t.getBoundingClientRect(); if (r.height && a.top < r.bottom && a.right > r.left) t.style.right = (window.innerWidth - r.left + 8) + 'px'; }      // clear of the buttons down the right
   const top = t.hidden ? base - 8 - 30 : Math.min(t.getBoundingClientRect().top, base - 8 - 30);
   foot.style.bottom = (H - top + 6) + 'px'; el.keys.style.visibility = H < 640 && !t.hidden ? 'hidden' : '';      // a small window: the hint, not the keys, while there is one
