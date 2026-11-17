@@ -289,26 +289,30 @@ function pegOf(ps) {                                         // a dowel through 
   return null;
 }
 const MARK_V = 'varying vec3 vP; varying vec3 vN; void main() { vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  MARK_F = 'uniform vec3 uH; uniform vec4 uR; uniform vec3 uM; uniform vec3 uC; uniform vec4 uS; varying vec3 vP; varying vec3 vN;\n' +
+  MARK_F = 'uniform vec3 uH; uniform vec4 uR; uniform vec3 uM; uniform vec3 uC; uniform vec4 uS; uniform float uO; varying vec3 vP; varying vec3 vN;\n' +
+    'float cmp(vec3 v, float i) { return i < 0.5 ? v.x : i < 1.5 ? v.y : v.z; }\n' +
     'void main() {\n' +
-    '  float d = abs((uM.z > 0.5 ? vP.z : vP.x) - uM.x), aa = max(fwidth(d), 1e-5), hw = max(uM.y, aa), a = clamp((hw - d) / aa + 0.5, 0.0, 1.0) * (hw > uM.y ? 0.75 : 1.0); if (a < 0.02) discard;\n' +      /* never thinner than two pixels on the screen, or a line seen from a step back is gone */
-    '  vec3 q = abs(vP), n = abs(vN); float r = vP.y > 0.0 ? (vP.z > 0.0 ? uR.x : uR.y) : (vP.z > 0.0 ? uR.w : uR.z);\n' +      /* the line lies on the faces the stock had, and on an eased corner between them: not on wood laid bare by a cut */
-    '  bool face = (n.y > 0.9 && q.y > uH.y - 0.012) || (uM.z < 0.5 && n.z > 0.9 && q.z > uH.z - 0.012);\n' +
-    '  if (!face && !(r > 0.01 && q.y > uH.y - r - 0.01 && q.z > uH.z - r - 0.01 && n.x < 0.3)) discard;\n' +
-    '  if (uS.z > 0.5) { bool top = uS.z < 1.5; float nn = top ? vN.y : vN.z, pp = top ? vP.y : vP.z, hh = top ? uH.y : uH.z, s = top ? vP.z : vP.y;\n' +
-    '    if (nn * uS.w < 0.9 || pp * uS.w < hh - 0.012 || s < min(uS.x, uS.y) - hw || s > max(uS.x, uS.y) + hw) discard; }\n' +      /* a stroke of the pencil: on its own face, from where it went down to where it was lifted */
+    '  float ax = uM.z < 0.5 ? 0.0 : uM.z < 1.5 ? 2.0 : 1.0;\n' +      /* the axis the line is square to: across the part (x), or along it at a distance across (z) or at a height (y) */
+    '  float d = abs(cmp(vP, ax) - uM.x), aa = max(fwidth(d), 1e-5), hw = max(uM.y, aa), a = clamp((hw - d) / aa + 0.5, 0.0, 1.0) * (hw > uM.y ? 0.75 : 1.0); if (a < 0.02) discard;\n' +      /* never thinner than two pixels on the screen, or a line seen from a step back is gone */
+    '  vec3 q = abs(vP), n = abs(vN);\n' +
+    '  if (cmp(n, ax) > 0.7) discard;\n' +      /* not on a surface that lies along the line\'s own plane */
+    '  if (uS.z > 0.5) { float f = uS.z - 1.0, nn = cmp(vN, f) * uS.w, pp = cmp(vP, f) * uS.w, s = cmp(vP, 3.0 - ax - f);\n' +      /* a stroke of the pencil: on the face it was drawn on, from where it went down to where it was lifted */
+    '    if (nn < (uO > 0.5 ? 0.35 : 0.9) || (uO < 0.5 && pp < cmp(uH, f) - 0.012) || s < min(uS.x, uS.y) - hw || s > max(uS.x, uS.y) + hw) discard; }\n' +
+    '  else if (uO < 0.5) { float r = vP.y > 0.0 ? (vP.z > 0.0 ? uR.x : uR.y) : (vP.z > 0.0 ? uR.w : uR.z);\n' +      /* the line lies on the faces the stock had, and on an eased corner between them: not on wood laid bare by a cut */
+    '    bool fy = n.y > 0.9 && q.y > uH.y - 0.012, fz = n.z > 0.9 && q.z > uH.z - 0.012, face = ax < 0.5 ? fy || fz : ax > 1.5 ? fy : fz;\n' +      /* across: on its faces and edges; at a distance across: on its faces; at a height: on its edges */
+    '    if (!face && !(r > 0.01 && q.y > uH.y - r - 0.01 && q.z > uH.z - r - 0.01 && n.x < 0.3)) discard; }\n' +      /* uO: drawn on a part already sawn, on whatever surface it crossed then (a sawn face, a rounded rim) */
     '  gl_FragColor = vec4(uC, a);\n  #include <tonemapping_fragment>\n  #include <encodings_fragment>\n}';
 function markMat(p, m) {                                     // pencil on wood: drawn on the part's own surface, so a line is cut away with the wood it was on
   return new THREE.ShaderMaterial({ vertexShader: MARK_V, fragmentShader: MARK_F, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, extensions: { derivatives: true },
-    uniforms: { uH: { value: V3(p.hx, p.hy, p.hz) }, uR: { value: new THREE.Vector4(p.er[0], p.er[1], p.er[2], p.er[3]) }, uM: { value: V3(m.along ? m.z : m.x, m.w / 2, m.along ? 1 : 0) }, uS: { value: m.s ? new THREE.Vector4(m.s[0], m.s[1], m.f, m.fs) : new THREE.Vector4(0, 0, 0, 0) }, uC: { value: graphite.color } } });
+    uniforms: { uH: { value: V3(p.hx, p.hy, p.hz) }, uR: { value: new THREE.Vector4(p.er[0], p.er[1], p.er[2], p.er[3]) }, uM: { value: V3(m.along ? m.z : m.x, m.w / 2, m.along ? (m.a === 1 ? 2 : 1) : 0) }, uS: { value: m.s ? new THREE.Vector4(m.s[0], m.s[1], m.f + 1, m.fs) : new THREE.Vector4(0, 0, 0, 0) }, uO: { value: m.oc ? 1 : 0 }, uC: { value: graphite.color } } });
 }
 const MKV = V3(0, 0, 0);
 function addMark(p, m) {
-  const w = m.w || 0.07, round = p.st.kind !== 'box'; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along, s: m.s && !round && !m.along && !(m.kind === 1) ? [m.s[0], m.s[1]] : null };   /* s: a stroke of the pencil, from where to where across its face (f, fs); none, the line goes all the way round */   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
-  k.x = clamp(k.x, -p.hx, p.hx); if (!(round && k.along)) k.z = clamp(k.z, -p.hz, p.hz);                // carried onto a part cut smaller, a line stays on it (as it is read back from a save)
+  const w = m.w || 0.07, round = p.st.kind !== 'box'; const k = { x: m.x || 0, z: m.z || 0, along: !!m.along, w, from: m.from === 1 || m.from === -1 ? m.from : 0, kind: m.kind === 1 && !round && !m.along ? 1 : 0, f: m.f === 2 ? 2 : m.f === 0 ? 0 : 1, fs: m.fs === -1 ? -1 : 1, lz: m.lz || 0, ld: m.ld === -1 ? -1 : 1, xo: !!m.xo && !round && !m.along, s: m.s && (!round || m.f === 0) && !(m.kind === 1) ? [m.s[0], m.s[1]] : null, a: m.along && m.a === 1 ? 1 : 2, oc: !!m.oc && !round };   /* s: a stroke of the pencil, from where to where across its face (f, fs); none, the line goes all the way round */   /* from: the end, or the edge, it was measured from, if it was. The rest: 08c-marks.js */
+  k.x = clamp(k.x, -p.hx, p.hx); if (!(round && k.along && !k.s)) { const h = k.along && k.a === 1 ? p.hy : p.hz; k.z = clamp(k.z, -h, h); }      /* a: along the part at a distance across (2, z) or at a height (1, y); oc: drawn on a sawn surface */                // carried onto a part cut smaller, a line stays on it (as it is read back from a save)
   if (k.kind && Math.abs(k.lz) > latOf(p, k) + 0.05) return;                             // a crow's foot whose wood has been sawn away
-  const mesh = round && k.along ? roundLine(p, k) : round ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));      // on a dowel, a line along it is snapped at an angle round it, z (07f-round.js)
-  if (round && k.along) {} else if (round) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; mesh.onBeforeRender = (r, sc, cam) => { mesh.scale.y = Math.max(1, 1.4 * mesh.getWorldPosition(MKV).distanceTo(cam.position) * Math.tan(cam.fov * Math.PI / 360) * 2 / window.innerHeight / w); }; }   /* a pixel and a half wide at the least */ else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
+  const mesh = round && k.along && !k.s ? roundLine(p, k) : round && !k.s ? new THREE.Mesh(new THREE.CylinderGeometry(p.hy + 0.012, p.hy + 0.012, w, 24, 1, true), graphite) : k.kind ? tickMesh(p, k) : new THREE.Mesh(p.mesh.geometry, markMat(p, k));      // on a dowel, a line along it is snapped at an angle round it, z (07f-round.js)
+  if (round && k.along && !k.s) {} else if (round && !k.s) { mesh.rotation.z = Math.PI / 2; mesh.position.x = k.x; mesh.onBeforeRender = (r, sc, cam) => { mesh.scale.y = Math.max(1, 1.4 * mesh.getWorldPosition(MKV).distanceTo(cam.position) * Math.tan(cam.fov * Math.PI / 360) * 2 / window.innerHeight / w); }; }   /* a pixel and a half wide at the least */ else if (!k.kind) { mesh.renderOrder = 2; mesh.onBeforeRender = () => mesh.material.uniforms.uR.value.fromArray(p.er); if (k.xo && k.from) mesh.add(crossMesh(p, k)); }   /* a corner eased after the line was drawn still carries it */
   p.mesh.add(mesh); k.mesh = mesh; p.marks.push(k);
 }
 function holeDisc(p, h, exit) {
@@ -324,7 +328,7 @@ function remake(p, o) {                                      // a new part stand
   for (const h of p.holes) { if (o.keepH && !o.keepH(h)) continue; if ([0, 1, 2].some(i => i !== h.ax && Math.abs(h.p[i] - c[i]) > nh[i] + h.d / 2)) continue;
     const n = { ax: h.ax, sg: h.sg, p: [h.p[0] - c[0], h.p[1] - c[1], h.p[2] - c[2]], d: h.d, depth: h.depth - (o.shave ? o.shave(h) : 0), through: h.through }; n.p[n.ax] = n.sg * half[n.ax];
     if (n.through || n.depth >= half[n.ax] * 2 - 0.01) { n.depth = half[n.ax] * 2; n.through = true; } if (n.depth > 0.04) addHole(q, n); }
-  for (const m of p.marks) if ((!o.keepM || o.keepM(m)) && !(m.along && p.st.kind !== 'box' && st.kind === 'box')) addMark(q, { x: m.x - c[0], z: m.z - c[2], along: m.along, w: m.w, from: m.from, kind: m.kind, f: m.f, fs: m.fs, lz: m.lz - (m.f === 2 ? c[1] : c[2]), ld: m.ld, xo: m.xo, s: m.s ? m.s.map(v => v - (m.f === 2 ? c[1] : c[2])) : null });
+  for (const m of p.marks) if ((!o.keepM || o.keepM(m)) && !(m.along && p.st.kind !== 'box' && st.kind === 'box')) addMark(q, { x: m.x - c[0], z: m.z - (m.along && m.a === 1 ? c[1] : m.along && p.st.kind !== 'box' && !m.s ? 0 : c[2]), along: m.along, a: m.a, oc: m.oc, w: m.w, from: m.from, kind: m.kind, f: m.f, fs: m.fs, lz: m.lz - (m.f === 2 ? c[1] : c[2]), ld: m.ld, xo: m.xo, s: m.s ? m.s.map(v => v - c[3 - (m.along ? (m.a === 1 ? 1 : 2) : 0) - m.f]) : null });
   for (const n of p.nails) { const l = [n.p[0] - c[0], n.p[1] - c[1], n.p[2] - c[2]]; if (Math.abs(l[0]) <= nh[0] + 0.01 && Math.abs(l[1]) <= nh[1] + 0.01 && Math.abs(l[2]) <= nh[2] + 0.01) addNail(q, { p: l, n: n.n, len: n.len, t: n.t, sunk: n.sunk }); }
   if (q.holes.some(realHole)) regeo(q); carryArt(p, q, c, o.keepA); glueCarry(p, q); return o.asIs || !q.cells ? q : tighten(q);
 }
@@ -390,8 +394,8 @@ function pxPerCm(p, l, ax) {                                 // how many pixels 
    the line was measured from, so the piece that was measured comes out at its length. A line drawn freehand loses the wood on the side the pointer is on.
    A cut at an angle is set the same way where it crosses the middle of the part, which is where lengths are reckoned: the piece comes out at its length along its centre line. */
 const CATCH = { on: false, tick: false };
-function lineCatch(p, l, raw, along, kerf) {
-  let best = null, bd = 8 / pxPerCm(p, l, along ? 2 : 0); for (const m of p.marks) { if (m.along !== along || m.kind) continue; const d = along ? Math.abs(m.z - raw) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x));   /* a blade set at an angle is near the line if the pointer is, wherever it crosses the middle */ if (d < bd) { bd = d; best = m; } }
+function lineCatch(p, l, raw, along, kerf, a) {              // a: of the lines along, those at a distance across (2, the default) or at a height (1)
+  let best = null, bd = 8 / pxPerCm(p, l, along ? (a === 1 ? 1 : 2) : 0); for (const m of p.marks) { if (m.along !== along || m.kind || (along && (m.a || 2) !== (a || 2))) continue; const d = along ? Math.abs(m.z - raw) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x));   /* a blade set at an angle is near the line if the pointer is, wherever it crosses the middle */ if (d < bd) { bd = d; best = m; } }
   if (!best) return null; CATCH.on = true; const v = along ? best.z : best.x; return v - (best.from || (raw < v ? 1 : -1)) * kerf / 2;
 }
 function aimX(p, pt, a, kerf) {                              // where a line or a blade lands across a part, measured on its centre line. kerf: it is a saw, of that width, and catches pencil lines
@@ -406,7 +410,8 @@ const SAWEDGE = 0.15;
 function aimRip(p, pt, kerf, N) {
   if (p.st.kind === 'box' && Math.abs(N.z) > 0.999) return aimZ(p, pt, kerf);
   const m = ripHalf(p, N) - SAWEDGE - kerf / 2; CATCH.on = CATCH.tick = false; if (m <= 0) return null; const l = p.mesh.worldToLocal(VA.copy(pt)), fine = SB.fine != null && SB.fineP === p;
-  const s = clamp(fine ? SB.fine : snap(l.y * N.y + l.z * N.z), -m, m); SB.hx = s; SB.fineP = p; SB.hl = l.x; return s;
+  let s = fine ? SB.fine : snap(l.y * N.y + l.z * N.z); if (!fine && p.st.kind === 'box') { const c = lineCatch(p, l, l.y, true, kerf, 1); if (c != null && Math.abs(c) <= m) s = c; else CATCH.on = false; }      // resawn on its edge: to a line along it, marked on the edge
+  s = clamp(s, -m, m); SB.hx = s; SB.fineP = p; SB.hl = l.x; return s;
 }
 function aimZ(p, pt, kerf) {                                 // the same, along a board
   const m = p.hz - (kerf ? SAWEDGE + kerf / 2 : 0.5); CATCH.on = false; if (p.st.kind !== 'box' || m <= 0) return null;
