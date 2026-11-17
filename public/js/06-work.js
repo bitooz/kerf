@@ -11,9 +11,10 @@ function sbDown() {
   if (!p) return; SB.sel = p;
   if (k === 'angle') { if (!SB.meas || !SB.meas.ang || SB.meas.b) SB.meas = { ang: true, a: p, b: null }; else if (p !== SB.meas.a) SB.meas.b = p; clack(); }
   else if (k === 'mark') {
-    if (t.along) { let z; if (t.gauge) { const l = p.mesh.worldToLocal(VA.copy(pk.point)); if (p.st.kind !== 'box') { toast(NOFENCE); return; } if (SB.gauge > p.hz * 2 - 0.2) return; z = (l.z >= 0 ? 1 : -1) * (p.hz - SB.gauge); } else z = p.st.kind !== 'box' ? roundAngle(p, pk.point) : aimZ(p, pk.point); if (z == null) return;      // an ink line along a dowel, as along a log: at the angle round it pointed at
-      const i = p.marks.findIndex(m => m.along && Math.abs(m.z - z) < 0.2); if (i >= 0) { if (!mouse.shift) { toast('That line is drawn already. Shift-click it to rub it out.'); return; } p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); } else addMark(p, { z, along: true, w: t.lw, from: t.gauge ? (z >= 0 ? 1 : -1) : 0 }); }
-    else { const g = markAim(p, pk); if (!g) return; if (penDown(p, pk, g, t)) return; markLine(p, g, t); }
+    if (t.along) { const g = alongAt(p, pk, t); if (g.bad) { toast(g.bad); return; }      // the ink line or the gauge, on the face pointed at (08c-marks.js); along a dowel, at the angle round it
+      const i = p.marks.findIndex(m => m.along && !m.kind && (m.a || 2) === g.a && Math.abs(m.z - g.z) < 0.2 && !m.s === !g.s); if (i >= 0) { if (!mouse.shift) { toast('That line is drawn already. Shift-click it to rub it out.'); return; } p.mesh.remove(p.marks[i].mesh); p.marks.splice(i, 1); }
+      else addMark(p, { z: g.z, along: true, a: g.a, w: t.lw, from: g.from || 0, f: g.f, fs: g.fs, s: g.s, oc: g.oc }); }
+    else { const g = markAt(p, pk); if (!g) return; if (penDown(p, pk, g, t)) return; markLine(p, g, t); }
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
@@ -146,7 +147,7 @@ function sbFinishCut() {
   const c = SB.cut, p = c.p, was = SB.sel === p; let a; if (c.down) return downDone(c); if (c.rip && ripSlab(p, c.N)) return ripDone(c);
   if (c.rip) {
     const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
-    const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || (m.z < c.lx) === (zc < c.lx) });
+    const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || m.a === 1 || (m.z < c.lx) === (zc < c.lx) });
     a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm2(wa) + ' mm and ' + mm2(wb) + ' mm wide.');
   } else if (c.flush) {                                      // a peg sawn off level with the face it stood out of: what is left stays in its hole, and in its joint
     const f = c.flush, la = p.L - f.proud, lb = f.proud - c.k;
@@ -166,7 +167,7 @@ function sbKey(k, e) {
   if (k === 'tab') { openChest(); return true; }
   if (k === '0') { openTimber(); return true; }
   if (k === '[' || k === ']') { stepOpt(k === ']' ? 1 : -1, e.shiftKey); return true; }
-  if (k === 'c') { const tk = tool().kind; if (tk === 'mark' && !tool().along) { SB.sqFlip = !SB.sqFlip; renderOpts(); } else if (tk === 'brush') { SB.face = !SB.face; renderOpts(); } else if (tk === 'chisel') { SB.dove = !SB.dove; renderOpts(); } else if (tk === 'fret') { if (!SB.fret) { SB.fshape = (SB.fshape + 1) % FSHAPES.length; renderOpts(); } } else toggleRip(); return true; }
+  if (k === 'c') { const tk = tool().kind; if (tk === 'mark' && !tool().along) { if (e.shiftKey) SB.sqFlip = !SB.sqFlip; else SB.mflip = !SB.mflip; SB.fine = null; renderOpts(); } else if (tk === 'brush') { SB.face = !SB.face; renderOpts(); } else if (tk === 'chisel') { SB.dove = !SB.dove; renderOpts(); } else if (tk === 'fret') { if (!SB.fret) { SB.fshape = (SB.fshape + 1) % FSHAPES.length; renderOpts(); } } else toggleRip(); return true; }
   if (k === 'v') { toggleGhost(); return true; }
   if (k === ',' || k === '.' || k === '<' || k === '>') {      // the tool turned in the hand, or tipped
     if (SB.tool !== 'hand' && tool().kind !== 'dist') { const g = SB.grip[SB.tool] || (SB.grip[SB.tool] = [0, 0]); if (k === ',' || k === '.') g[0] += (k === ',' ? 1 : -1) * Math.PI / 12; else g[1] = clamp(g[1] + (k === '>' ? 1 : -1) * Math.PI / 18, -0.7, 0.7); renderOpts(); } return true; }

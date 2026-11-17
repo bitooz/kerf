@@ -161,11 +161,12 @@ function shapedGeo(len, w, t, off, skL, skR, er) {
 }
 const timberGeo = (st, L, off, skL, skR, er) => { const g = st.kind !== 'box' ? roundGeo(L, st.r, off, skL, skR) : er.some(r => r > 0.01) ? shapedGeo(L, st.w, st.t, off, skL, skR, er) : boxGeo(L, st.w, st.t, off, skL, skR); g.translate(-L / 2, st.kind === 'box' ? -st.t / 2 : 0, 0); return g; };
 /* ---------- a part as solid wood: its cells, its mesh, and whether it runs into another part */
+const stocked = pls => { for (const pl of pls) pl.stock = true; return pls; };      // a face the timber had, not one a tool made: a pencil line drawn before a cut is not on the cut (05-parts.js)
 function stockPlanes(p) {                                     // the faces of the timber a part was cut from: its two ends first, then its sides
   const tl = Math.tan(p.skL), tr = Math.tan(p.skR), ends = [mkPlane([1, 0, -tr], p.hx), mkPlane([-1, 0, tl], p.hx)];
-  if (p.st.kind === 'box') return ends.concat([mkPlane([0, 1, 0], p.hy), mkPlane([0, -1, 0], p.hy), mkPlane([0, 0, 1], p.hz), mkPlane([0, 0, -1], p.hz)]);
+  if (p.st.kind === 'box') return stocked(ends.concat([mkPlane([0, 1, 0], p.hy), mkPlane([0, -1, 0], p.hy), mkPlane([0, 0, 1], p.hz), mkPlane([0, 0, -1], p.hz)]));
   const n = p.st.r > 0.6 ? 24 : 16, d = p.st.r * Math.cos(Math.PI / n);                              // a dowel: a many-sided bar lying just inside the round one, corner up, so it enters any hole the round one would and stands as high
-  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; ends.push(mkPlane([0, Math.cos(a), Math.sin(a)], d, { ax: 0, c: [0, 0] })); } return ends;   // shaded as the round it stands for
+  for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; ends.push(mkPlane([0, Math.cos(a), Math.sin(a)], d, { ax: 0, c: [0, 0] })); } return stocked(ends);   // shaded as the round it stands for
 }
 function holeCut(h, half) {                                  // a drilled hole as a cut: a many-sided prism that is shaded as a round one
   const n = h.d < 1.5 ? 16 : 24, R = h.d / 2 / Math.cos(Math.PI / n), [iu, iv] = UV[h.ax], pts = [], s = h.sg * half[h.ax]; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * 6.283185307; pts.push([h.p[iu] + R * Math.cos(a), h.p[iv] + R * Math.sin(a)]); }

@@ -48,7 +48,8 @@ function downAim(p, pt, kerf) {
   const N = V3(0, -Math.sin(a), Math.cos(a)), lim = (box ? sawHalf(p, N) : p.hy) - 0.3; CATCH.on = CATCH.tick = false; if (lim <= 0) return null;
   const l = p.mesh.worldToLocal(VA.copy(pt)), raw = l.y * N.y + l.z * N.z, fine = SB.fine != null && SB.fineP === p; let s = fine ? SB.fine : snap(raw), mid = false;
   if (!fine) { if (Math.abs(raw) < 7 / pxPerCm(p, l, 2)) { s = 0; mid = true; }                                                     // through the middle: a split, or a slot for a wedge
-    else if (box && Math.abs(N.z) > 0.999) { const k = lineCatch(p, l, l.z, true, kerf); if (k != null && Math.abs(k) <= lim) s = k * N.z; else CATCH.on = false; } }
+    else if (box && Math.abs(N.z) > 0.999) { const k = lineCatch(p, l, l.z, true, kerf); if (k != null && Math.abs(k) <= lim) s = k * N.z; else CATCH.on = false; }
+    else if (box && Math.abs(N.y) > 0.999) { const k = lineCatch(p, l, l.y, true, kerf, 1); if (k != null && Math.abs(k) <= lim) s = k * N.y; else CATCH.on = false; } }      // a line along it at a height
   s = clamp(s, -lim, lim); SB.hx = s; SB.fineP = p; return { a, s, mid };
 }
 /* How far down a kerf already in the wood on this line goes: sawing again in it carries on from there. And how far down this cut goes: to the first pencil line round the part
