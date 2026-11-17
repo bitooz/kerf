@@ -27,7 +27,7 @@ async (page) => {
   }
   out.hidden = seen;
   // a real cut with the hand saw: click on the board, then stroke until it parts
-  await page.evaluate(() => { const s = window.__shop; s.setTool('panel'); });
+  await page.evaluate(() => { const s = window.__shop; s.setTool('panel'); s.SB.line = 'across'; });      // across: the view the tools before left may look along the board, and the saw would take that line
   let [x, y] = await at(-8, await page.evaluate(() => window.__shop.SB.pieces[0].hy), 0);
   await page.mouse.move(x, y); await page.waitForTimeout(200); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(150);
   await page.mouse.down();
