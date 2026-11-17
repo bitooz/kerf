@@ -42,7 +42,7 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #step{font-family:var(--display);font-weight:600;font-size:22px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 #say{max-width:62ch;font-size:14.5px;line-height:1.45;color:rgba(239,231,211,.92);text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #say .more{pointer-events:auto;background:none;border:0;padding:0 2px;font-size:13px;color:#e9b872;text-decoration:underline;text-underline-offset:2px;text-shadow:inherit}#say .more:hover{color:#ffd58f}
-#toast{font-size:14px;font-weight:500;color:#ffb49f;text-shadow:0 1px 8px rgba(0,0,0,.8);min-height:20px;opacity:0;transition:opacity .25s}
+#toast{font-size:14px;font-weight:500;color:#ffd2c2;background:rgba(21,18,15,.86);border:1px solid rgba(239,231,211,.22);border-radius:4px;padding:4px 10px;margin-top:4px;max-width:62ch;opacity:0;transition:opacity .25s}#toast:empty{display:none}
 #toast.on{opacity:1}
 
 #tip{position:fixed;padding:3px 8px;background:rgba(21,18,15,.88);border:1px solid rgba(239,231,211,.35);border-radius:3px;

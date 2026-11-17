@@ -233,7 +233,7 @@ function sayText(say) {
 function setNext(label, fn) { nextFn = fn || null; el.next.hidden = !label; if (label) { el.next.textContent = label; const k = document.createElement('kbd'); k.textContent = 'Space'; el.next.appendChild(k); } }
 function toast(msg) { el.toast.textContent = msg; el.toast.classList.add('on'); toastT = 2.6; }
 function tip(text) { if (!text || !mouse.seen) { el.tip.hidden = true; return; } el.tip.hidden = false; el.tip.textContent = text; const flip = mouse.cx > window.innerWidth - 340; let x = mouse.cx, y = mouse.cy, tr = flip ? 'translate(calc(-100% - 16px),18px)' : '';
-  if (SB.on && AIM.g && AIM.g.visible && tools[tool().m]) { [x, y] = toolTop(tools[tool().m], AIM.at); tr = 'translate(-50%,-100%)';
+  if (SB.on && AIM.g && (AIM.g.visible || (AIM.on && tool().kind === 'saw')) && tools[tool().m]) { [x, y] = toolTop(tools[tool().m], AIM.at); tr = 'translate(-50%,-100%)';
     if (y <= 84) { const v = VA.copy(AIM.at).project(camera); y = (1 - v.y) / 2 * window.innerHeight + 24; tr = 'translate(-50%,0)'; } }      // the tool runs off the top of the screen: under the sight instead      // over the top of the tool, as the tape's reading is: not on the wood being worked
   el.tip.style.left = x + 'px'; el.tip.style.top = y + 'px'; el.tip.style.transform = tr;
   const say = el.say; if (say && say.offsetParent) { const a = el.tip.getBoundingClientRect(), b = say.getBoundingClientRect();      // never over the tool's name and what it does, at the top left: below them instead

@@ -152,7 +152,7 @@ function sbFinishCut() {
   if (c.rip) {
     const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
     const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || m.a === 1 || (m.z < c.lx) === (zc < c.lx) });
-    a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm2(wa) + ' mm and ' + mm2(wb) + ' mm wide.');
+    a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm1(wa) + ' mm and ' + mm1(wb) + ' mm wide.');
   } else if (c.flush) {                                      // a peg sawn off level with the face it stood out of: what is left stays in its hole, and in its joint
     const f = c.flush, la = p.L - f.proud, lb = f.proud - c.k;
     a = remake(p, { L: la, c: [-f.sg * f.proud / 2, 0, 0], keepM: m => m.along || f.sg * m.x < p.hx - f.proud }); a.grp = p.grp;
@@ -160,7 +160,7 @@ function sbFinishCut() {
   } else {
     const la = c.lx + p.hx - c.k / 2, lb = p.hx - c.lx - c.k / 2;
     a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepA: (ax, sg) => !(ax === 0 && sg > 0), keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
-    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(cmS(la) + ' cm and ' + cmS(lb) + ' cm.');
+    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(cm1(la) + ' cm and ' + cm1(lb) + ' cm.');
   }
   const w = p.mesh.localToWorld(c.rip ? V3(0, 0, c.lx) : V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
   removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; setTool(SB.tool); settleAll(); sbRefresh();
