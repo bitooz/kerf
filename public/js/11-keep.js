@@ -183,7 +183,7 @@ $('exfbx').addEventListener('click', () => need() && job('Building the FBX…', 
 /* ---------- the tools as they were left: which one is in each slot, and each one's bit, size, nail length and how it is held; the saw's angle, the chisel's stop, the gauge and the finish.
    Kept in this browser, not with the bench, so that a shared bench does not set anyone's tools. Anything that no longer fits a tool is dropped. */
 function keepTools() {
-  try { localStorage.setItem('mt-tools', JSON.stringify({ slot: SB.slot, bit: SB.bit, size: SB.size, nlen: SB.nlen, grip: SB.grip, ang: SB.ang, lean: SB.lean, stop: SB.stop, thru: SB.thru, gauge: SB.gauge, fin: SB.fin, rip: SB.rip, sqFlip: !!SB.sqFlip })); } catch (e) {}
+  try { localStorage.setItem('mt-tools', JSON.stringify({ slot: SB.slot, bit: SB.bit, size: SB.size, nlen: SB.nlen, grip: SB.grip, ang: SB.ang, lean: SB.lean, stop: SB.stop, thru: SB.thru, gauge: SB.gauge, fin: SB.fin, sqFlip: !!SB.sqFlip })); } catch (e) {}
 }
 function toolsBack() {
   let o = null; try { o = JSON.parse(localStorage.getItem('mt-tools') || 'null'); } catch (e) {} if (!o || typeof o !== 'object') return;
@@ -193,6 +193,6 @@ function toolsBack() {
   if (o.grip && typeof o.grip === 'object') for (const id in o.grip) { const g = o.grip[id]; if (TB[id] && Array.isArray(g) && g.length === 2 && g.every(Number.isFinite)) SB.grip[id] = g; }
   for (const k of ['ang', 'lean']) if (Number.isInteger(o[k]) && o[k] >= 0 && o[k] < SAW_ANGLES.length) SB[k] = o[k];
   if (Number.isFinite(o.stop) && o.stop > 0 && o.stop < 50) SB.stop = o.stop; if (Number.isFinite(o.gauge) && o.gauge > 0 && o.gauge < 50) SB.gauge = o.gauge;
-  if (FINS[o.fin]) SB.fin = o.fin; SB.thru = o.thru === true; SB.rip = o.rip === true; SB.sqFlip = o.sqFlip === true;
+  if (FINS[o.fin]) SB.fin = o.fin; SB.thru = o.thru === true; SB.sqFlip = o.sqFlip === true;
 }
 toolsBack(); window.addEventListener('pagehide', keepTools); document.addEventListener('visibilitychange', () => { if (document.hidden) keepTools(); });
