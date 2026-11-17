@@ -6,7 +6,7 @@
    The cut is two stacked prisms of the usual kind (cutShapes): the neck from the face down to the channel, the channel from there to the floor; the entry is a third, the
    head's width all the way down. A drilled hole as wide as the head is where it starts: the head cuts only at its rim, sideways, and cannot open out a smaller hole (docs/tool-use: a T-slot bit enters by a relief cut or a hole at least its own size).
    SB.tsl: { p, ax, sg, c: the entry's middle [u, v], D: how deep the channel's floor is, cut: the cutter, plunge: how deep it has gone, dir: [axis, sign] once it is run, len, cuts }. */
-const TSL = { head: null }, ROUNDSLOT = 'On a dowel the cutter goes only into its end: the drill is run along a flat face, and the round side has none to run on.';      // a dowel's end is a flat face like a board's
+const TSL = { head: null }, ROUNDSLOT = 'On a dowel this cutter only goes into the flat end: the drill has to slide along a flat face, and the round side has none.';      // a dowel's end is a flat face like a board's
 function tslotCutter(t) { const c = t.cutters[Math.min(t.cutters.length - 1, SB.size[t.id] == null ? 0 : SB.size[t.id])]; return { R: c[0] / 2, H: c[1], r: c[2] / 2 }; }
 function stadiumPts(c0, c1, r, k) {                          // a slot with round ends, from c0 to c1 on the face, r across: its points anticlockwise and its two ends as arcs. One point: a circle
   const du = c1[0] - c0[0], dv = c1[1] - c0[1], L = Math.hypot(du, dv);
@@ -34,10 +34,10 @@ function tslotHole(p) {                                      // the drilled hole
   return best;
 }
 function tslotDown(pk, p, t) {
-  if (!p) return; SB.sel = p; const h = tslotHole(p); if (p.st.kind !== 'box' && (h ? h.ax !== 0 : Math.abs(pk.face.normal.x) <= 0.7)) { toast(ROUNDSLOT); return; } if (!h) { toast('Drill a hole first, as wide as the cutter\'s head: the cutter goes down it and runs along under the face.'); return; } const f = { ax: h.ax, sg: h.sg };
-  if (!loose(p)) { toast('Knock it loose before cutting into it.'); return; }
-  const cut = tslotCutter(t), T = half(p)[f.ax] * 2, [iu, iv] = UV[f.ax]; if (h.d < cut.R * 2 - 0.02) { toast('The cutter\'s head is ' + dim(cut.R * 2) + ' mm across and cannot go down a smaller hole: drill the entry ' + dim(cut.R * 2) + ' mm first, or take the smaller cutter ([).'); return; }      // a T-slot head cuts only at its rim, sideways: it goes in by a hole as wide as itself
-  if (T < cut.H + 0.6) { toast('Too thin: this cutter wants ' + mm2(cut.H + 0.6) + ' mm of wood, for the slot, the channel and a floor.'); return; }
+  if (!p) return; SB.sel = p; const h = tslotHole(p); if (p.st.kind !== 'box' && (h ? h.ax !== 0 : Math.abs(pk.face.normal.x) <= 0.7)) { toast(ROUNDSLOT); return; } if (!h) { toast('Drill a hole first, as wide as the cutter\'s head (key 5): the cutter goes down it, then runs along under the surface.'); return; } const f = { ax: h.ax, sg: h.sg };
+  if (!loose(p)) { toast('Glued parts can\'t be cut. Knock it loose with the mallet first.'); return; }
+  const cut = tslotCutter(t), T = half(p)[f.ax] * 2, [iu, iv] = UV[f.ax]; if (h.d < cut.R * 2 - 0.02) { toast('The cutter\'s head is ' + dim(cut.R * 2) + ' mm wide and won\'t fit down a smaller hole. Drill a ' + dim(cut.R * 2) + ' mm hole first, or press [ for the smaller cutter.'); return; }      // a T-slot head cuts only at its rim, sideways: it goes in by a hole as wide as itself
+  if (T < cut.H + 0.6) { toast('Too thin: this cutter needs at least ' + mm2(cut.H + 0.6) + ' mm of wood.'); return; }
   const D = clamp(h.through ? T : h.depth, cut.H + 0.3, T - 0.3);
   SB.tsl = { p, ax: f.ax, sg: f.sg, c: [h.p[iu], h.p[iv]], D, cut, plunge: h.tslD >= D - 1e-3 ? D : 0, dir: null, len: 0, cuts: [], t: 0, dirty: true, hole: h };
 }
@@ -62,18 +62,18 @@ function tslotFrame(dt, t, pk, p, m) {                       // every frame: the
     const l = [0, 0, 0]; l[s.ax] = s.sg * half(q)[s.ax]; l[iu] = s.c[0]; l[iv] = s.c[1]; if (s.dir) l[s.dir[0]] += s.dir[1] * s.len;
     drillPose(m, q, s.ax, s.sg, l, s.plunge, 40); aimAt(q.mesh.localToWorld(V3(l[0], l[1], l[2])), V3(0, 0, 0).copy(AXV[s.ax]).multiplyScalar(s.sg).applyQuaternion(q.mesh.quaternion));
     if (going) { aSet('drO', 'frequency', 82 + Math.random() * 8); aSet('drG', 'gain', 0.15); aSet('drNG', 'gain', 0.17); if (Math.random() < 0.5) { const w = AIM.at; dust(w.x, w.y + 0.3, w.z, 1, 2, 8, 0); } }
-    if (s.plunge < s.D) { meter('Depth', mm2(s.plunge) + ' of ' + mm2(s.D) + ' mm', s.plunge / s.D, 0, 0, false); return ['opening out the hole · ' + mm2(s.plunge) + ' of ' + mm2(s.D) + ' mm', true, going]; }
-    meter(null); return [s.dir ? 'slot ' + cm2(s.len) + ' cm · move along the board to run it further, let go to finish' : 'down to ' + mm2(s.D) + ' mm · now move along the board to run the slot', true, going];
+    if (s.plunge < s.D) { meter('Depth', mm2(s.plunge) + ' of ' + mm2(s.D) + ' mm', s.plunge / s.D, 0, 0, false); return ['Going down into the hole: ' + mm2(s.plunge) + ' of ' + mm2(s.D) + ' mm.', true, going]; }
+    meter(null); return [s.dir ? 'The slot is ' + cm2(s.len) + ' cm long. Move along the board to make it longer, or let go to finish.' : 'Down to ' + mm2(s.D) + ' mm. Now move along the board to cut the slot.', true, going];
   }
   meter(null); if (!p) return [null, false, false];
   const h = tslotHole(p); if (p.st.kind !== 'box' && (h ? h.ax !== 0 : Math.abs(pk.face.normal.x) <= 0.7)) return [ROUNDSLOT, false, false];
-  const f = h ? { ax: h.ax, sg: h.sg, l: h.p.slice() } : flatFace(p, pk); if (!f) return ['Set it square on a flat face, over a drilled hole.', false, false];
+  const f = h ? { ax: h.ax, sg: h.sg, l: h.p.slice() } : flatFace(p, pk); if (!f) return ['Point at a flat face, over a hole you have drilled.', false, false];
   const [iu, iv] = UV[f.ax], l = f.l.slice(); l[f.ax] = f.sg * half(p)[f.ax];
   drillPose(m, p, f.ax, f.sg, l, -1.2, 24);
-  if (!h) return ['Drill a hole first (key 5) as wide as the head, Ø' + dim(cut.R * 2) + ': the cutter goes down it and runs along under the face', true, false];
-  if (h.d < cut.R * 2 - 0.02) return ['The head is Ø' + dim(cut.R * 2) + ' and this hole Ø' + dim(h.d) + ': it cannot go down it. Drill it out to Ø' + dim(cut.R * 2) + ', or take the smaller cutter ([)', true, false];
+  if (!h) return ['First drill a ' + dim(cut.R * 2) + ' mm hole, as wide as the cutter\'s head (key 5). The cutter goes down it, then runs along under the surface.', true, false];
+  if (h.d < cut.R * 2 - 0.02) return ['The cutter\'s head is ' + dim(cut.R * 2) + ' mm wide and this hole only ' + dim(h.d) + ' mm, so it won\'t fit. Drill the hole out to ' + dim(cut.R * 2) + ' mm, or press [ for the smaller cutter.', true, false];
   aimAt(p.mesh.localToWorld(V3(l[0], l[1], l[2])), V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg).applyQuaternion(p.mesh.quaternion));
-  return ['hold the button to take the cutter down into this hole · Ø' + dim(cut.R * 2) + ' head, ' + mm2(cut.H) + ' mm high, on a Ø' + dim(cut.r * 2) + ' shank', true, false];
+  return ['Hold the button to take the cutter down this hole, then move along to cut a slot. The head is ' + dim(cut.R * 2) + ' mm wide and ' + mm2(cut.H) + ' mm tall.', true, false];
 }
 function tslotHead(cut) {                                    // the cutter's head on the end of the drill's shank: a steel disc, its underside at the tip
   const g = tools.drill; if (!g) return; let m = TSL.head;

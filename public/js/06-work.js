@@ -19,8 +19,8 @@ function sbDown() {
   }
   else if (k === 'saw' && !SB.cut) {
     const fl = endDown(p, pk) ? null : flushAt(p, pk.point); if (!fl && !loose(p)) return; const pick = fl ? { w: { e: V3(0, faceSign(p), 0) }, rip: false } : sawPick(p), w = pick.w, rip = pick.rip; if (w.bad) { toast(w.bad); return; } if (w.down) { downStart(p, pk, t, w.e); return; }
-    const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), N = rip ? ripN(p, w.e) : null, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimRip(p, pk.point, t.kerf, N) : aimX(p, pk.point, a, t.kerf); if (x == null) { toast(rip ? 'Too thin to saw along.' : a ? 'At this angle the cut would run out through its end: set the saw square (−).' : 'Too short to saw across.'); return; }
-    if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
+    const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), N = rip ? ripN(p, w.e) : null, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimRip(p, pk.point, t.kerf, N) : aimX(p, pk.point, a, t.kerf); if (x == null) { toast(sawNoRoom(rip, a)); return; }
+    if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is in the way of the saw. Move it clear first.'); return; }
     const he = sawHalf(p, w.e); let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, he * 2 + 0.03, t.kerf), kerfMat); kf.position.copy(N).multiplyScalar(x); kf.rotation.x = Math.atan2(-N.y, N.z); }      // the kerf the whole length, square to N
     else { kf = new THREE.Mesh(p.st.kind === 'box' ? bx(t.kerf, p.hy * 2 + 0.03, p.hz * 2 + 0.03) : new THREE.CylinderGeometry(p.hy + 0.016, p.hy + 0.016, t.kerf, 28).rotateZ(Math.PI / 2), kerfMat); kf.position.x = x; kf.rotation.y = a; kf.scale.z = 1 / Math.cos(a); }
     p.mesh.add(kf); SB.cut = { p, lx: x, a, rip, N, e: w.e, he, depth: 0, z: 0, k: t.kerf, at: rip ? ripAt(p) : 0, flush: fl, kf }; el.keys.textContent = 'Hold the button and drag up and down'; if (!fl) sawStand(p, x, a, rip, w.e);

@@ -29,12 +29,12 @@ function fretSamples(f) {                                    // points along the
   if (!f.out.closed && P.length) out.push(P[P.length - 1]); return out;
 }
 function fretCheck(f, t) {                                   // why this shape cannot be sawn as the board lies now, or null
-  const p = f.p, n = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg).applyQuaternion(p.mesh.quaternion); if (n.y < 0.97) return 'Lay the board with this face up: the blade goes straight down through it.';
+  const p = f.p, n = V3(0, 0, 0).copy(AXV[f.ax]).multiplyScalar(f.sg).applyQuaternion(p.mesh.quaternion); if (n.y < 0.97) return 'Lay the board with this face on top: the blade goes straight down through it.';
   const reach = FRETREACH[t.m] == null ? Infinity : FRETREACH[t.m], h = half(p), [iu, iv] = UV[f.ax], T = h[f.ax] * 2, deep = FRETDEPTH[t.id] || Infinity;
-  if (T > deep + 1e-3) return 'The blade has to pass right through and still have a stroke: it saws wood up to ' + cmS(deep) + ' cm thick, and this is ' + cmS(T) + ' cm through. Turn it so a thinner face is up, or saw it with a saw.';
+  if (T > deep + 1e-3) return 'This saw cuts wood up to ' + cmS(deep) + ' cm thick, and this is ' + cmS(T) + ' cm. Turn it so a thinner side is on top, or use a bigger saw.';
   for (const [u, v] of fretSamples(f)) { if (Math.abs(u) > h[iu] || Math.abs(v) > h[iv]) continue;                                   // a line run in from outside the part is in the air already
-    if (!airBelow(p, f, u, v)) return 'The blade comes out below the board: slide it so the line hangs over the edge of the bench, or lay it across two pieces with the line between them.';
-    if (reach < Infinity && !fretEdge(f, u, v, reach)) return 'The frame reaches only ' + cm2(reach) + ' cm in from an edge that hangs over nothing, and the line goes further in. Hang it further over, bring the shape nearer an edge, or use the mawashibiki, which has no frame.'; }
+    if (!airBelow(p, f, u, v)) return 'The blade comes out under the board and would hit the bench. Slide the board so the line hangs out over the bench\'s edge, or lay it across two pieces with the line over the gap.';
+    if (reach < Infinity && !fretEdge(f, u, v, reach)) return 'The saw\'s frame only reaches ' + cm2(reach) + ' cm in from the edge, and your line goes further. Slide the board further over the edge, draw the shape nearer the edge, or use the mawashibiki, which has no frame.'; }
   return null;
 }
 /* The saw in the cut: the blade upright through the board at the point being sawn, its middle at the middle of the board's thickness, moving up and down with the stroke;

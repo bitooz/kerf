@@ -292,8 +292,8 @@ function update(dt) {
     const x = hoverWork(); S.hx = x; const marking = S.mode === 'mark';
     lines.ghost.visible = marking && x != null; lines.kerfGhost.visible = !marking && x != null;
     if (x != null) {
-      if (marking) { lines.ghost.position.x = x; toolTo('pencil', x, w.top + 0.02, w.half * 0.2, 0, 0.4, 0, 22); tipText = cmS(x - X0) + ' cm'; }
-      else { lines.kerfGhost.position.x = x; toolTo('saw', x, w.top + 1.2, 0, -0.05, 0, 0, 22); tipText = 'blade ' + cmS(x - KERF / 2 - X0) + ' to ' + cmS(x + KERF / 2 - X0) + ' cm'; }
+      if (marking) { lines.ghost.position.x = x; toolTo('pencil', x, w.top + 0.02, w.half * 0.2, 0, 0.4, 0, 22); tipText = 'Click to draw the line ' + cmS(x - X0) + ' cm from the stop.'; }
+      else { lines.kerfGhost.position.x = x; toolTo('saw', x, w.top + 1.2, 0, -0.05, 0, 0, 22); tipText = 'The blade will cut from ' + cmS(x - KERF / 2 - X0) + ' to ' + cmS(x + KERF / 2 - X0) + ' cm from the stop. Click to set the saw here.'; }
     } else if (marking) toolHome('pencil'); else toolTo('saw', X0 + S.target.plan, w.top + 5, 0, -0.05, 0, 0, 8);
   }
   if (S.mode === 'cut' && cut) {
@@ -310,7 +310,7 @@ function update(dt) {
   if (S.mode === 'holes') {
     const h = seatHover(); guideX.visible = guideZ.visible = !!h;
     if (h) { const y = MAT + PLAN.seatT + 0.012; guideX.scale.x = h.ex; guideX.position.set(h.x + h.sx * h.ex / 2, y, h.z); guideZ.scale.z = h.ez; guideZ.position.set(h.x, y, h.z + h.sz * h.ez / 2);
-      toolTo('pencil', h.x, y, h.z, 0, 0.4, 0, 22); tipText = cm2(h.ex) + ' cm from the side · ' + cm2(h.ez) + ' cm from the ' + (h.sz > 0 ? 'front' : 'back'); } else toolHome('pencil');
+      toolTo('pencil', h.x, y, h.z, 0, 0.4, 0, 22); tipText = 'Click to mark the hole ' + cm2(h.ex) + ' cm from the side and ' + cm2(h.ez) + ' cm from the ' + (h.sz > 0 ? 'front' : 'back') + '.'; } else toolHome('pencil');
   }
   if (S.mode === 'drill') {
     const top = MAT + PLAN.seatT, bit = tools.drill.userData.bit;

@@ -145,6 +145,7 @@ The toolbar has ten slots (keys 1 to 9, and the minus key for the chisels). Each
 | Drop, glue, drive a joint home, knock loose, scrap | X, G, J, U, Delete |
 | Make another of the selected part, or of the whole joined piece | N |
 | Nudge the selected part | Arrows 1 mm, 10 mm with Shift |
+| What the tool in hand will do, or why it cannot | Said in plain words in the bar just above the tool's options, never at the pointer: it wraps rather than run off the window, and keeps clear of the part and its cut line |
 | Saw angle, drill bit, gauge distance, nail length | [ and ] |
 | Depth stop of the chisel | [ and ], 1 mm at a time, 5 mm with Shift. The buttons ⅓, ½ and Through set it from the thickness of the selected part |
 | Square recess or dovetail; next ready shape of the fret saw | C |

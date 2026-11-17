@@ -89,7 +89,7 @@ function letterFit(p, a, w, h) {
 function inscribe(p, pk, t) {
   const a = artAt(p, pk); if (!a || !SB.text.trim()) return; const c = a.L.ctx, h = t.sizes[sizeI(t)] * a.L.ppc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0;
   c.font = '600 ' + h + 'px "Zilla Slab","Noto Serif CJK SC","Songti SC","Hiragino Mincho ProN","Yu Mincho",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const tw = c.measureText(SB.text).width; if (!letterFit(p, a, tw, h)) { toast('The words come out ' + cm2(tw / a.L.ppc) + ' cm long and ' + cm2(t.sizes[sizeI(t)]) + ' cm tall, and they do not fit on the wood here. Take smaller letters ([), fewer words, or a wider face.'); return; }
+  const tw = c.measureText(SB.text).width; if (!letterFit(p, a, tw, h)) { toast('The words would be ' + cm2(tw / a.L.ppc) + ' cm long and ' + cm2(t.sizes[sizeI(t)]) + ' cm tall, which doesn\'t fit here. Press\u00a0[ for smaller letters, use fewer words, or pick a wider face.'); return; }
   const C = cutCols(p.sp), font = c.font; for (const k of [c, cutOf(a.L)]) { k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.shadowBlur = 0; k.font = font; k.textAlign = 'center'; k.textBaseline = 'middle';
     k.fillStyle = C.lit; k.fillText(SB.text, a.x + h * 0.05, a.y + h * 0.05); k.fillStyle = C.crease; k.fillText(SB.text, a.x - h * 0.02, a.y - h * 0.02); k.fillStyle = C.shade; k.fillText(SB.text, a.x, a.y); }
   a.L.tex.needsUpdate = true; scratch();
@@ -376,13 +376,13 @@ function sunder(p) {                                         // a part in severa
   if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; for (const q of made) q.float = p.float; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
 }
 const GLUE_GAP = 0.05;                                       // glue holds across half a millimetre of gap, and no more: the wood itself has to come that close, not just the boxes round it
-const GLUELINE = 'It only touches along a line or at a point: glue holds where faces lie flat against each other, or a peg sits in its hole.';
+const GLUELINE = 'The parts only touch along a line or at a point. Glue only holds where flat faces press together, or a peg sits in its hole.';
 const glues = (a, q) => solidHit(a, q, -GLUE_GAP) && (seam(a, q).length > 0 || pegRings(a, q).length > 0 || pegRings(q, a).length > 0);      // touching is not enough: faces that lie flat against each other, or a peg in its hole (a dowel along a board's side touches on a line, and glue holds nothing there)
 function sbGlue(p) {
   const mine = groupOf(p), found = new Set(), pairs = [];
   for (const q of SB.pieces) if (q.grp !== p.grp) for (const a of mine) if (glues(a, q)) { found.add(q.grp); pairs.push([a, q]); }
   const dry = mine.filter(q => q !== p && glues(p, q) && !SB.glued.has(glueKey(p, q)));              // a joint that was only driven home, or nailed, can be glued as well
-  if (!found.size && !dry.length) { toast(mine.length > 1 ? 'It is glued to everything it touches already.' : SB.pieces.some(q => q.grp !== p.grp && mine.some(a => solidHit(a, q, -GLUE_GAP))) ? GLUELINE : 'Nothing is touching it. Bring the parts together first.'); return; }
+  if (!found.size && !dry.length) { toast(mine.length > 1 ? 'It is glued to everything it touches already.' : SB.pieces.some(q => q.grp !== p.grp && mine.some(a => solidHit(a, q, -GLUE_GAP))) ? GLUELINE : 'Nothing is touching it yet. Put the parts together with the Hand first, then glue.'); return; }
   for (const q of dry) pairs.push([p, q]); for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
   glueOn(pairs); SB.swing = 0.5; hit(0, 0.3, 0.25, 500); toast(found.size ? 'Glued. ' + all.length + ' parts are now one piece.' : 'Glued into its joint.'); settleAll(); sbRefresh();   // the glue is squeezed out along every seam it holds (07b-glue.js)
 }
@@ -391,7 +391,7 @@ function knock(p) {
   for (const n of p.nails.slice()) { const got = nailReach(p, n); if (mates.some(q => got.has(q))) pullNail(p, n); } for (const q of mates) for (const n of q.nails.slice()) if (nailReach(q, n).has(p)) pullNail(q, n);
   glueOff(p); p.grp = ++SB.n; toast(p.st.kind !== 'round' && pegOf([p]) ? 'Knocked loose, but a peg still runs through it: it moves only along the peg until the peg is out.' : 'Knocked loose.'); thunk(); settleAll(); sbRefresh();
 }
-const describe = p => { const n = groupOf(p).length; return p.st.name + ' · ' + cmS(p.L) + ' cm · ' + SPECIES[p.sp].name + (n > 1 ? ' · joined, ' + n + ' parts' : ''); };
+const describe = p => { const n = groupOf(p).length; return p.st.name + ', ' + cmS(p.L) + ' cm long, ' + SPECIES[p.sp].name.toLowerCase() + (n > 1 ? ', joined to ' + (n - 1) + (n > 2 ? ' other parts' : ' other part') : ''); };
 
 /* ---------- pointing at parts */
 function sbPick() { ray.setFromCamera(mouse.ndc, camera); const h = ray.intersectObjects(SB.meshes, false); return h.length ? h[0] : null; }
@@ -488,11 +488,11 @@ function idle(name, kind, pk) {                              // a tool with noth
 function drillTarget(pk, t) {
   const p = pk.object.userData.p, rs = roundSide(p, pk), f = rs || faceOf(pk), ax = f.ax, sg = f.sg;      // across a dowel too, square to the flat laid to its side (07f-round.js), for a pin or a peg
   const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
-  if (rs) { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel: it would cut it in two. Take a smaller one ([).' }; const j = 3 - ax, mx = p.st.r - r - 0.1, c = drillCatch(p, l, 0, h[0]);
+  if (rs) { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel and would cut it in two. Press\u00a0[ for a smaller bit.' }; const j = 3 - ax, mx = p.st.r - r - 0.1, c = drillCatch(p, l, 0, h[0]);
     l[j] = Math.abs(l[j]) < 0.3 ? 0 : clamp(snap(l[j]), -mx, mx); l[0] = clamp(c[0], -(h[0] - r - 0.1), h[0] - r - 0.1); return { p, ax, sg, l, r, thick: h[ax] * 2, lines: c[1], side: true }; }      // through its middle, unless pointed well off it
-  if (p.st.kind === 'round') { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel: it would leave no wall round the hole. Take a smaller one ([).' };      // a hole in a dowel's end leaves a wall round it
+  if (p.st.kind === 'round') { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel and would leave no wall round the hole. Press\u00a0[ for a smaller bit.' };      // a hole in a dowel's end leaves a wall round it
     const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
-  else for (let i = 0; i < 3; i++) if (i !== ax && r * 2 > h[i] * 2 - 0.2) return { p, bad: 'That bit is ' + dim(r * 2) + ' mm and this face is ' + dim(h[i] * 2) + ' mm across: it would break out of its sides. Take a smaller one ([).' };      // a bit wider than the face it goes into leaves no wall either side
+  else for (let i = 0; i < 3; i++) if (i !== ax && r * 2 > h[i] * 2 - 0.2) return { p, bad: 'That bit is ' + dim(r * 2) + ' mm wide and this face only ' + dim(h[i] * 2) + ' mm, so it would break out the sides. Press\u00a0[ for a smaller bit.' };      // a bit wider than the face it goes into leaves no wall either side
   let lines = 0; if (p.st.kind !== 'round') for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1), c = drillCatch(p, l, i, h[i]); lines += c[1]; l[i] = clamp(c[0], -mx, mx); }
   return { p, ax, sg, l, r, thick: h[ax] * 2, lines };
 }
@@ -515,7 +515,7 @@ function inUnit(L, unit) {                                   // a length in the 
 const deg = r => (Math.abs(r) * 180 / Math.PI).toFixed(1) + '°';
 function calText(p, pk) {
   const f = faceOf(pk), l = p.mesh.worldToLocal(VA.copy(pk.point)).toArray();
-  for (const h of p.holes) if (h.ax === f.ax && h.sg === f.sg && Math.hypot(h.p[0] - l[0], h.p[1] - l[1], h.p[2] - l[2]) < h.d / 2 + 0.1) return 'hole Ø' + dim(h.d) + ' · ' + (h.through ? 'through' : mm2(h.depth) + ' mm deep');
-  return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' mm × ' + cmS(p.L) + ' cm long' : cmS(p.L) + ' cm long × ' + mm2(p.hz * 2) + ' mm wide × ' + mm2(p.hy * 2) + ' mm thick') + (p.skL || p.skR ? ' · ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ' · ends square');
+  for (const h of p.holes) if (h.ax === f.ax && h.sg === f.sg && Math.hypot(h.p[0] - l[0], h.p[1] - l[1], h.p[2] - l[2]) < h.d / 2 + 0.1) return 'A ' + dim(h.d) + ' mm hole, ' + (h.through ? 'right through' : mm2(h.depth) + ' mm deep');
+  return (p.st.kind === 'round' ? 'Ø' + dim(p.st.r * 2) + ' mm × ' + cmS(p.L) + ' cm long' : cmS(p.L) + ' cm long × ' + mm2(p.hz * 2) + ' mm wide × ' + mm2(p.hy * 2) + ' mm thick') + (p.skL || p.skR ? ', its ends cut at ' + deg(p.skL) + ' and ' + deg(p.skR) : ', square ends');
 }
 const axisOf = p => V3(1, 0, 0).applyQuaternion(p.mesh.quaternion);
