@@ -45,8 +45,9 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #toast{font-size:14px;font-weight:500;color:#ffd2c2;background:rgba(21,18,15,.86);border:1px solid rgba(239,231,211,.22);border-radius:4px;padding:4px 10px;margin-top:4px;max-width:62ch;opacity:0;transition:opacity .25s}#toast:empty{display:none}
 #toast.on{opacity:1}
 
-#tip{position:fixed;padding:3px 8px;background:rgba(21,18,15,.88);border:1px solid rgba(239,231,211,.35);border-radius:3px;
-  font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;transform:translate(16px,18px)}
+#tip{position:fixed;left:294px;right:16px;bottom:140px;width:fit-content;max-width:92ch;margin:0 auto;padding:4px 12px 5px;background:rgba(21,18,15,.9);
+  border:1px solid rgba(239,231,211,.35);border-radius:4px;font-family:var(--mono);font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--paper);text-align:center;
+  pointer-events:none;white-space:normal;overflow-wrap:anywhere}
 
 #foot{position:fixed;left:294px;right:16px;bottom:16px;display:flex;align-items:flex-end;gap:16px;pointer-events:none}
 #keys{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:rgba(239,231,211,.82);flex:1;text-shadow:0 1px 6px rgba(0,0,0,.9)}
@@ -119,7 +120,7 @@ body::after{bottom:0;height:110px;background:linear-gradient(rgba(21,18,15,0),rg
 #ball{width:96px;height:96px;align-self:flex-end;cursor:grab;touch-action:none}#ball:active{cursor:grabbing}
 #topr #bScroll{font-size:11px;line-height:1.25;color:rgba(239,231,211,.85)}
 body.sb #bar{right:196px} body.sb #foot{bottom:142px}
-body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
+body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts,body.nop #tip{left:16px}
 #gallery,#chest,#timber{display:flex}
 .rack{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:start}
 #tspecies{grid-template-columns:1fr;gap:8px}
@@ -190,5 +191,6 @@ body.nop #bar,body.nop #foot,body.nop #tools,body.nop #opts{left:16px}
   font-family:var(--display);font-size:24px;color:var(--paper)}
 #fade.on{opacity:1}
 #err{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:var(--shop);text-align:center;font-size:16px;line-height:1.5}
-@media (max-width:820px){.woods{grid-template-columns:1fr}#plan{width:210px}#bar,#foot,#tools,#opts{left:238px}}
+@media (max-width:820px){.woods{grid-template-columns:1fr}#plan{width:210px}#bar,#foot,#tools,#opts,#tip{left:238px}}
+@media (max-height:640px),(max-width:900px){#tip{font-size:12px;padding:3px 10px 4px}}
 @media (prefers-reduced-motion:reduce){#fade,#toast{transition-duration:.01s}}

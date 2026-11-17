@@ -175,7 +175,7 @@ function tapeMark(a) {                                       // where the measur
   const hw = tool().edge; if (!hw || p.st.kind !== 'box') { addMark(p, { x: a.x, w: TB.pencil.lw || 0.07, from: a.sg, f: ln.f, fs: ln.fs, xo: 1 }); scratch(); return true; }      // a square draws its own line; round a dowel the pencil goes right round
   const c = ln.f === 2 ? ln.Y : ln.Z, hl = ln.f === 2 ? p.hy : p.hz, cen = Math.abs(c) > 0.01 ? Math.sign(c) * Math.max(0, hl - hw - 0.05) : 0, lz = cen ? cen - Math.sign(cen) * hw : hl > hw + 0.5 ? hw : 0;      // the point of the V at the edge of the blade, or of the rule, that is toward the middle of the face
   addMark(p, { x: a.x, w: TB.pencil.lw || 0.07, from: a.sg, kind: 1, f: ln.f, fs: ln.fs, lz, ld: cen ? -Math.sign(cen) : 1 }); scratch();
-  toast('Marked at ' + cmS(a.d) + ' cm. Next the pencil or the knife (key 3): it brings a square to the mark: drag along it to draw the line across, and the saw takes to that line.'); return true;
+  toast('Marked at ' + cmS(a.d) + ' cm. Next take the pencil (key 3) and drag along the square to draw a line across here: the saw follows that line.'); return true;
 }
 function tapeSwap() {                                        // the hook taken to the next edge it can catch: the other end, then each long edge, round again. It stays there
   const l = SB.tLast && !SB.tLast.p.gone ? SB.tLast : null; if (!l) { toast('Point the tape along a part first.'); return; }

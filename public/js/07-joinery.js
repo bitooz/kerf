@@ -35,7 +35,7 @@ function chopPts(c) {
 }
 function chiselDown(pk, p, t) {
   const c = SB.chop; if (c && c.stage === 'chop') { if (p === c.p) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.32; } else endChop(); return; }
-  if (!p) return; SB.sel = p; const f = toolFace(p, pk, true); if (!f) { toast('Set the chisel square on a flat face.'); return; }      // a dowel's side too: the flat laid to it (07f-round.js)
+  if (!p) return; SB.sel = p; const f = toolFace(p, pk, true); if (!f) { toast('The chisel needs a flat face to sit square on. Point at a flat face.'); return; }      // a dowel's side too: the flat laid to it (07f-round.js)
   const [iu, iv] = UV[f.ax], h = half(p), u = magnet(snap(f.l[iu]), h[iu]), v = magnet(snap(f.l[iv]), h[iv]); SB.chop = { p, ax: f.ax, sg: f.sg, s: f.s, u0: u, v0: v, u1: u, v1: v, stage: 'mark', dove: SB.dove, lean: SAW_ANGLES[SB.lean] * Math.PI / 180, depth: 0, rep: 0 };
 }
 function chopBlow(t) {
@@ -52,15 +52,16 @@ function endChop() {
 function chiselFrame(dt, t, pk, p, m) {
   let c = SB.chop, text = null; if (c && c.p.gone) c = SB.chop = null;
   if (c) { showOutline(outLine, c.p, c.ax, c.s + c.sg * 0.012, chopPts(c), true); const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
-    if (c.stage === 'mark') text = mm2(Math.min(r.ub, h[iu]) - Math.max(r.ua, -h[iu])) + ' × ' + mm2(Math.min(r.vb, h[iv]) - Math.max(r.va, -h[iv])) + ' mm' + (c.dove ? ' · dovetail' : c.lean ? ' · leaning ' + SAW_ANGLES[SB.lean] + '°' : '') + ' · ' + (SB.thru ? 'right through' : 'stop at ' + mm2(SB.stop) + ' mm');
-    else { text = mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm'; meter('Depth', mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm', c.depth / c.stop, 0, 0, false); if (S.down && pk && p === c.p) { c.rep -= dt; if (c.rep <= 0) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.17; } } } }
-  else if (p) { const f = toolFace(p, pk, false); if (!f) text = 'Set the chisel square on a flat face.'; else if (f.round) text = sideAt(p, f); else if (p.st.kind !== 'box' && f.ax === 0) text = mm2(Math.hypot(f.l[1], f.l[2])) + ' mm off the middle of its end';
-    else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[f.ax].map(i => cm2(h[i] - Math.abs(snap(f.l[i]))) + ' cm from the ' + nm[i]).join(' · '); } }
+    if (c.stage === 'mark') text = 'A ' + (c.dove ? 'dovetail ' : '') + 'recess ' + mm2(Math.min(r.ub, h[iu]) - Math.max(r.ua, -h[iu])) + ' × ' + mm2(Math.min(r.vb, h[iv]) - Math.max(r.va, -h[iv])) + ' mm, ' + (SB.thru ? 'right through' : mm2(SB.stop) + ' mm deep') + (c.lean ? ', leaning ' + Math.abs(SAW_ANGLES[SB.lean]) + '°' : '') + '. Let go to mark it.';
+    else { text = 'Chopped ' + mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm deep. Hold the button to keep striking.'; meter('Depth', mm2(c.depth) + ' of ' + mm2(c.stop) + ' mm', c.depth / c.stop, 0, 0, false); if (S.down && pk && p === c.p) { c.rep -= dt; if (c.rep <= 0) { chopBlow(t); if (SB.chop) SB.chop.rep = 0.17; } } } }
+  else if (p) { const f = toolFace(p, pk, false); if (!f) text = 'The chisel needs a flat face to sit square on. Point at a flat face.'; else if (f.round) text = 'Drag out the shape to chop here, ' + sideAt(p, f) + '.'; else if (p.st.kind !== 'box' && f.ax === 0) text = 'Drag out the shape to chop in the end, ' + (Math.hypot(f.l[1], f.l[2]) < 0.05 ? 'in its middle.' : mm2(Math.hypot(f.l[1], f.l[2])) + ' mm off its middle.');
+    else { const h = half(p), nm = ['end', 'face', 'edge']; text = 'Drag out the shape to chop here, ' + UV[f.ax].map(i => cm2(h[i] - Math.abs(snap(f.l[i]))) + ' cm from the ' + nm[i]).join(' and ') + '.'; } }
   if (pk) toolOn(m, pk.point, pickN(pk), (SB.swing > 0 ? 2.2 : 0.1), 0, 0.4, 0, 45); return [text, !!pk];
 }
 
 /* ---- fret saw: mark an outline on a face (a ready shape, or drawn by hand), then saw round it. What falls out is a part too */
 const FSHAPES = [['free', 'Freehand'], ['rect', 'Rectangle'], ['circle', 'Circle'], ['arch', 'Round arch'], ['ogive', 'Pointed arch'], ['diamond', 'Diamond']];
+const fretSays = where => (SB.fshape ? 'Drag to mark a ' + FSHAPES[SB.fshape][1].toLowerCase() + ' here, ' : 'Drag to draw the line to saw along, from here: ') + where + '. Press\u00a0C for another shape.';      // what the coping saw and its kin do where they are pointed
 function shapePts(kind, W, H) {                               // an outline standing on its base in a box W wide and H high: points going round anticlockwise, and which runs of them are arcs
   const w = W / 2, pts = [], arcs = [], arc = (cx, cy, r, a0, a1, n) => { const i0 = pts.length - 1; for (let i = 1; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } arcs.push([i0, pts.length - 1, cx, cy]); };
   if (kind === 'circle') { for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283185307; pts.push([w * Math.cos(a), H / 2 + H / 2 * Math.sin(a)]); } arcs.push([0, 28, 0, H / 2]); }
@@ -81,12 +82,12 @@ function fretShape(f) {                                      // the outline bein
   if (f.shape !== 'free') return layShape(f.shape, Math.min(f.u0, f.u1), Math.max(f.u0, f.u1), Math.min(f.v0, f.v1), Math.max(f.v0, f.v1), f.up);
   let P = f.path; if (P.length < 3) return null; let tol = 0.03, S2 = rdp(P, tol); while (S2.length > 90) { tol *= 1.6; S2 = rdp(P, tol); } P = S2;
   let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const a = P[0], b = P[P.length - 1], out = q => Math.abs(q[0]) > h[iu] - 0.3 || Math.abs(q[1]) > h[iv] - 0.3;
-  if (len > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(0.6, len * 0.04)) { P = P.slice(0, -1); if (P.length < 3) return null; return simple(P) ? { pts: ccw(P), arcs: [], closed: true } : { bad: 'The line crosses itself. Draw it again.' }; }
+  if (len > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(0.6, len * 0.04)) { P = P.slice(0, -1); if (P.length < 3) return null; return simple(P) ? { pts: ccw(P), arcs: [], closed: true } : { bad: 'The line crosses over itself. Draw it again.' }; }
   if (out(a) && out(b) && len > 0.5) {                        // a line from edge to edge: closed by going round the outside of the part, well clear of it
     const R = 3 * Math.hypot(h[iu], h[iv]) + 10, far = q => { const l = Math.hypot(q[0], q[1]) || 1; return [q[0] / l * R, q[1] / l * R]; }, A = far(a), B = far(b), Q = P.slice(); Q.push(B);
     let a0 = Math.atan2(B[1], B[0]), a1 = Math.atan2(A[1], A[0]); if (a1 <= a0) a1 += 6.283185307; for (let k = 1, n = Math.ceil((a1 - a0) / 0.6); k < n; k++) { const t = a0 + (a1 - a0) * k / n; Q.push([R * Math.cos(t), R * Math.sin(t)]); } Q.push(A);
-    return simple(Q) ? { pts: ccw(Q), arcs: [], closed: false, n: P.length } : { bad: 'The line crosses itself. Draw it again.' }; }
-  return { bad: 'Bring the line back to where it began, or run it from one edge of the part to another.' };
+    return simple(Q) ? { pts: ccw(Q), arcs: [], closed: false, n: P.length } : { bad: 'The line crosses over itself. Draw it again.' }; }
+  return { bad: 'Finish the line where it began, or run it from one edge of the part to another.' };
 }
 function rdp(P, tol) { if (P.length < 3) return P.slice(); const a = P[0], b = P[P.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; let mx = 0, mi = 0;
   for (let i = 1; i < P.length - 1; i++) { const d = l < 1e-6 ? Math.hypot(P[i][0] - a[0], P[i][1] - a[1]) : Math.abs((P[i][0] - a[0]) * dy - (P[i][1] - a[1]) * dx) / l; if (d > mx) { mx = d; mi = i; } }
@@ -100,8 +101,8 @@ function inset(P, k) {                                       // the same outline
 }
 function fretDown(pk, p, t) {
   const f = SB.fret; if (f && f.stage === 'saw') { if (p !== f.p) { SB.fret = null; toast('Left unsawn.'); } return; }
-  if (!p) return; SB.sel = p; if (!loose(p)) { toast('Knock it loose before sawing a shape out of it.'); return; }
-  const fc = toolFace(p, pk, true); if (!fc) { toast('Mark the shape on a flat face.'); return; }      // on a dowel, on the flat laid to its side, and sawn through it (07f-round.js)
+  if (!p) return; SB.sel = p; if (!loose(p)) { toast('Glued parts can\'t be sawn. Knock it loose with the mallet first.'); return; }
+  const fc = toolFace(p, pk, true); if (!fc) { toast('Draw the shape on a flat face.'); return; }      // on a dowel, on the flat laid to its side, and sawn through it (07f-round.js)
   const [iu, iv] = UV[fc.ax], free = FSHAPES[SB.fshape][0] === 'free', u = free ? fc.l[iu] : snap(fc.l[iu]), v = free ? fc.l[iv] : snap(fc.l[iv]);
   SB.fret = { p, ax: fc.ax, sg: fc.sg, s: fc.sg * half(p)[fc.ax], stage: 'mark', shape: FSHAPES[SB.fshape][0], u0: u, v0: v, u1: u, v1: v, path: [[u, v]], up: screenUp(p, fc.ax), prog: 0 };
 }
@@ -122,7 +123,7 @@ function fretUp() {
   const f = SB.fret; if (!f || f.stage !== 'mark') return; const s = fretShape(f); if (!s || s.bad) { SB.fret = null; if (s) toast(s.bad); return; }
   let len = 0; const n = s.closed ? s.pts.length : s.n - 1; for (let i = 0; i < n; i++) { const a = s.pts[i], b = s.pts[(i + 1) % s.pts.length]; len += Math.hypot(b[0] - a[0], b[1] - a[1]); }
   f.stage = 'saw'; f.out = s; f.len = len; f.show = s.closed ? s.pts : s.pts.slice(0, s.n); el.keys.textContent = 'Hold the button and drag up and down to saw round the line · Esc: leave it';
-  if (s.closed) { const c = threadHole(f); if (c) { threadAt(f, c); toast('The blade is threaded through your hole.'); } else { f.need = true; if (SB.slot.drill === 'tslot') SB.slot.drill = 'cordless'; toast('The line does not reach an edge, so the blade has to go through the wood first: drill a hole right through the waste, inside the line (key 5), and come back to the saw.'); } }      /* key 5 then brings a bit, not the T-slot cutter */
+  if (s.closed) { const c = threadHole(f); if (c) { threadAt(f, c); toast('The blade is threaded through your hole.'); } else { f.need = true; if (SB.slot.drill === 'tslot') SB.slot.drill = 'cordless'; toast('The line doesn\'t reach an edge, so the blade has to go in through a hole. Drill a hole right through, inside the line (key 5), then come back to this saw.'); } }      /* key 5 then brings a bit, not the T-slot cutter */
   if (!f.need) { f.wait = fretCheck(f, tool()); if (f.wait) toast(f.wait); }
 }
 function fretFinish(t) {
@@ -135,17 +136,17 @@ function fretFinish(t) {
 function fretFrame(dt, t, pk, p, m) {
   let f = SB.fret, text = null, sawOn = false; if (f && f.p.gone) f = SB.fret = null;
   if (f && f.stage === 'mark') { const s = fretShape(f); if (s && !s.bad) { showOutline(outLine, f.p, f.ax, f.s + f.sg * 0.012, s.closed ? s.pts : s.pts.slice(0, s.n), s.closed); cutPath(f.p, f.ax, f.sg, f.s, s.closed ? s.pts : s.pts.slice(0, s.n), s.closed); } else if (f.shape === 'free' && f.path.length > 1) showOutline(outLine, f.p, f.ax, f.s + f.sg * 0.012, f.path.length > 250 ? rdp(f.path, 0.05) : f.path, false);
-    text = f.shape === 'free' ? 'Draw the line to saw along' : mm2(Math.abs(f.u1 - f.u0)) + ' × ' + mm2(Math.abs(f.v1 - f.v0)) + ' mm'; }
+    text = f.shape === 'free' ? 'Draw the line to saw along.' : 'The shape is ' + mm2(Math.abs(f.u1 - f.u0)) + ' × ' + mm2(Math.abs(f.v1 - f.v0)) + ' mm. Let go to mark it.'; }
   else if (f && f.stage === 'saw' && (f.need || f.prog === 0)) {                               // marked, not yet begun: is there a hole, air under the line, an edge for the frame? Asked again every frame, as the board is moved
     if (f.need) { const c = threadHole(f); if (c) { threadAt(f, c); toast('The blade is threaded through your hole.'); } } f.wait = f.need ? null : fretCheck(f, t);
     showOutline(outLine, f.p, f.ax, f.s + f.sg * 0.012, f.show, f.out.closed); cutPath(f.p, f.ax, f.sg, f.s, f.show, f.out.closed, 0);
-    if (f.need || f.wait) { if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [f.need ? 'drill a hole right through the waste, inside the line (key 5): the blade goes in through it' : f.wait, !!pk, false, false]; } }
+    if (f.need || f.wait) { if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [f.need ? 'Drill a hole right through, inside the line (key 5): the blade goes in through it.' : f.wait, !!pk, false, false]; } }
   if (f && !f.need && !f.wait && f.stage === 'saw') { showOutline(outLine, f.p, f.ax, f.s + f.sg * 0.012, f.show, f.out.closed); showOutline(doneLine, f.p, f.ax, f.s + f.sg * 0.014, f.show, f.out.closed, f.prog); cutPath(f.p, f.ax, f.sg, f.s, f.show, f.out.closed, f.prog);      // drawn thick, over the saw (08g-cutline.js)
     let left = f.prog, at = f.show[0]; const P = f.show, n = P.length + (f.out.closed ? 1 : 0); for (let i = 1; i < n; i++) { const a = P[i - 1], b = P[i % P.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d >= left) { at = [a[0] + (b[0] - a[0]) * left / (d || 1), a[1] + (b[1] - a[1]) * left / (d || 1)]; break; } left -= d; at = b; }
     const [iu, iv] = UV[f.ax], l = [0, 0, 0]; l[f.ax] = f.s; l[iu] = at[0]; l[iv] = at[1]; fretHold(m, f, at, Math.sin(S.time * 18) * (S.down ? 0.9 : 0), 40);
-    meter('Sawn', Math.round(f.prog / f.len * 100) + '%', f.prog / f.len, 0, 0, false); sawOn = true; aSet('sawBP', 'frequency', S.sawDir > 0 ? 2600 : 1900, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.3 * (S.down ? 1 : 0)); return [mm1(f.len - f.prog) + ' mm to go', true, false, true]; }
-  else if (p && !f) { const fc = toolFace(p, pk, false); if (!loose(p)) text = 'Knock it loose before sawing a shape out of it.'; else if (!fc) text = 'Mark the shape on a flat face.'; else if (fc.round) text = sideAt(p, fc) + ' · ' + FSHAPES[SB.fshape][1].toLowerCase();
-    else { const h = half(p), nm = ['end', 'face', 'edge']; text = UV[fc.ax].map(i => cm2(h[i] - Math.abs(snap(fc.l[i]))) + ' cm from the ' + nm[i]).join(' · ') + ' · ' + FSHAPES[SB.fshape][1].toLowerCase(); } }
+    meter('Sawn', Math.round(f.prog / f.len * 100) + '%', f.prog / f.len, 0, 0, false); sawOn = true; aSet('sawBP', 'frequency', S.sawDir > 0 ? 2600 : 1900, 0.02); aSet('sawG', 'gain', clamp(S.spd / 1700, 0, 1) * 0.3 * (S.down ? 1 : 0)); return ['Sawing along the line: ' + mm1(f.len - f.prog) + ' mm to go. Hold the button and drag up and down.', true, false, true]; }
+  else if (p && !f) { const fc = toolFace(p, pk, false); if (!loose(p)) text = 'Glued parts can\'t be sawn. Knock it loose with the mallet first.'; else if (!fc) text = 'Draw the shape on a flat face.'; else if (fc.round) text = fretSays(sideAt(p, fc));
+    else { const h = half(p), nm = ['end', 'face', 'edge']; text = fretSays(UV[fc.ax].map(i => cm2(h[i] - Math.abs(snap(fc.l[i]))) + ' cm from the ' + nm[i]).join(' and ')); } }
   if (pk) fretPose(m, pk.point, pickN(pk), 0, 30); return [text, !!pk, false, sawOn];
 }
 
@@ -171,21 +172,21 @@ function raspCut(r, t) {
    not chop down into end grain. A knife (the kiridashi) pares: one controlled stroke away from you takes one facet; it is not rubbed to and fro like a rasp. */
 function drawWhy(p, pk) {
   const up = V3(0, 1, 0).applyQuaternion(p.mesh.quaternion.clone().invert()), f = faceOf(pk);
-  if (Math.abs(up.x) > 0.7) return 'A drawknife is pulled along a part lying down, held in a vise or a shavehorse: lay it down (Hand, then T or F).';
-  if (p.hx * 2 < 20) return 'Too short for a drawknife: its stroke wants a part longer than its blade, ' + cmS(p.hx * 2) + ' cm is not. Use the spokeshave or the kiridashi.';
-  if (f.ax === 0) return 'A drawknife works along the grain, not into the end: bring it to a long corner, or to the side of a dowel.';
+  if (Math.abs(up.x) > 0.7) return 'A drawknife is pulled along a part lying down. Lay it flat: take the Hand (key 1), click it, and press T or F.';
+  if (p.hx * 2 < 20) return 'At ' + cmS(p.hx * 2) + ' cm, this part is shorter than the drawknife\'s blade. Use the spokeshave or the kiridashi.';
+  if (f.ax === 0) return 'A drawknife works along the grain, not into the end. Point at a long corner, or the side of a dowel.';
   return null;
 }
 function raspFrame(dt, t, pk, p, m) {
   let text = null, rub = false; SB.rasp = null;
   if (p && t.id === 'drawknife') { const why = drawWhy(p, pk); if (why) { toolOn(m, pk.point, pickN(pk), 0.8, 0, cam.caz + 0.6, 0, 34); return [why, true, false]; } }
-  if (p && t.knife && SB.knifed) return ['lift it, and pare again: a knife takes one facet a stroke', true, false];
-  if (S.down && SB.raspHold && !SB.raspHold.p.gone) { SB.rasp = SB.raspHold; if (p) toolOn(m, pk.point, pickN(pk), 0.1, 0, cam.caz + 0.6, 0, 34); return [t.pull ? 'drawing it toward you along the corner' : 'working the corner', !!p, true]; }      // a stroke keeps to the corner it began on, as a plane's does to its face
+  if (p && t.knife && SB.knifed) return ['Let go and stroke again: a knife takes one slice per stroke.', true, false];
+  if (S.down && SB.raspHold && !SB.raspHold.p.gone) { SB.rasp = SB.raspHold; if (p) toolOn(m, pk.point, pickN(pk), 0.1, 0, cam.caz + 0.6, 0, 34); return [t.pull ? 'Drawing it toward you along the corner.' : 'Working the corner.', !!p, true]; }      // a stroke keeps to the corner it began on, as a plane's does to its face
   if (p) { { const l = p.mesh.worldToLocal(FV[0].copy(pk.point)).toArray(), F0 = p.st.kind !== 'box' ? facetAt(p, pk, t.len) : null, e = F0 ? null : nearCrease(p, l), F = F0 || (e ? null : facetAt(p, pk, t.len));      // on a dowel's side, a flat; at its end, a chamfer
-    if (F) { SB.rasp = { p, F }; showFacet(p, F); text = 'takes a flat ' + mm2(t.sizes[sizeI(t)]) + ' mm deep off the round here'; rub = S.down; }
-    else if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
+    if (F) { SB.rasp = { p, F }; showFacet(p, F); text = 'Takes a flat ' + mm2(t.sizes[sizeI(t)]) + ' mm deep off the round here. Hold the button and rub.'; rub = S.down; }
+    else if (!e) text = 'Point at a corner of the wood to take it off.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
       if (outLine.parent !== p.mesh) p.mesh.add(outLine); const g = outLine.geometry.attributes.position; g.setXYZ(0, a[0], a[1], a[2]); g.setXYZ(1, b[0], b[1], b[2]); g.needsUpdate = true; outLine.geometry.setDrawRange(0, 2); outLine.visible = true;
-      text = 'takes ' + mm2(t.sizes[sizeI(t)]) + ' mm off this corner'; rub = S.down; } }
+      text = 'Takes ' + mm2(t.sizes[sizeI(t)]) + ' mm off this corner. Hold the button and rub along it.'; rub = S.down; } }
     if (m === 'rasp' || m === 'mucuo') { const e = SB.rasp && SB.rasp.e, F = SB.rasp && SB.rasp.F, q = p.mesh.quaternion, out = e ? VD.set(e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]).normalize().applyQuaternion(q) : F ? VD.set(F.n[0], F.n[1], F.n[2]).applyQuaternion(q) : VD.copy(pickN(pk));
       raspPose(m, VE.copy(pk.point).addScaledVector(out, S.down ? 0.05 : 0.7), e ? VC.set(e.e[0], e.e[1], e.e[2]).applyQuaternion(q) : F ? VC.set(1, 0, 0).applyQuaternion(q) : null, out, S.down ? Math.sin(S.time * 15) * 1.6 : 0, 34); }
     else toolOn(m, pk.point, pickN(pk), (S.down ? 0.1 : 0.8), 0, cam.caz + 0.6, 0, 34); }
@@ -223,9 +224,9 @@ function nailDown(pk, p, t) {
 }
 function nailFrame(dt, t, pk, p, m) {
   let nl = SB.nailing, text = null; if (nl && nl.p.gone) nl = SB.nailing = null; const len = t.lens[lenI(t)];
-  if (nl) { const n = nl.n, up = n.len - n.sunk + 0.15, w = nl.p.mesh.localToWorld(V3(n.p[0] + n.n[0] * up, n.p[1] + n.n[1] * up, n.p[2] + n.n[2] * up)); strikePose(m, w, VE.set(n.n[0], n.n[1], n.n[2]).applyQuaternion(nl.p.mesh.quaternion), SB.swing > 0 ? 0 : 0.3, SB.swing > 0 ? 90 : 16); return ['Strike again · ' + mm2(n.len - n.sunk) + ' mm still standing', true]; }
+  if (nl) { const n = nl.n, up = n.len - n.sunk + 0.15, w = nl.p.mesh.localToWorld(V3(n.p[0] + n.n[0] * up, n.p[1] + n.n[1] * up, n.p[2] + n.n[2] * up)); strikePose(m, w, VE.set(n.n[0], n.n[1], n.n[2]).applyQuaternion(nl.p.mesh.quaternion), SB.swing > 0 ? 0 : 0.3, SB.swing > 0 ? 90 : 16); return ['Click to strike again: ' + mm2(n.len - n.sunk) + ' mm still sticks out.', true]; }
   if (p) { const g = nailSpot(p, pk), r = [...nailReach(p, { p: g.l, n: g.n, len })].sort((a, b) => b[1] - a[1])[0]; strikePose(m, pk.point, VE.set(g.n[0], g.n[1], g.n[2]).applyQuaternion(p.mesh.quaternion), 0.3, 26);
-    text = NAILN[t.nt] + ', ' + dim(len) + ' mm · ' + (r && r[1] >= 0.3 ? 'goes ' + mm2(r[1]) + ' mm into the part behind' : 'reaches no other part from here'); }
+    text = 'A ' + dim(len) + ' mm ' + NAILN[t.nt].toLowerCase() + (r && r[1] >= 0.3 ? ' here goes ' + mm2(r[1]) + ' mm into the part behind. Click to drive it.' : ' here reaches no other part, so it would hold nothing.'); }
   return [text, !!p];
 }
 
@@ -239,7 +240,7 @@ function blowLands(b) {
   const went = b.drive ? driveDowel(p, b.n) : 0; if (went) b.at.addScaledVector(b.n, -went);                 // the mallet follows the dowel in
   if (sbFit(p, true)) return;
   if (went) { hit(150, 0.6, 0.1, 600); toast('Driven in ' + mm2(went) + ' mm.'); settleAll(); sbRefresh(); }
-  else if (loose(p)) { hit(150, 0.4, 0.1, 600); toast('Nothing holds it, and it sits in no joint.'); } else knock(p);
+  else if (loose(p)) { hit(150, 0.4, 0.1, 600); toast('It isn\'t glued, nailed or in a joint, so there is nothing to knock loose.'); } else knock(p);
 }
 /* Where a blow falls and which way the wood looks there. A dowel that sits in a hole is struck square on its end, the end nearer the pointer, whichever part of it was pointed at. */
 function blowAim(p, pk) {
@@ -263,7 +264,7 @@ function driveDowel(d, n) {                                  // one blow: 10 mm 
 }
 function fitMates(p) { const mine = groupOf(p), found = new Set(); for (const q of SB.pieces) if (q.grp !== p.grp && !found.has(q) && mine.some(a => housed(a, q))) found.add(q); return [...found]; }
 function sbFit(p, quiet) {
-  const got = fitMates(p); if (!got.length) { if (!quiet) toast('No joint here to drive home. One part has to sit in a mortise, a notch or a hole of another.'); return false; }
+  const got = fitMates(p); if (!got.length) { if (!quiet) toast('There is no joint here to drive home. One part has to sit in a hole, a slot or a notch in the other.'); return false; }
   const all = joinTo(p, got); hit(150, 0.7, 0.12, 600); toast('Driven home. ' + all.length + ' parts hold each other, with no glue.'); settleAll(); sbRefresh(); return true;
 }
 function copyParts(p) {                                      // another of the same: a part, or a whole joined piece, made again beside the first

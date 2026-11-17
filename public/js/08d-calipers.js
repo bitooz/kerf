@@ -76,8 +76,8 @@ function calFrame(dt, pk, p, name) {
   if (CAL.pin && (CAL.pin.p.gone || !SB.pieces.includes(CAL.pin.p))) CAL.pin = null;
   const g = CAL.pin || (pk && p ? calGrip(p, pk) : null); CAL.now = g; CAL.want = g ? g.r : 3;
   if (CAL.slide) { CAL.open += (CAL.want - CAL.open) * Math.min(1, dt * 14); CAL.slide.position.x = CAL.open - 3; }
-  if (!g) return { posed: false, tag: null, text: p ? calText(p, pk) + ' · too big for the jaws here: they open 15 cm' : 'Bring the calipers to a part: the jaws close on it. In a hole they read its width and depth' };
+  if (!g) return { posed: false, tag: null, text: p ? calText(p, pk) + '. Too big to measure here: the jaws open only 15 cm.' : 'Point the calipers at a part and the jaws close on it. In a hole they measure its width and depth.' };
   const q = g.p; toolPose(name, q.mesh.localToWorld(CO.copy(g.o)), CQ.copy(q.mesh.quaternion).multiply(new THREE.Quaternion().setFromRotationMatrix(CM.makeBasis(g.X, g.Y, g.Z))), CAL.pin ? 1e4 : 26, q.mesh.localToWorld(CL.copy(g.at)), AXV[1]);
-  return { posed: true, tag: { label: calSays(g), at: q.mesh.localToWorld(g.at.clone()) }, text: CAL.pin ? 'held · click or Esc lets go' : 'click: hold them there' };
+  return { posed: true, tag: { label: calSays(g), at: q.mesh.localToWorld(g.at.clone()) }, text: CAL.pin ? 'Held in place. Click or press Esc to let go.' : 'Click to hold them in place while you turn the view.' };
 }
 function calClick() { if (CAL.pin) CAL.pin = null; else if (CAL.now) { CAL.pin = CAL.now; clack(); } }

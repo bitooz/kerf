@@ -24,7 +24,7 @@ function toolFace(p, pk, go) {                               // the face a chise
 }
 /* Which way a stroke on an end runs: along the end's longer side that lies level, the way a plane is pushed across the top of a part stood up. In the part's own frame. */
 function endWay(p) { const y = RSV.set(0, 1, 0).applyQuaternion(p.mesh.quaternion).y, z = V3(0, 0, 1).applyQuaternion(p.mesh.quaternion).y; return Math.abs(y) < Math.abs(z) - 0.1 || (Math.abs(Math.abs(y) - Math.abs(z)) <= 0.1 && p.hy > p.hz) ? AXV[1] : AXV[2]; }
-const sideAt = (p, f) => cm2(p.hx - Math.abs(f.l[0])) + ' cm from the end' + (Math.abs(f.l[3 - f.ax]) < 0.05 ? ' · on the middle' : ' · ' + mm2(Math.abs(f.l[3 - f.ax])) + ' mm off the middle');   // where on a dowel's side
+const sideAt = (p, f) => cm2(p.hx - Math.abs(f.l[0])) + ' cm from the end, ' + (Math.abs(f.l[3 - f.ax]) < 0.05 ? 'on the middle' : mm2(Math.abs(f.l[3 - f.ax])) + ' mm off the middle');   // where on a dowel's side
 
 /* A flat taken off a round surface where it is pointed at: a rasp, a file or a knife a stroke's length (len), a plane the whole length, a spokeshave a hand's width. It is cut
    square to the line from the round's middle to the point, d below the surface there, so passes at the same place go deeper and passes round it bring it toward a smaller
@@ -64,5 +64,5 @@ function roundLine(p, k) {
   const g = new THREE.PlaneGeometry(p.L, k.w).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, graphite), r = p.st.r + 0.012;
   m.rotation.x = k.z; m.position.set(0, r * Math.cos(k.z), r * Math.sin(k.z)); m.renderOrder = 2; return m;
 }
-const NOFENCE = 'A gauge runs its fence along a straight edge, and a dowel has none: snap an ink line along it instead.';      // the one thing here a dowel truly cannot take
+const NOFENCE = 'The gauge slides along a straight side, and a dowel has none. Use the ink line to mark along it instead.';      // the one thing here a dowel truly cannot take
 const roundAngle = (p, pt) => { const l = p.mesh.worldToLocal(RSV.copy(pt)); return Math.round(Math.atan2(l.z, l.y) / (Math.PI / 36)) * Math.PI / 36; };      // to 5°

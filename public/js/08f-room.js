@@ -26,11 +26,11 @@ function turnInHand(u, ang) {                                // turned about the
 }
 function toolRoom(m, k) {                                    // every frame, with the tool posed: null, or why it cannot work here (and it is then held clear)
   SB.noRoom = null; const g = tools[m], u = g && g.userData; if (!u || !u.q || !u.t || k === 'saw' || k === 'fret' || k === 'dist' || k === 'caliper' || k === 'hand') return null;
-  if (m === 'wuzuan' && u.n && u.n.y < 0.97) { const l = toolLow(g, u); if (l.y < 0.5) u.t[1] += 0.5 - l.y; return SB.noRoom = 'A pump drill only goes straight down: its flywheel is pumped up and down. Turn the work so this face looks up.'; }
+  if (m === 'wuzuan' && u.n && u.n.y < 0.97) { const l = toolLow(g, u); if (l.y < 0.5) u.t[1] += 0.5 - l.y; return SB.noRoom = 'A pump drill only drills straight down. Turn the part so this face is on top.'; }
   let l = toolLow(g, u); if (!inBench(l, 0.3)) return null;
   turnInHand(u, Math.PI); const l2 = toolLow(g, u); if (!inBench(l2, 0.3)) return null; turnInHand(u, Math.PI);           // held the other way round, it clears
   if ((k === 'sand' && u.n && Math.abs(u.n.y) < 0.5) || k === 'rasp') { u.t[1] += -l.y + 0.05; return null; }                  // a block on an edge, held higher; a rasp or a file lifted at the handle end, clear of the bench
   if ((k === 'mallet' || k === 'nail') && u.n && Math.abs(u.n.y) < 0.5 && -l.y + 0.05 <= (STRIKEFACE[m] || 0)) { u.t[1] += -l.y + 0.05; return null; }   // struck level low down: the head held higher, the blow taken on the lower part of its face
   if (!ROOMLESS[k]) return null;
-  u.t[1] += -l.y + 0.3; return SB.noRoom = 'No room for the ' + tool().name.toLowerCase() + ' there: it would go into the bench. Turn the work so this face looks up, stand it on edge, or hang it over the edge of the bench.';
+  u.t[1] += -l.y + 0.3; const n = tool().name; return SB.noRoom = 'The ' + (/^(Chinese|Japanese|T-slot|Lu Ban)/.test(n) ? n : n[0].toLowerCase() + n.slice(1)) + ' can\'t reach here: it would hit the bench. Turn the part so this face is on top, stand it on edge, or slide it out over the edge of the bench.';
 }
