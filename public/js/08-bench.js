@@ -10,7 +10,7 @@ function handYaw(at, n) {
 /* ---------- every frame */
 function sbUpdate(dt) {
   glueFrame(); undoWatch(dt);                               // glue dries a little; and if the bench has changed, how it stood before is put by for undo
-  let text = null, sawOn = false, drOn = false, rub = false; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = outLine.visible = doneLine.visible = false; SB.swing = Math.max(0, SB.swing - dt); AIM.on = false;
+  let text = null, sawOn = false, drOn = false, rub = false; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = outLine.visible = doneLine.visible = false; cutClear(); SB.swing = Math.max(0, SB.swing - dt); AIM.on = false;
   const kx = (SB.held.d ? 1 : 0) - (SB.held.a ? 1 : 0), kz = (SB.held.s ? 1 : 0) - (SB.held.w ? 1 : 0);
   if (kx || kz) { const az = cam.caz, v = 150 * dt * cam.zoom; cam.pan.x += (kx * Math.cos(az) + kz * Math.sin(az)) * v; cam.pan.z += (kz * Math.cos(az) - kx * Math.sin(az)) * v; }
   const t = tool(), k = t.kind, m = t.m, busy = SB.drag || SB.cut || SB.drill || SB.tsl, pk = busy ? null : sbPick(), p = pk ? pk.object.userData.p : null;
@@ -44,6 +44,7 @@ function sbUpdate(dt) {
     const c = SB.cut, a0 = SAW_ANGLES[SB.ang] * Math.PI / 180;
     if (c) {
       const q = c.p; sawPose(m, q, c.lx, c.a, c.down ? 'down' : c.rip, c.e, c.he - c.depth, (c.rip ? c.at : 0) + c.z * 0.6, 60); posed = sawOn = true;
+      if (!c.flush) sawCut(q, c.lx, c.a, c.down ? 'down' : c.rip, c.e, t, c.depth, c.stop);      // the line it is following, the part sawn paler (08g-cutline.js)
       clipPlane.normal.copy(c.e).applyQuaternion(q.mesh.quaternion); clipPlane.constant = -clipPlane.normal.dot(q.mesh.localToWorld((c.down ? VA.copy(c.O) : c.rip ? VA.copy(c.N).multiplyScalar(c.lx) : VA.set(c.lx, 0, 0)).addScaledVector(c.e, c.he - c.depth)));
       if (c.down) text = (Math.round(Math.min(c.depth, c.stop) * 10) / 10).toFixed(1) + ' of ' + cmS(c.stop) + ' cm down' + (c.stop < c.p.hx * 2 - 1e-3 ? ', to your line' : ', right through');
       meter('Stroke speed', S.spd > FAST ? (t.bind ? 'too fast' : 'fast') : S.spd > 250 ? 'steady' : '', S.spd / (FAST * 1.5), 0.12, t.bind ? 1 / 1.5 : 1, t.bind && S.spd > FAST);
@@ -60,8 +61,8 @@ function sbUpdate(dt) {
           if (x == null) text = (rip ? 'Too thin to saw along.' : a ? 'At this angle the cut would run out through its end: set the saw square (−).' : 'Too short to saw across.') + other;
           else if (blocked(p, x, a, rip, e)) text = 'Something is lying in the way of the saw.';
           else if (rip) { const ws = ripHalf(p, N), he = sawHalf(p, e); showPrev(kerfPrev, p, N.x * x, N.y * x, N.z * x, p.ext * 2 + 0.05, he * 2 + 0.05, t.kerf); kerfPrev.rotation.set(Math.atan2(-N.y, N.z), 0, 0);      // the kerf the whole length, square to N
-            sawPose(m, p, x, 0, true, e, he + 1.2, ripAt(p), 22); aimSaw(p, x, 0, true, pk.point, e); posed = true; text = mm2(x + ws - t.kerf / 2) + ' | ' + mm2(ws - x - t.kerf / 2) + ' mm ' + (p.st.kind !== 'box' ? 'across' : Math.abs(N.z) > 0.999 ? 'wide' : 'thick') + ' · along the grain' + onLine + held() + other; }
-          else { showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(m, p, x, a, false, e, sawHalf(p, e) + 1.2, 0, 22); aimSaw(p, x, a, false, pk.point, e); posed = true; text = cmS(x + p.hx - t.kerf / 2) + ' cm | ' + cmS(p.hx - x - t.kerf / 2) + ' cm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : '') + onLine + held() + other; } } }
+            sawPose(m, p, x, 0, true, e, he + 1.2, ripAt(p), 22); aimSaw(p, x, 0, true, pk.point, e); sawCut(p, x, 0, true, e, t); kerfPrev.visible = false; posed = true; text = mm1(x + ws - t.kerf / 2) + ' | ' + mm1(ws - x - t.kerf / 2) + ' mm ' + (p.st.kind !== 'box' ? 'across' : Math.abs(N.z) > 0.999 ? 'wide' : 'thick') + ' · along the grain' + onLine + held() + other; }
+          else { showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(m, p, x, a, false, e, sawHalf(p, e) + 1.2, 0, 22); aimSaw(p, x, a, false, pk.point, e); sawCut(p, x, a, false, e, t); kerfPrev.visible = false; posed = true; text = cm1(x + p.hx - t.kerf / 2) + ' cm | ' + cm1(p.hx - x - t.kerf / 2) + ' cm' + (a ? ' · ' + SAW_ANGLES[SB.ang] + '°' : '') + onLine + held() + other; } } }
     }
   } else if (k === 'drill') {
     const d = SB.drill, u = tools[m].userData, r = t.bits[bitI(t)] / 2; u.bit.scale.set(r / u.r0, 1, r / u.r0);
@@ -113,7 +114,7 @@ function sbUpdate(dt) {
   if (a && b) { const g = measLine.geometry.attributes.position; g.setXYZ(0, a.x, a.y, a.z); g.setXYZ(1, b.x, b.y, b.z); g.needsUpdate = true;
     if (label) { const v = VA.copy(a).add(b).multiplyScalar(0.5).project(camera), at = tline || ctag ? toolTop(tools[m], b) : [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight - 10];      // over the top of the measuring tool, clear of it; or between the two parts
       if (tag.textContent !== label) { const i = label.indexOf('\n'); tag.textContent = ''; tag.append(mk('b', '', i < 0 ? label : label.slice(0, i)), i < 0 ? '' : label.slice(i)); } tag.style.left = at[0] + 'px'; tag.style.top = at[1] + 'px'; if (!tline && !ctag && v.z > 1) tag.hidden = true; } }
-  aimFrame(k !== 'hand' && k !== 'caliper' && !SB.drag, t, p);                     // the sight on the wood where the tool will work
+  aimFrame(k !== 'hand' && k !== 'caliper' && k !== 'saw' && !SB.drag, t, p);                     // a saw shows its whole cut instead (08g-cutline.js)                     // the sight on the wood where the tool will work
   drawBall(); const sel = SB.sel && !SB.sel.gone ? SB.sel : null, sps = sel ? (SB.hold === sel.grp || loose(sel) ? groupOf(sel) : [sel]) : []; selBox.visible = !!sel; if (sel) selBox.box.copy(sps.length > 1 ? gbox(sps) : sel.box); selGlow(k === 'hand' ? sps : []);       // only while the hand is held: the other tools pick out what they touch as well
   return text;
 }
