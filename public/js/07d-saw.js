@@ -132,17 +132,18 @@ function blocked(p, x, a, rip, e, deep) {                    // is another part 
 /* Over a part stood on its end: the saw over the line across its top, the kerf shown as deep as it will go, and what will be left. [text, posed] */
 function downFrame(p, pk, t, m) {
   const e = sawWay(p, false).e, g = downAim(p, pk.point, t.kerf); if (!g) return ['Too small to saw down.', false];
-  const L = downLine(p, g.a, g.s), from = downFrom(p, L, e), stop = downStop(p, e, from), H = p.hx * 2, ws = (p.st.kind === 'box' ? sawHalf(p, L.N) : p.hy), wa = g.s - t.kerf / 2 + ws, wb = ws - g.s - t.kerf / 2;
+  const L = downLine(p, g.a, g.s), from = downFrom(p, L, e), stop = spineStop(t, downStop(p, e, from)), H = p.hx * 2, ws = (p.st.kind === 'box' ? sawHalf(p, L.N) : p.hy), wa = g.s - t.kerf / 2 + ws, wb = ws - g.s - t.kerf / 2;
   if (blocked(p, g.s, g.a, 'down', e, stop)) return ['Something is lying in the way of the saw.', false];
   showPrev(kerfPrev, p, e.x * (p.hx - stop / 2), L.O.y, L.O.z, stop + 0.05, L.hb * 2 + 0.05, t.kerf); kerfPrev.rotation.set(g.a, 0, 0);
   sawPose(m, p, g.s, g.a, 'down', e, p.hx + 1.2, 0, 22); aimSaw(p, g.s, g.a, 'down', pk.point, e);
   const sq = p.st.kind !== 'box' || Math.abs(L.N.y) > 0.999 || Math.abs(L.N.z) > 0.999, where = (g.mid ? 'through the middle' : CATCH.on ? 'on the pencil line' : sq ? mm2(wa) + ' | ' + mm2(wb) + ' mm' : mm2(g.s) + ' mm off the middle') + (sq ? '' : ' · ' + SAW_ANGLES[SB.ang] + '° to its sides');      // the two widths, when the line is square to the sides
-  return [(stop < H - 1e-3 ? 'Down ' + cmS(stop) + ' cm, to your line' : from > 0.05 ? 'On down your kerf, through' : p.st.kind === 'box' ? 'Down its length, through' : 'Split it down its length') + ' · ' + where + (from > 0.05 ? ' · ' + (Math.round(from * 10) / 10) + ' cm sawn already' : ''), true];
+  if (t.spine && from >= t.spine - 0.02) return [SPINESAY, false];
+  return [(stop < H - 1e-3 ? 'Down ' + cmS(stop) + ' cm, ' + (t.spine && stop >= t.spine - 1e-3 ? 'as deep as its spine lets it' : 'to your line') : from > 0.05 ? 'On down your kerf, through' : p.st.kind === 'box' ? 'Down its length, through' : 'Split it down its length') + ' · ' + where + (from > 0.05 ? ' · ' + (Math.round(from * 10) / 10) + ' cm sawn already' : ''), true];
 }
 /* The click: the kerf begins on the line (or in the kerf already there), and you step round behind it. Then strokes take it down (sbMove), to the line or through. */
 function downStart(p, pk, t, e) {
-  const g = downAim(p, pk.point, t.kerf); if (!g) return; const L = downLine(p, g.a, g.s), from = downFrom(p, L, e), stop = downStop(p, e, from);
-  if (from >= stop - 0.02) { toast('Sawn that far already.'); return; } if (blocked(p, g.s, g.a, 'down', e, stop)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
+  const g = downAim(p, pk.point, t.kerf); if (!g) return; const L = downLine(p, g.a, g.s), from = downFrom(p, L, e), stop = spineStop(t, downStop(p, e, from));
+  if (from >= stop - 0.02) { toast(t.spine && from >= t.spine - 0.02 ? SPINESAY : 'Sawn that far already.'); return; } if (blocked(p, g.s, g.a, 'down', e, stop)) { toast('Something is lying in the way of the saw. Move it clear first.'); return; }
   const kf = new THREE.Mesh(bx(p.hx * 2 + 0.03, L.hb * 2 + 0.03, t.kerf), kerfMat); kf.position.copy(L.O); kf.rotation.x = g.a; p.mesh.add(kf);
   SB.cut = { p, lx: g.s, a: g.a, rip: false, down: true, e, N: L.N, O: L.O, hb: L.hb, he: p.hx, depth: from, from, stop, z: 0, k: t.kerf, at: 0, kf };
   el.keys.textContent = 'Hold the button and drag up and down · Esc: leave the kerf at the depth it has reached'; sawStand(p, g.s, g.a, 'down', e);
@@ -174,5 +175,13 @@ function ripDone(c) {
   for (const i of [1, 2]) if (Math.abs(N.getComponent(i)) > 0.999) { const m = s / N.getComponent(i); lo[i] = m - k / 2 - 0.01; hi[i] = m + k / 2 + 0.01; }     // square to a side: the cut's own box is the kerf's, so the pieces either side forget it
   const q = addCut(p, { K, lo, hi }) || p; clack(); const w = p.mesh.localToWorld(N.clone().multiplyScalar(s)); dust(w.x, w.y, w.z, 22, 2, 14, 0);
   if (SB.pieces.length <= n0) toast('Sawn along it, but it still holds together.'); else toast('Sawn along it: ' + mm2(s - k / 2 + ws) + ' mm and ' + mm2(ws - s - k / 2) + ' mm ' + (p.st.kind !== 'box' ? 'across.' : 'thick.'));
+  if (was && !q.gone) SB.sel = q; setTool(SB.tool); settleAll(); sbRefresh();
+}
+/* A backsaw's spine (the dozuki's) stops it as deep as the blade is below it: a cut deeper than that is left as a kerf at that depth, for a saw with no back to carry on in. */
+const spineStop = (t, stop) => t.spine ? Math.min(stop, t.spine) : stop, SPINESAY = 'The spine is down on the wood: a dozuki goes no deeper. A saw with no back carries the kerf on from here.';
+function kerfTo(c, d) {                                      // the saw's cut across or along a part lying down, left at depth d: a kerf as a cut, not the part in two
+  const p = c.p, e = c.e, k = c.k, { N, O } = sawFrame(p, c.lx, c.a, c.rip, e), s0 = N.dot(O), K = [[N.x, N.y, N.z, s0 + k / 2], [-N.x, -N.y, -N.z, -(s0 - k / 2)], [-e.x, -e.y, -e.z, -(sawHalf(p, e) - d)]];
+  if (c.kf) { p.mesh.remove(c.kf); c.kf.geometry.dispose(); } SB.cut = null; S.spd = 0; const was = SB.sel === p;
+  const q = addCut(p, { K, lo: [-p.ext - 1, -p.hy - 1, -p.hz - 1], hi: [p.ext + 1, p.hy + 1, p.hz + 1], sh: 0.7 }) || p; clack(); toast('A kerf ' + cmS(d) + ' cm deep. ' + SPINESAY);
   if (was && !q.gone) SB.sel = q; setTool(SB.tool); settleAll(); sbRefresh();
 }

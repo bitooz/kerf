@@ -48,7 +48,7 @@ function markLine(p, g, t) {                                 // the pencil's cli
    surface (oc), where there is no straight edge to hold a square to, along a rule laid on it or freehand. Which way the line runs follows the way you look, as the saw's line
    does (sawAlong): across the part, or along it when you look along it; on an end, whichever of its two ways runs more away from you. C draws the other way, for the next
    line (SB.mflip); Shift-C puts the square on the other side. */
-const MW = V3(0, 0, 0);
+const MW = V3(0, 0, 0), NOART = 'Kerf paints, carves, burns and letters only the faces the wood came with, and a dowel\'s round: not a surface a saw or a chisel has made. Work a face it came with.';
 function markFace(p, pk) {                                    // the face pointed at: f the axis nearest its normal, fs which way; oc: not a face the stock had; side: a dowel's round side
   const nl = pickN(pk).clone().applyQuaternion(MQ.copy(p.mesh.quaternion).invert()), l = p.mesh.worldToLocal(V3(0, 0, 0).copy(pk.point)), a = [Math.abs(nl.x), Math.abs(nl.y), Math.abs(nl.z)], h = [p.hx, p.hy, p.hz];
   let f = a[0] >= a[1] && a[0] >= a[2] ? 0 : a[1] >= a[2] ? 1 : 2; const round = p.st.kind !== 'box', ix = p.skin && p.mesh.geometry.userData.poly, q = ix && pk.faceIndex != null ? p.skin[ix[pk.faceIndex]] : null;
@@ -80,16 +80,21 @@ const markSays = (p, g) => {                                  // the reading ove
 };
 /* The ink line and the gauge: a line along the part. The ink line is snapped on the face it is pointed at; the gauge's fence runs along a flat face and its pin scribes the face
    pointed at (a board's face, its edge, the rim of a piece cut round), at its distance from that fence; on an end it scribes across the end, from the nearer face. */
+function fenceOn(p, ax, sg) {                                // is the face the gauge's fence runs along still there, straight, for a few cm of the part's length? (a disc cut from a board has lost its edges)
+  if (!p.skin || !p.spl) return true; const pl = p.spl[ax * 2 + (sg > 0 ? 0 : 1)]; let lo = Infinity, hi = -Infinity;
+  for (const q of p.skin) if (q.pl === pl) for (const v of q.v) { lo = Math.min(lo, v[0]); hi = Math.max(hi, v[0]); } return hi - lo >= 2;
+}
+const NOFLAT = 'The gauge\'s fence runs along a straight face, and the wood has none on this side: it has been cut away. Mark it with a rule and the pencil, or from a side that is still straight.';
 const gaugeWide = w => 'The gauge is set to ' + dim(SB.gauge) + ' mm, and this is ' + dim(w) + ' mm across: [ sets it closer.';
 function alongAt(p, pk, t) {
   const F = markFace(p, pk), h = [p.hx, p.hy, p.hz];
   if (F.side) return t.gauge ? { bad: NOFENCE } : { z: roundAngle(p, pk.point), a: 2, round: true };
   if (F.f === 0) { if (!t.gauge) return { bad: 'An ink line is snapped along the length of a part: point at a face along it.' }; if (F.round) return { bad: NOFENCE };
     let ax = h[1] - Math.abs(F.l.y) < h[2] - Math.abs(F.l.z) ? 1 : 2; if (SB.gauge > h[ax] * 2 - 0.2) ax = 3 - ax; if (SB.gauge > h[ax] * 2 - 0.2) return { bad: gaugeWide(h[ax] * 2) };      // from the nearer face, or the other if it is too narrow there
-    const r = 3 - ax, sg = F.l.getComponent(ax) >= 0 ? 1 : -1;
+    const r = 3 - ax, sg = F.l.getComponent(ax) >= 0 ? 1 : -1; if (!fenceOn(p, ax, sg)) return { bad: NOFLAT };
     return { z: sg * (h[ax] - SB.gauge), a: ax, from: sg, f: 0, fs: F.fs, s: [-h[r], h[r]], oc: F.oc }; }
   const ax = 3 - F.f;
-  if (t.gauge) { if (SB.gauge > h[ax] * 2 - 0.2) return { bad: gaugeWide(h[ax] * 2) }; const sg = F.l.getComponent(ax) >= 0 ? 1 : -1; return { z: sg * (h[ax] - SB.gauge), a: ax, from: sg, oc: F.oc }; }
+  if (t.gauge) { if (SB.gauge > h[ax] * 2 - 0.2) return { bad: gaugeWide(h[ax] * 2) }; const sg = F.l.getComponent(ax) >= 0 ? 1 : -1; if (!fenceOn(p, ax, sg)) return { bad: NOFLAT }; return { z: sg * (h[ax] - SB.gauge), a: ax, from: sg, oc: F.oc }; }
   const z = ax === 2 && !F.oc ? aimZ(p, pk.point) : clamp(snap(F.l.getComponent(ax)), -h[ax] + 0.05, h[ax] - 0.05); return z == null ? { bad: 'Too narrow for that.' } : { z, a: ax, oc: F.oc };
 }
 /* The square in the other hand while a line across is being drawn: its stock against the edge of the face that is nearer the viewer, its blade flat on the face with one edge

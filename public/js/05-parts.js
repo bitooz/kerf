@@ -77,9 +77,19 @@ function strokeAt(pk, spd) {
   } else drawSeg(a.L, st.t, l && !far ? l.x : a.x, l && !far ? l.y : a.y, a.x, a.y, spd);
   st.last = a;
 }
+/* Letters are cut into the wood, so they have to lie on it: the line of them, as long and as tall as it comes out, inside the face where it is cut, on wood that is there
+   (an 18 mm edge takes small letters only, a disc's face no further than its rim, a notch none across its gap). */
+function letterFit(p, a, w, h) {
+  const L = a.L, m = L.mesh, hh = [p.hx, p.hy, p.hz], P = V3(0, 0, 0);
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0], [0, 0]]) { const x = a.x + dx * w / 2, y = a.y + dy * h / 2;
+    if (y < 0 || y > L.cv.height || (L.key !== 'w' && (x < 0 || x > L.cv.width))) return false; if (L.key === 'w') continue;      // round a dowel's side the line wraps; only its length bounds it
+    P.set((x / L.cv.width - 0.5) * L.du, (0.5 - y / L.cv.height) * L.dv, 0).applyEuler(m.rotation).setComponent(L.ax, L.sg * (hh[L.ax] - 0.04)); if (!inPart(p, p.mesh.localToWorld(P.clone()))) return false; }
+  return L.key !== 'w' || w / L.ppc < Math.PI * p.st.r;      // no more than half way round it, where it can be seen and reached
+}
 function inscribe(p, pk, t) {
   const a = artAt(p, pk); if (!a || !SB.text.trim()) return; const c = a.L.ctx, h = t.sizes[sizeI(t)] * a.L.ppc; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.shadowBlur = 0;
   c.font = '600 ' + h + 'px "Zilla Slab","Noto Serif CJK SC","Songti SC","Hiragino Mincho ProN","Yu Mincho",serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const tw = c.measureText(SB.text).width; if (!letterFit(p, a, tw, h)) { toast('The words come out ' + cm2(tw / a.L.ppc) + ' cm long and ' + cm2(t.sizes[sizeI(t)]) + ' cm tall, and they do not fit on the wood here. Take smaller letters ([), fewer words, or a wider face.'); return; }
   const C = cutCols(p.sp), font = c.font; for (const k of [c, cutOf(a.L)]) { k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.shadowBlur = 0; k.font = font; k.textAlign = 'center'; k.textBaseline = 'middle';
     k.fillStyle = C.lit; k.fillText(SB.text, a.x + h * 0.05, a.y + h * 0.05); k.fillStyle = C.crease; k.fillText(SB.text, a.x - h * 0.02, a.y - h * 0.02); k.fillStyle = C.shade; k.fillText(SB.text, a.x, a.y); }
   a.L.tex.needsUpdate = true; scratch();
@@ -366,12 +376,13 @@ function sunder(p) {                                         // a part in severa
   if (made.length && p.grp !== p.id && !loose(p)) made[0].grp = p.grp; for (const q of made) q.float = p.float; if (SB.sel === p) SB.sel = made[0] || null; removePiece(p); return made[0] || null;
 }
 const GLUE_GAP = 0.05;                                       // glue holds across half a millimetre of gap, and no more: the wood itself has to come that close, not just the boxes round it
-const glues = (a, q) => solidHit(a, q, -GLUE_GAP);
+const GLUELINE = 'It only touches along a line or at a point: glue holds where faces lie flat against each other, or a peg sits in its hole.';
+const glues = (a, q) => solidHit(a, q, -GLUE_GAP) && (seam(a, q).length > 0 || pegRings(a, q).length > 0 || pegRings(q, a).length > 0);      // touching is not enough: faces that lie flat against each other, or a peg in its hole (a dowel along a board's side touches on a line, and glue holds nothing there)
 function sbGlue(p) {
   const mine = groupOf(p), found = new Set(), pairs = [];
   for (const q of SB.pieces) if (q.grp !== p.grp) for (const a of mine) if (glues(a, q)) { found.add(q.grp); pairs.push([a, q]); }
   const dry = mine.filter(q => q !== p && glues(p, q) && !SB.glued.has(glueKey(p, q)));              // a joint that was only driven home, or nailed, can be glued as well
-  if (!found.size && !dry.length) { toast(mine.length > 1 ? 'It is glued to everything it touches already.' : 'Nothing is touching it. Bring the parts together first.'); return; }
+  if (!found.size && !dry.length) { toast(mine.length > 1 ? 'It is glued to everything it touches already.' : SB.pieces.some(q => q.grp !== p.grp && mine.some(a => solidHit(a, q, -GLUE_GAP))) ? GLUELINE : 'Nothing is touching it. Bring the parts together first.'); return; }
   for (const q of dry) pairs.push([p, q]); for (const q of SB.pieces) if (found.has(q.grp)) q.grp = p.grp; const all = groupOf(p); for (const q of all) q.float = false;
   glueOn(pairs); SB.swing = 0.5; hit(0, 0.3, 0.25, 500); toast(found.size ? 'Glued. ' + all.length + ' parts are now one piece.' : 'Glued into its joint.'); settleAll(); sbRefresh();   // the glue is squeezed out along every seam it holds (07b-glue.js)
 }
@@ -479,7 +490,9 @@ function drillTarget(pk, t) {
   const r = t.bits[bitI(t)] / 2, h = [p.hx, p.hy, p.hz], l = p.mesh.worldToLocal(pk.point.clone()).toArray(); l[ax] = sg * h[ax];
   if (rs) { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel: it would cut it in two. Take a smaller one ([).' }; const j = 3 - ax, mx = p.st.r - r - 0.1, c = drillCatch(p, l, 0, h[0]);
     l[j] = Math.abs(l[j]) < 0.3 ? 0 : clamp(snap(l[j]), -mx, mx); l[0] = clamp(c[0], -(h[0] - r - 0.1), h[0] - r - 0.1); return { p, ax, sg, l, r, thick: h[ax] * 2, lines: c[1], side: true }; }      // through its middle, unless pointed well off it
-  if (p.st.kind === 'round') { const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
+  if (p.st.kind === 'round') { if (r > p.st.r - 0.15) return { p, bad: 'That bit is as wide as the dowel: it would leave no wall round the hole. Take a smaller one ([).' };      // a hole in a dowel's end leaves a wall round it
+    const m = Math.hypot(l[1], l[2]), mx = Math.max(0, p.st.r - r - 0.1), k = m > mx ? mx / (m || 1) : 1; l[1] = snap(l[1] * k); l[2] = snap(l[2] * k); }
+  else for (let i = 0; i < 3; i++) if (i !== ax && r * 2 > h[i] * 2 - 0.2) return { p, bad: 'That bit is ' + dim(r * 2) + ' mm and this face is ' + dim(h[i] * 2) + ' mm across: it would break out of its sides. Take a smaller one ([).' };      // a bit wider than the face it goes into leaves no wall either side
   let lines = 0; if (p.st.kind !== 'round') for (let i = 0; i < 3; i++) if (i !== ax) { const mx = Math.max(0, h[i] - r - 0.1), c = drillCatch(p, l, i, h[i]); lines += c[1]; l[i] = clamp(c[0], -mx, mx); }
   return { p, ax, sg, l, r, thick: h[ax] * 2, lines };
 }

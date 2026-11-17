@@ -30,16 +30,19 @@ function sbDown() {
     let h = p.holes.find(h => h.ax === g.ax && h.sg === g.sg && Math.abs(h.d - g.r * 2) < 0.01 && !h.through && Math.hypot(h.p[0] - g.l[0], h.p[1] - g.l[1], h.p[2] - g.l[2]) < g.r * 0.7);
     if (!h) { h = { ax: g.ax, sg: g.sg, p: g.l, d: g.r * 2, depth: 0, through: false }; addHole(p, h); } h.live = true; if (p.skin) regeo(p); SB.drill = { p, h, thick: g.thick };
   }
+  else if (k === 'rasp' && t.id === 'drawknife') { const why = drawWhy(p, pk); if (why) toast(why); else { SB.raspHold = SB.rasp; stepBehind(pk.point.clone(), V3(1, 0, 0).applyQuaternion(p.mesh.quaternion), false); } }      // you stand at the end of the work and draw it toward you (07-joinery.js)
+  else if (k === 'rasp') SB.raspHold = SB.rasp;
   else if (k === 'plane' || k === 'shave') { const f = faceOf(pk); SB.plf = { p, ax: f.ax, sg: f.sg }; stepBehind(pk.point.clone(), V3(0, 0, 0).copy(f.ax === 0 ? endWay(p) : AXV[0]).applyQuaternion(p.mesh.quaternion), false);      // you plane from the end of the board; end grain, from its side
   }
   else if (k === 'glue') sbGlue(p);
   else if (k === 'mallet') { if (!SB.blow) SB.blow = Object.assign(blowAim(p, pk), { t: 0, p, hit: false }); }      // the mallet is swung: what the blow does, it does as it lands (blowLands)
   else if (k === 'brush') { if (SB.face) faceFinish(p, pk); else { for (const q of mouse.shift ? groupOf(p) : [p]) { q.fin = SB.fin; applyLook(q); } scratch(); } }
+  else if ((k === 'paint' || k === 'carve' || k === 'letters') && markFace(p, pk).oc) toast(NOART);      // not on a sawn surface (08c-marks.js)
   else if (k === 'paint' || k === 'carve') { SB.stroke = { p, t, last: null }; strokeAt(pk, 0); }
   else if (k === 'letters') inscribe(p, pk, t);
 }
 function sbUp() {
-  SB.stroke = null; SB.plf = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
+  SB.stroke = null; SB.plf = null; SB.knifed = false; SB.raspHold = null; if (SB.pen) penUp(); if (SB.tsl) tslotUp();
   if (SB.drag) { const dr = SB.drag; SB.drag = null; if (dr.ps[0].float && !dr.dowel && !pinched(dr.ps)) for (const q of dr.ps) q.float = false; settleAll(); }      // let go, a lifted piece comes down: unless it sits in a hole, or is pressed in between two parts
   if (SB.drill) drillDone();
   const c = SB.chop; if (c && c.stage === 'mark') { const r = chopRect(c), h = half(c.p), [iu, iv] = UV[c.ax];
@@ -100,7 +103,8 @@ function sbMove(dx, dy, dtm) {
     let rate = 0.00135 / SPECIES[c.p.sp].hard * t.rate * ((t.pull ? dy > 0 : dy < 0) ? 1.7 : 0.25) * (c.rip ? clamp(18 / c.p.L, 0.25, 0.8) * (t.rip ? 1 : 0.5) : c.down ? clamp(4 / (c.hb * 2), 0.35, 1.5) : 1);   // down a stood part: as hard as the line across its top is long. Along the grain, a saw filed to cut across it goes at half the speed
     if (t.bind && S.spd > FAST) { rate *= 0.3; if (toastT <= 0) toast('Too fast. The blade is binding.'); }
     c.depth += moved * rate; if (Math.random() < 0.6) { const w = c.p.mesh.localToWorld((c.down ? c.O.clone() : c.rip ? c.N.clone().multiplyScalar(c.lx).setX(c.at + c.z * 0.6) : V3(c.lx, 0, 0)).addScaledVector(c.e, c.he - c.depth)); dust(w.x, w.y + 0.2, w.z, 1, 2, 10, 0); }
-    if (c.depth >= (c.down ? c.stop : c.he * 2)) sbFinishCut();
+    if (!c.down && t.spine && c.he * 2 > t.spine + 1e-3 && c.depth >= t.spine) kerfTo(c, t.spine);      // the dozuki's spine is down on the wood (07d-saw.js)
+    else if (c.depth >= (c.down ? c.stop : c.he * 2)) sbFinishCut();
   } else if (k === 'drill' && SB.drill && S.down && !t.power) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); drillBy(px * t.gain / SPECIES[SB.drill.p.sp].hard / Math.sqrt(SB.drill.h.d));
   } else if (k === 'chisel' && SB.chop && SB.chop.stage === 'mark' && S.down) {
@@ -112,14 +116,14 @@ function sbMove(dx, dy, dtm) {
       if (Math.random() < 0.5) { const w = tools[t.m].position; dust(w.x, w.y, w.z, 1, 1, 8, 0); } if (f.prog >= f.len) fretFinish(t); }
   } else if (SB.noRoom && ROOMLESS[k] && S.down) { return;
   } else if (k === 'rasp' && S.down) {
-    S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); if (!SB.rasp) return; SB.acc += px; if (SB.acc >= t.pass) { SB.acc = 0; raspCut(SB.rasp, t); SB.rasp = null; }
+    S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); if (!SB.rasp || SB.knifed) return; SB.acc += t.pull ? Math.max(0, dy) : px; if (SB.acc >= t.pass) { SB.acc = 0; raspCut(SB.rasp, t); SB.rasp = SB.raspHold = null; if (t.knife) SB.knifed = true; }      // a drawknife cuts only as it is drawn toward you (down the screen); a knife one facet a stroke
   } else if (SB.pen && S.down) { S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); penMove();
   } else if (SB.stroke && S.down) {
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); strokeAt(sbPick(), S.sandSpd);
   } else if (k === 'shave' && S.down) {
     const pk = sbPick(); if (!pk) return; const p = pk.object.userData.p, f = faceOf(pk); if (offStroke(p, f)) return;
-    if (p.st.kind !== 'box' || f.ax === 0) { S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (SB.acc < t.pass) return; SB.acc = 0;      // a shaving along a dowel; an end's edge chamfered (07f-round.js)
-      let q = null; if (f.ax === 0) { const e = endEdge(p, pk); if (e) q = raspCut({ p, e }, { sizes: [t.cut], len: 4, leaves: 0 }); } else { const F = facetAt(p, pk, SHAVELEN); if (F) q = facetCut(p, F, t.cut, Math.min(p.rough, t.leaves)); } if (q && SB.plf) SB.plf.p = q; return; }
+    const oc = markFace(p, pk).oc; if (p.st.kind !== 'box' || f.ax === 0 || oc) { S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (SB.acc < t.pass) return; SB.acc = 0;      // a shaving along a dowel; an end's edge, or a sawn curve's, chamfered (07f-round.js)
+      let q = null; if (f.ax === 0 || oc) { const e = endEdge(p, pk); if (e) q = raspCut({ p, e }, { sizes: [t.cut], len: 4, leaves: 0 }); } else { const F = facetAt(p, pk, SHAVELEN); if (F) q = facetCut(p, F, t.cut, Math.min(p.rough, t.leaves)); } if (q && SB.plf) SB.plf.p = q; return; }
     const l = p.mesh.worldToLocal(VA.copy(pk.point)), i = l.y > 0 ? (l.z > 0 ? 0 : 1) : (l.z > 0 ? 3 : 2);
     S.sandSpd = lerp(S.sandSpd, px / dtm * 1000, 0.3); SB.acc += px; if (Math.random() < 0.4) dust(pk.point.x, pk.point.y + 0.3, pk.point.z, 1, 2, 8, 0);
     if (SB.acc >= t.pass * clamp(p.L / 40, 0.6, 3)) { SB.acc = 0; const r = Math.min(p.er[i] + t.cut, p.hz * 2 - p.er[i ^ 1], p.hy * 2 - p.er[3 - i]); if (r > p.er[i] + 1e-4) { p.er[i] = r; p.rough = Math.min(p.rough, t.leaves); applyLook(p); regeo(p); scratch(); } else if (toastT <= 0) toast('That corner is as round as it can go.'); }

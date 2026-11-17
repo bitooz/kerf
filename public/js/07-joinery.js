@@ -167,8 +167,20 @@ function raspCut(r, t) {
   if (t1 - t0 < 0.02) return; K.push([e.e[0], e.e[1], e.e[2], ec + t1], [-e.e[0], -e.e[1], -e.e[2], -(ec + t0)]); const m = Math.max(t1, -t0) + R + d; cut.lo = c.map(v => v - m); cut.hi = c.map(v => v + m);
   const w = p.mesh.localToWorld(V3(c[0], c[1], c[2])); dust(w.x, w.y + 0.2, w.z, 3, 1.5, 9, 0); const q = addCut(p, cut); if (q) { q.rough = t.leaves ? Math.max(q.rough, t.leaves) : Math.min(q.rough, 0.2); applyLook(q); } scratch(); return q;
 }
+/* A drawknife is pulled toward you along the grain, a handle in each hand, over a part held lying in a vise or a shavehorse: it wants a stroke longer than its blade, and it does
+   not chop down into end grain. A knife (the kiridashi) pares: one controlled stroke away from you takes one facet; it is not rubbed to and fro like a rasp. */
+function drawWhy(p, pk) {
+  const up = V3(0, 1, 0).applyQuaternion(p.mesh.quaternion.clone().invert()), f = faceOf(pk);
+  if (Math.abs(up.x) > 0.7) return 'A drawknife is pulled along a part lying down, held in a vise or a shavehorse: lay it down (Hand, then T or F).';
+  if (p.hx * 2 < 20) return 'Too short for a drawknife: its stroke wants a part longer than its blade, ' + cmS(p.hx * 2) + ' cm is not. Use the spokeshave or the kiridashi.';
+  if (f.ax === 0) return 'A drawknife works along the grain, not into the end: bring it to a long corner, or to the side of a dowel.';
+  return null;
+}
 function raspFrame(dt, t, pk, p, m) {
   let text = null, rub = false; SB.rasp = null;
+  if (p && t.id === 'drawknife') { const why = drawWhy(p, pk); if (why) { toolOn(m, pk.point, pickN(pk), 0.8, 0, cam.caz + 0.6, 0, 34); return [why, true, false]; } }
+  if (p && t.knife && SB.knifed) return ['lift it, and pare again: a knife takes one facet a stroke', true, false];
+  if (S.down && SB.raspHold && !SB.raspHold.p.gone) { SB.rasp = SB.raspHold; if (p) toolOn(m, pk.point, pickN(pk), 0.1, 0, cam.caz + 0.6, 0, 34); return [t.pull ? 'drawing it toward you along the corner' : 'working the corner', !!p, true]; }      // a stroke keeps to the corner it began on, as a plane's does to its face
   if (p) { { const l = p.mesh.worldToLocal(FV[0].copy(pk.point)).toArray(), F0 = p.st.kind !== 'box' ? facetAt(p, pk, t.len) : null, e = F0 ? null : nearCrease(p, l), F = F0 || (e ? null : facetAt(p, pk, t.len));      // on a dowel's side, a flat; at its end, a chamfer
     if (F) { SB.rasp = { p, F }; showFacet(p, F); text = 'takes a flat ' + mm2(t.sizes[sizeI(t)]) + ' mm deep off the round here'; rub = S.down; }
     else if (!e) text = 'Bring it to a corner of the wood.'; else { SB.rasp = { p, e }; const L = t.len / 2, a = e.c.map((v, i) => v + e.e[i] * Math.max(-L, e.s0) + (e.n1[i] + e.n2[i]) * 0.01), b = e.c.map((v, i) => v + e.e[i] * Math.min(L, e.s1) + (e.n1[i] + e.n2[i]) * 0.01);
