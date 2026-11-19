@@ -18,7 +18,7 @@ function sbDown() {
     scratch();
   }
   else if (k === 'saw' && !SB.cut) {
-    const fl = endDown(p, pk) ? null : flushAt(p, pk.point); if (!fl && !loose(p)) return; const pick = fl ? { w: { e: V3(0, faceSign(p), 0) }, rip: false } : sawPick(p), w = pick.w, rip = pick.rip; if (w.bad) { toast(w.bad); return; } if (w.down) { downStart(p, pk, t, w.e); return; }
+    const fl = endDown(p, pk) ? null : flushAt(p, pk.point); if (!fl && !loose(p)) return; const pick = fl ? { w: { e: V3(0, faceSign(p), 0) }, rip: false } : sawPick(p, pk.point), w = pick.w, rip = pick.rip; if (w.bad) { toast(w.bad); return; } if (w.down) { downStart(p, pk, t, w.e); return; }
     const a = rip || fl ? 0 : sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180), N = rip ? ripN(p, w.e) : null, x = fl ? fl.sg * (p.hx - fl.proud + t.kerf / 2) : rip ? aimRip(p, pk.point, t.kerf, N) : aimX(p, pk.point, a, t.kerf); if (x == null) { toast(sawNoRoom(rip, a)); return; }
     if (!fl && blocked(p, x, a, rip, w.e)) { toast('Something is in the way of the saw. Move it clear first.'); return; }
     const he = sawHalf(p, w.e); let kf; if (rip) { kf = new THREE.Mesh(bx(p.ext * 2 + 0.03, he * 2 + 0.03, t.kerf), kerfMat); kf.position.copy(N).multiplyScalar(x); kf.rotation.x = Math.atan2(-N.y, N.z); }      // the kerf the whole length, square to N
@@ -152,7 +152,7 @@ function sbFinishCut() {
   if (c.rip) {
     const wa = c.lx + p.hz - c.k / 2, wb = p.hz - c.lx - c.k / 2, tl = Math.tan(p.skL), tr = Math.tan(p.skR);
     const half = (w, zc) => remake(p, { st: mkStock(w, p.st.t), L: p.L + (tr - tl) * zc, c: [(tr + tl) * zc / 2, 0, zc], er: zc < c.lx ? [0, p.er[1], p.er[2], 0] : [p.er[0], 0, 0, p.er[3]], keepA: (ax, sg) => !(ax === 2 && sg === (zc < c.lx ? 1 : -1)), keepH: h => (h.p[2] < c.lx) === (zc < c.lx) && Math.abs(h.p[2] - c.lx) > h.d / 2, keepM: m => !m.along || m.a === 1 || (m.z < c.lx) === (zc < c.lx) });
-    a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm1(wa) + ' mm and ' + mm1(wb) + ' mm wide.');
+    a = half(wa, -p.hz + wa / 2); half(wb, p.hz - wb / 2); toast(mm2(wa) + ' mm and ' + mm2(wb) + ' mm wide.');
   } else if (c.flush) {                                      // a peg sawn off level with the face it stood out of: what is left stays in its hole, and in its joint
     const f = c.flush, la = p.L - f.proud, lb = f.proud - c.k;
     a = remake(p, { L: la, c: [-f.sg * f.proud / 2, 0, 0], keepM: m => m.along || f.sg * m.x < p.hx - f.proud }); a.grp = p.grp;
@@ -160,7 +160,7 @@ function sbFinishCut() {
   } else {
     const la = c.lx + p.hx - c.k / 2, lb = p.hx - c.lx - c.k / 2;
     a = remake(p, { L: la, c: [-p.hx + la / 2, 0, 0], skR: c.a, keepA: (ax, sg) => !(ax === 0 && sg > 0), keepH: h => h.p[0] < c.lx, keepM: m => m.along || m.x < c.lx });
-    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(cm1(la) + ' cm and ' + cm1(lb) + ' cm.');
+    remake(p, { L: lb, c: [p.hx - lb / 2, 0, 0], skL: c.a, keepA: (ax, sg) => !(ax === 0 && sg < 0), off: p.off + la + c.k, keepH: h => h.p[0] >= c.lx, keepM: m => m.along || m.x >= c.lx }); toast(cmS(la) + ' cm and ' + cmS(lb) + ' cm.');
   }
   const w = p.mesh.localToWorld(c.rip ? V3(0, 0, c.lx) : V3(c.lx, 0, 0)); dust(w.x, w.y, w.z, 22, p.hz * 2, 14, 0);
   removePiece(p); SB.cut = null; S.spd = 0; clack(); if (was) SB.sel = a; setTool(SB.tool); settleAll(); sbRefresh();

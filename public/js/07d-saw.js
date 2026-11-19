@@ -24,7 +24,12 @@ function sawAlong(p, e) {
   if (SB.line) return SB.line === 'along'; const c = SLC.copy(eyeWay(p)); c.addScaledVector(e, -c.dot(e)); const l = c.length();
   return l > 1e-3 && Math.abs(c.x) > 0.8 * l;                                                                                         // within about 37° of looking along it
 }
-function sawPick(p) { const w = sawWay(p, false); if (w.bad || w.down) return { w, rip: false }; const rip = sawAlong(p, w.e); SB.lineNow = rip ? 'along' : 'across'; return { w, rip }; }
+/* A pencil line near the pointer says which: the saw takes the line it is brought to, across or along, whichever way you look (lineWay, 05-parts.js). C, pressed, holds the
+   other line whatever is near. pt: the point pointed at, if there is one. */
+function sawPick(p, pt) {
+  const w = sawWay(p, false); if (w.bad || w.down) return { w, rip: false };
+  const by = !SB.line && pt ? lineWay(p, pt, w.e, sawAngle(p, w.e, SAW_ANGLES[SB.ang] * Math.PI / 180)) : null, rip = by != null ? by : sawAlong(p, w.e); SB.lineNow = rip ? 'along' : 'across'; return { w, rip };
+}
 /* Along the grain, the blade stands in the plane square to ripN: for a board on its face, square to its width; on its edge, square to its thickness; a dowel, through its middle. */
 const ripN = (p, e) => p.st.kind === 'box' ? (Math.abs(e.y) > 0.5 ? V3(0, 0, 1) : V3(0, 1, 0)) : V3(0, -e.z, e.y).normalize();
 const ripHalf = (p, N) => p.st.kind === 'box' ? sawHalf(p, N) : p.hy;                                                           // how far the wood runs either side of the middle, square to the blade
@@ -179,7 +184,7 @@ function ripDone(c) {
 }
 /* A backsaw's spine (the dozuki's) stops it as deep as the blade is below it: a cut deeper than that is left as a kerf at that depth, for a saw with no back to carry on in. */
 /* Why a saw cannot cut where it is held, said so a beginner knows what to press: too thin to cut along, too short to cut across, or tilted so far the cut would leave by the end. */
-const sawNoRoom = (rip, a) => { const tilt = SAW_ANGLES[SB.ang]; return rip ? 'Too thin to cut along the grain here. Press\u00a0C to cut across the grain instead.' : a ? 'The saw is angled ' + Math.abs(tilt) + '°, so this cut would come out through the end. Press\u00a0' + (tilt > 0 ? '[ (or the − button' : '] (or the + button') + ' by Angle) until it is straight, or C to cut along the grain.' : 'Too short to cut across here. Press\u00a0C to cut along the grain instead.'; };
+const sawNoRoom = (rip, a) => { if (CATCH.why) return CATCH.why; const tilt = SAW_ANGLES[SB.ang]; return rip ? 'Too thin to cut along the grain here. Press\u00a0C to cut across the grain instead.' : a ? 'The saw is angled ' + Math.abs(tilt) + '°, so this cut would come out through the end. Press\u00a0' + (tilt > 0 ? '[ (or the − button' : '] (or the + button') + ' by Angle) until it is straight, or C to cut along the grain.' : 'Too short to cut across here. Press\u00a0C to cut along the grain instead.'; };
 const spineStop = (t, stop) => t.spine ? Math.min(stop, t.spine) : stop, SPINESAY = 'The stiff back on top of the blade is down on the wood, so this saw can go no deeper. A saw without a back (the hand saw or the ryoba) can carry on the cut from here.';
 function kerfTo(c, d) {                                      // the saw's cut across or along a part lying down, left at depth d: a kerf as a cut, not the part in two
   const p = c.p, e = c.e, k = c.k, { N, O } = sawFrame(p, c.lx, c.a, c.rip, e), s0 = N.dot(O), K = [[N.x, N.y, N.z, s0 + k / 2], [-N.x, -N.y, -N.z, -(s0 - k / 2)], [-e.x, -e.y, -e.z, -(sawHalf(p, e) - d)]];
