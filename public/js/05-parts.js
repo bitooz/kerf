@@ -406,12 +406,12 @@ function pxPerCm(p, l, ax) {                                 // how many pixels 
    measured from, so the piece that was measured comes out at its length, and the line stays on it. A line drawn freehand loses the wood on the side the pointer is on.
    A cut at an angle is set the same way where it crosses the middle of the part, which is where lengths are reckoned: the piece comes out at its length along its centre line.
    CATCH.on: a line is caught. CATCH.s: which side of it the line stays on (the blade is on the other). CATCH.why: a line is near that the saw can't take, and why. */
-const CATCH = { on: false, tick: false, s: 0, why: null }, CATCH_PX = 14;      // how near, in pixels, the pointer is to be to a line for the saw to take it
+const CATCH = { on: false, tick: false, s: 0, why: null }, CATCH_PX = 14, SLIVER = 0.35;      // SLIVER: less than this left beside a line sawn to already, and the pointer near it, is taken to mean that line, not a trim (the arrow keys still set a trim)
+/* CATCH_PX: how near, in pixels, the pointer is to be to a line for the saw to take it. */
 const atEnd = (p, m) => m.along ? Math.abs((m.a === 1 ? p.hy : p.hz) - Math.abs(m.z)) < 0.06 : Math.abs(p.hx - Math.abs(m.x)) < 0.06 && !(m.x > 0 ? p.skR : p.skL);      // a line the saw has been to already: on the end (or the edge) it left
 function lineCatch(p, l, raw, along, kerf, a) {              // a: of the lines along, those at a distance across (2, the default) or at a height (1)
-  let best = null, bd = CATCH_PX / pxPerCm(p, l, along ? (a === 1 ? 1 : 2) : 0); for (const m of p.marks) { if (m.along !== along || m.kind || (along && (m.a || 2) !== (a || 2))) continue; const d = along ? Math.abs(m.z - raw) : m.t ? Math.abs(l.x - Math.tan(m.t) * l.z - m.x) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x));   /* a blade set at an angle is near the line if the pointer is, wherever it crosses the middle */ if (d < bd) { bd = d; best = m; } }
+  let best = null, bd = CATCH_PX / pxPerCm(p, l, along ? (a === 1 ? 1 : 2) : 0); CATCH.sawn = null; for (const m of p.marks) { if (m.along !== along || m.kind || (along && (m.a || 2) !== (a || 2))) continue; if (atEnd(p, m)) { if (Math.abs((along ? m.z : m.x) - raw) < bd) CATCH.sawn = 'This line has been sawn already: it is the ' + (along ? 'edge' : 'end') + ' of this piece now. Point at a line that is not cut yet.'; continue; } /* a line sawn to is no line to take; it only says why there is nothing to cut right at it */  const d = along ? Math.abs(m.z - raw) : m.t ? Math.abs(l.x - Math.tan(m.t) * l.z - m.x) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x));   /* a blade set at an angle is near the line if the pointer is, wherever it crosses the middle */ if (d < bd) { bd = d; best = m; } }
   if (!best) return null; const v = along ? best.z : best.x, h = along ? (a === 1 ? p.hy : p.hz) : p.hx; CATCH.m = best;
-  if (atEnd(p, best)) { CATCH.why = 'This line has been sawn already: it is the ' + (along ? 'edge' : 'end') + ' of this piece now. Point at a line that is not cut yet.'; return null; }
   CATCH.on = true; CATCH.s = best.from || (raw < v ? 1 : -1); const c = v - CATCH.s * kerf / 2;
   CATCH.room = mm2(h - Math.abs(v)); return c;
 }
@@ -427,14 +427,14 @@ const LWV = V3(0, 0, 0);
 function lineWay(p, pt, e, a) {
   const l = p.mesh.worldToLocal(LWV.copy(pt)), raw = l.x - Math.tan(a) * l.z, ha = p.st.kind !== 'box' ? 0 : Math.abs(e.y) > 0.5 ? 2 : Math.abs(e.z) > 0.5 ? 1 : 0;
   let best = null, bd = CATCH_PX; const kx = pxPerCm(p, l, 0), ka = ha ? pxPerCm(p, l, ha) : 0;
-  for (const m of p.marks) { if (m.kind || (m.t && Math.abs(e.y) < 0.978)) continue; let d; if (!m.along) d = (m.t ? Math.abs(l.x - Math.tan(m.t) * l.z - m.x) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x))) * kx; else if (ha && (m.a || 2) === ha) d = Math.abs(m.z - l.getComponent(ha)) * ka; else continue; if (d < bd) { bd = d; best = m; } }
+  for (const m of p.marks) { if (m.kind || (m.t && Math.abs(e.y) < 0.978) || atEnd(p, m)) continue; let d; if (!m.along) d = (m.t ? Math.abs(l.x - Math.tan(m.t) * l.z - m.x) : Math.min(Math.abs(m.x - raw), Math.abs(m.x - l.x))) * kx; else if (ha && (m.a || 2) === ha) d = Math.abs(m.z - l.getComponent(ha)) * ka; else continue; if (d < bd) { bd = d; best = m; } }
   return best;
 }
 const caughtOut = (c, ok, edge) => { if (c == null || ok) return; CATCH.on = false; CATCH.why = 'Your line is only ' + CATCH.room + ' mm from the ' + edge + ': too near it to saw to. Sand or plane down to the line instead.'; };
 function aimX(p, pt, a, kerf) {                              // where a line or a blade lands across a part, measured on its centre line. kerf: it is a saw, of that width, and catches pencil lines
   const t = Math.tan(a), m = kerf ? SAWEDGE + kerf / 2 : 0.1, lo = -p.hx + m + Math.abs(Math.tan(p.skL) - t) * p.hz, hi = p.hx - m - Math.abs(Math.tan(p.skR) - t) * p.hz; CATCH.on = CATCH.tick = false; CATCH.why = null; if (lo > hi) return null;   // a saw trims as little as 1.5 mm off an end, and a pencil line goes as near it as 1 mm
   const l = p.mesh.worldToLocal(VA.copy(pt)), raw = l.x - t * l.z; let x = SB.fine != null && SB.fineP === p ? SB.fine : snap(raw);
-  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, raw, false, kerf); if (c != null && c >= lo && c <= hi) x = c; else { caughtOut(c, false, 'end'); if (!CATCH.why && sawnNear(p, pt, false)) CATCH.why = 'That line is on the end of the next piece: it has been sawn already. The two are separate pieces, lying end to end.'; if (CATCH.why) return null; CATCH.tick = p.st.kind === 'box' && !!tickNear(p, l, raw, 8); } }
+  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, raw, false, kerf); if (c != null && c >= lo && c <= hi) x = c; else { caughtOut(c, false, 'end'); if (!CATCH.why && p.hx - Math.abs(x) - kerf / 2 < SLIVER) CATCH.why = CATCH.sawn || (sawnNear(p, pt, false) ? 'That line is on the end of the next piece: it has been sawn already. The two are separate pieces, lying end to end.' : null); if (CATCH.why) return null; /* a line sawn to, at the pointer, where the saw could only take a sliver off the end */  CATCH.tick = p.st.kind === 'box' && !!tickNear(p, l, raw, 8); } }
   x = clamp(x, lo, hi); SB.hx = x; SB.fineP = p; return x;
 }
 /* Where a saw lands along the grain (ripN, 07d-saw.js): on a board lying on its face, across its width, catching a line along it; on its edge, across its thickness; a dowel,
@@ -443,13 +443,13 @@ const SAWEDGE = 0.15;
 function aimRip(p, pt, kerf, N) {
   if (p.st.kind === 'box' && Math.abs(N.z) > 0.999) return aimZ(p, pt, kerf);
   const m = ripHalf(p, N) - SAWEDGE - kerf / 2; CATCH.on = CATCH.tick = false; CATCH.why = null; if (m <= 0) return null; const l = p.mesh.worldToLocal(VA.copy(pt)), fine = SB.fine != null && SB.fineP === p;
-  let s = fine ? SB.fine : snap(l.y * N.y + l.z * N.z); if (!fine && p.st.kind === 'box') { const c = lineCatch(p, l, l.y, true, kerf, 1); if (c != null && Math.abs(c) <= m) s = c; else { caughtOut(c, false, 'face'); if (CATCH.why) return null; } }      // resawn on its edge: to a line along it, marked on the edge
+  let s = fine ? SB.fine : snap(l.y * N.y + l.z * N.z); if (!fine && p.st.kind === 'box') { const c = lineCatch(p, l, l.y, true, kerf, 1); if (c != null && Math.abs(c) <= m) s = c; else { caughtOut(c, false, 'face'); if (!CATCH.why && ripHalf(p, N) - Math.abs(s) - kerf / 2 < SLIVER) CATCH.why = CATCH.sawn; if (CATCH.why) return null; } }      // resawn on its edge: to a line along it, marked on the edge
   s = clamp(s, -m, m); SB.hx = s; SB.fineP = p; SB.hl = l.x; return s;
 }
 function aimZ(p, pt, kerf) {                                 // the same, along a board
   const m = p.hz - (kerf ? SAWEDGE + kerf / 2 : 0.5); CATCH.on = false; CATCH.why = null; if (p.st.kind !== 'box' || m <= 0) return null;
   const l = p.mesh.worldToLocal(VA.copy(pt)); let z = SB.fine != null && SB.fineP === p ? SB.fine : snap(l.z);
-  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, l.z, true, kerf); if (c != null && Math.abs(c) <= m) z = c; else { caughtOut(c, false, 'edge'); if (!CATCH.why && sawnNear(p, pt, true)) CATCH.why = 'That line is on the edge of the next piece: it has been sawn already. The two are separate pieces, lying side by side.'; if (CATCH.why) return null; } }
+  if (kerf && !(SB.fine != null && SB.fineP === p)) { const c = lineCatch(p, l, l.z, true, kerf); if (c != null && Math.abs(c) <= m) z = c; else { caughtOut(c, false, 'edge'); if (!CATCH.why && p.hz - Math.abs(z) - kerf / 2 < SLIVER) CATCH.why = CATCH.sawn || (sawnNear(p, pt, true) ? 'That line is on the edge of the next piece: it has been sawn already. The two are separate pieces, lying side by side.' : null); if (CATCH.why) return null; } }
   z = clamp(z, -m, m); SB.hx = z; SB.fineP = p; SB.hl = l.x; return z;
 }
 const faceSign = p => VA.copy(AXV[1]).applyQuaternion(p.mesh.quaternion).dot(VB.copy(camera.position).sub(p.mesh.position)) >= 0 ? 1 : -1;

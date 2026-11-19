@@ -22,7 +22,7 @@ function tickMesh(p, k) {                                    // the crow's foot:
   const len = clamp(latOf(p, k) - k.ld * k.lz - 0.15, 0.35, 1.4), v = k.lz + k.ld * len; return strokes(p, k, [k.x, k.lz, k.x - 0.4 * len, v], [k.x, k.lz, k.x + 0.4 * len, v]);
 }
 function crossMesh(p, k) {                                   // the cross on the waste side of a line: the far side from the end it was measured from
-  const s = Math.min(0.9, latOf(p, k) - 0.2), u = k.x - k.from * (s + 0.9 + Math.abs(Math.tan(k.t || 0)) * s);      // clear of a line drawn at an angle return strokes(p, k, [u - s, -s, u + s, s], [u - s, s, u + s, -s]);
+  const s = Math.min(0.9, latOf(p, k) - 0.2), u = k.x - k.from * (s + 0.9 + Math.abs(Math.tan(k.t || 0)) * s); /* clear of a line drawn at an angle */ return strokes(p, k, [u - s, -s, u + s, s], [u - s, s, u + s, -s]);
 }
 const bareTicks = p => p.marks.filter(m => m.kind === 1 && !p.marks.some(q => !q.kind && !q.along && Math.abs(q.x - m.x) < 0.03));   // crow's feet with no line squared across them yet
 function tickNear(p, l, raw, px) {                           // the bare crow's foot within that many pixels of where the pointer is along the part
