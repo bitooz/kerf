@@ -22,17 +22,17 @@ function tickMesh(p, k) {                                    // the crow's foot:
   const len = clamp(latOf(p, k) - k.ld * k.lz - 0.15, 0.35, 1.4), v = k.lz + k.ld * len; return strokes(p, k, [k.x, k.lz, k.x - 0.4 * len, v], [k.x, k.lz, k.x + 0.4 * len, v]);
 }
 function crossMesh(p, k) {                                   // the cross on the waste side of a line: the far side from the end it was measured from
-  const s = Math.min(0.9, latOf(p, k) - 0.2), u = k.x - k.from * (s + 0.9); return strokes(p, k, [u - s, -s, u + s, s], [u - s, s, u + s, -s]);
+  const s = Math.min(0.9, latOf(p, k) - 0.2), u = k.x - k.from * (s + 0.9 + Math.abs(Math.tan(k.t || 0)) * s);      // clear of a line drawn at an angle return strokes(p, k, [u - s, -s, u + s, s], [u - s, s, u + s, -s]);
 }
 const bareTicks = p => p.marks.filter(m => m.kind === 1 && !p.marks.some(q => !q.kind && !q.along && Math.abs(q.x - m.x) < 0.03));   // crow's feet with no line squared across them yet
 function tickNear(p, l, raw, px) {                           // the bare crow's foot within that many pixels of where the pointer is along the part
   let best = null, bd = px / pxPerCm(p, l, 0); for (const m of bareTicks(p)) { const d = Math.abs(m.x - raw); if (d < bd) { bd = d; best = m; } } return best;
 }
 const ML = V3(0, 0, 0), MC = V3(0, 0, 0), MQ = new THREE.Quaternion(), MB = new THREE.Matrix4();
-function markAim(p, pk) {                                    // where the pencil's line across a part will go: through a crow's foot if one is near, else where the pointer is. { x, tick, line: a line already there, which a click rubs out }
-  const x = aimX(p, pk.point, 0); if (x == null) return null; const l = p.mesh.worldToLocal(ML.copy(pk.point)), fine = SB.fine != null && SB.fineP === p, tick = fine || p.st.kind !== 'box' ? null : tickNear(p, l, l.x, 12);
-  let line = null, bd = tick ? 0 : fine ? 0.05 : Math.max(0.3, 6 / pxPerCm(p, l, 0)); for (const m of p.marks) { if (m.along || m.kind) continue; const d = Math.abs(m.x - (fine ? x : l.x)); if (d < bd) { bd = d; line = m; } }
-  const at = tick ? tick.x : line ? line.x : x; if (at !== x) SB.hx = at; return { x: at, tick, line };
+function markAim(p, pk, a) {                                 // where the pencil's line across a part will go: through a crow's foot if one is near, else where the pointer is. { x, tick, line: a line already there, which a click rubs out, t }
+  a = a || 0; const x = aimX(p, pk.point, a, 0); if (x == null) return null; const l = p.mesh.worldToLocal(ML.copy(pk.point)), fine = SB.fine != null && SB.fineP === p, tick = fine || p.st.kind !== 'box' ? null : tickNear(p, l, l.x, 12);
+  let line = null, bd = tick ? 0 : fine ? 0.05 : Math.max(0.3, 6 / pxPerCm(p, l, 0)); for (const m of p.marks) { if (m.along || m.kind) continue; const d = fine ? Math.abs(m.x - x) + Math.abs((m.t || 0) - a) : Math.abs(l.x - Math.tan(m.t || 0) * l.z - m.x); if (d < bd) { bd = d; line = m; } }      // a line at an angle is near where the pointer is along it
+  const at = tick ? tick.x - Math.tan(a) * (tick.f === 2 ? 0 : tick.lz) : line ? line.x : x; if (at !== x) SB.hx = at; return { x: at, tick, line, t: line ? line.t || 0 : a };      // at an angle through the point of the crow's foot
 }
 function markLine(p, g, t) {                                 // the pencil's click where no stroke is drawn: a dowel's side takes a whole line, round it or along it. Shift-clicking a line rubs it out, and an across line's crow's foot with it
   if (g.line && !mouse.shift) { toast('That line is drawn already. Shift-click it to rub it out.'); return false; }      // a second click on a line is a slip of the hand far more often than an eraser
@@ -64,19 +64,19 @@ function markWay(p, F) {
 }
 function markAt(p, pk) {                                      // where the pencil's line goes: { ax, v: where along that axis, f, fs, lat: the axis it runs along on the face, oc, tick, line }
   const F = markFace(p, pk), ax = markWay(p, F), g = Object.assign({ ax, lat: 3 - ax - F.f }, F); SB.lineNow = ax ? 'along' : 'across';
-  if (ax === 0) { const m = markAim(p, pk); return m ? Object.assign(g, m, { v: m.x }) : null; }
+  if (ax === 0) { const m = markAim(p, pk, F.f === 1 && !F.round && !F.oc ? SAW_ANGLES[SB.mang] * Math.PI / 180 : 0); return m ? Object.assign(g, m, { v: m.x }) : null; }      // at the angle set ([ ]), on a board's wide face: a bevel's line
   if (F.side) { g.v = roundAngle(p, pk.point); g.line = p.marks.find(m => m.along && !m.kind && !m.s && Math.abs(m.z - g.v) < 0.05) || null; return g; }
   const h = [p.hx, p.hy, p.hz][ax], fine = SB.fine != null && SB.fineP === p; if (h < 0.1) return null;
   g.v = clamp(fine ? SB.fine : snap(F.l.getComponent(ax)), -h + 0.05, h - 0.05); SB.hx = g.v; SB.fineP = p; const a = ax === 1 ? 1 : 2, bd = fine ? 0.05 : Math.max(0.3, 6 / pxPerCm(p, F.l, ax));
   g.line = p.marks.find(m => m.along && !m.kind && (m.a || 2) === a && Math.abs(m.z - g.v) < bd) || null; if (g.line) { g.v = g.line.z; SB.hx = g.v; } return g;
 }
 function markPrev(p, g, lw) {                                 // the line, shown where it will be drawn before the pencil goes down
-  const h = [p.hx, p.hy, p.hz], sz = [h[0] * 2, h[1] * 2 + 0.04, h[2] * 2 + 0.04], at = [0, 0, 0]; sz[g.ax] = lw; at[g.ax] = g.v; if (g.f === 0) { sz[0] = 0.04; at[0] = g.fs * h[0]; }
-  showPrev(ghostLine, p, at[0], at[1], at[2], sz[0], sz[1], sz[2]);
+  const h = [p.hx, p.hy, p.hz], sz = [h[0] * 2, h[1] * 2 + 0.04, h[2] * 2 + 0.04], at = [0, 0, 0], ry = !g.ax && g.t ? g.t : 0; sz[g.ax] = lw; at[g.ax] = g.v; if (g.f === 0) { sz[0] = 0.04; at[0] = g.fs * h[0]; } if (ry) sz[2] /= Math.cos(ry);
+  showPrev(ghostLine, p, at[0], at[1], at[2], sz[0], sz[1], sz[2], ry);      // turned with a line at an angle
 }
 const markSays = (p, g) => {                                  // the reading over it: where the line is, and what C does
-  const h = [p.hx, p.hy, p.hz][g.ax], what = g.ax === 0 ? 'across, ' + cmS(g.v + p.hx) + ' cm from one end and ' + cmS(p.hx - g.v) + ' cm from the other' : g.side ? 'along it here' : (g.f === 0 ? 'across the end, ' : 'along the grain, ') + mm2(g.v + h) + ' mm from one ' + (g.ax === 2 ? 'edge' : 'face') + ' and ' + mm2(h - g.v) + ' mm from the other';
-  return (g.line ? 'Your line is here, ' + what + '. Shift-click rubs it out.' : (g.side ? 'Click to draw a line ' : !g.ax && !g.oc ? 'Drag along the square to draw a line ' : 'Drag to draw a line ') + what + '.') + (g.oc && !g.line ? ' On sawn wood it is drawn along a rule.' : '') + ' Press\u00a0C to draw it ' + (g.f === 0 ? 'the other way' : g.ax ? 'across' : 'along the grain') + ' instead.';
+  const h = [p.hx, p.hy, p.hz][g.ax], ang = g.ax === 0 && g.t ? Math.round(Math.abs(g.t) * 1800 / Math.PI) / 10 : 0, what = g.ax === 0 ? 'across' + (ang ? ' at ' + ang + '°' : '') + ', ' + cmS(g.v + p.hx) + ' cm from one end and ' + cmS(p.hx - g.v) + ' cm from the other' + (ang ? ' (measured along its middle)' : '') : g.side ? 'along it here' : (g.f === 0 ? 'across the end, ' : 'along the grain, ') + mm2(g.v + h) + ' mm from one ' + (g.ax === 2 ? 'edge' : 'face') + ' and ' + mm2(h - g.v) + ' mm from the other';
+  return (g.line ? 'Your line is here, ' + what + '. Shift-click rubs it out.' : (g.side ? 'Click to draw a line ' : !g.ax && !g.oc && !ang ? 'Drag along the square to draw a line ' : ang ? 'Drag along the bevel to draw a line ' : 'Drag to draw a line ') + what + '.') + (g.oc && !g.line ? ' On sawn wood it is drawn along a rule.' : '') + ' Press\u00a0C to draw it ' + (g.f === 0 ? 'the other way' : g.ax ? 'across' : 'along the grain') + ' instead.' + (g.ax === 0 && g.f === 1 && !g.round && !g.oc && !g.line ? ' [ and ] set ' + (ang ? 'its angle (0° is square).' : 'an angle.') : '');
 };
 /* The ink line and the gauge: a line along the part. The ink line is snapped on the face it is pointed at; the gauge's fence runs along a flat face and its pin scribes the face
    pointed at (a board's face, its edge, the rim of a piece cut round), at its distance from that fence; on an end it scribes across the end, from the nearer face. */
@@ -147,9 +147,9 @@ function penAt(p, f, d, r) {                                  // where along the
 function penDown(p, pk, g, t) {                               // says whether the pencil went down; a dowel's side or Shift (to rub out) leaves it to markLine
   if (mouse.shift || g.side) return false;
   const h = [p.hx, p.hy, p.hz], d = g.oc ? g.l.getComponent(g.f) : g.fs * h[g.f], s = penAt(p, g.f, d, g.lat); if (s == null) return false;
-  const k = g.ax ? { along: true, a: g.ax === 1 ? 1 : 2, z: g.v } : g.tick ? { x: g.v, from: g.tick.from, xo: !p.marks.some(m => !m.kind && !m.along && Math.abs(m.x - g.v) < 0.03) } : { x: g.v };
+  const k = g.ax ? { along: true, a: g.ax === 1 ? 1 : 2, z: g.v } : g.tick ? { x: g.v, t: g.t, from: g.tick.from, xo: !p.marks.some(m => !m.kind && !m.along && Math.abs(m.x - g.v) < 0.03) } : { x: g.v, t: g.t };
   addMark(p, Object.assign(k, { w: t.lw, f: g.f, fs: g.fs, s: [s, s], oc: g.oc })); SB.mflip = false; renderOpts();
-  SB.penTap = 0.07; SB.pen = { p, k: p.marks[p.marks.length - 1], ax: g.ax, f: g.f, fs: g.fs, d, lat: g.lat, sq: !g.ax && !g.oc, s0: s, moved: false, side: (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1) }; return true;
+  SB.penTap = 0.07; SB.pen = { p, k: p.marks[p.marks.length - 1], ax: g.ax, f: g.f, fs: g.fs, d, lat: g.lat, sq: !g.ax && !g.oc && !g.t, s0: s, moved: false, side: (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1) }; return true;
 }
 function penMove() {
   const pe = SB.pen; if (!pe || pe.p.gone) return; const s = penAt(pe.p, pe.f, pe.d, pe.lat); if (s == null) return;

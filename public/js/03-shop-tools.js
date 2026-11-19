@@ -80,7 +80,7 @@ const TOOLS = [
   T('hake', 'finish', 'paint', 'Hake', 'Hake', '刷毛', 'Japanese', 'A wide, soft brush for thin washes of colour that build up in layers.', PAINTSAY, { sizes: [2, 3.5, 5], s0: 1 })];
 const TB = {}; for (const t of TOOLS) TB[t.id] = t;
 const SB = { on: false, n: 0, tool: 'hand', slot: { measure: 'tape', mark: 'pencil', saw: 'panel', drill: 'cordless', shape: 'block', carve: 'vtool', join: 'glue', finish: 'brush', chisel: 'nomi' }, pieces: [], grip: {}, osig: '', hold: 0, clickG: 0, clickT: 0, chop: null, fret: null, nailing: null, rasp: null, stop: 1, thru: false, dove: false, lean: 4, fshape: 3, offcut: true, nlen: {}, swing: 0, meshes: [], sel: null, plan: null, sp: 'pine',
-  ang: 4, line: null, lineNow: 'across', bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {}, wimg: {}, col: '#b5382a', size: {}, text: 'Measure twice', face: false, stroke: null };
+  ang: 4, mang: 4, line: null, lineNow: 'across', bit: {}, gauge: 2, fin: 'oil', drag: null, cut: null, drill: null, meas: null, acc: 0, ghostOn: true, ghost: null, held: {}, fine: null, timg: {}, wimg: {}, col: '#b5382a', size: {}, text: 'Measure twice', face: false, stroke: null };
 const lenI = t => SB.nlen[t.id] == null ? t.l0 || 0 : SB.nlen[t.id];
 const tool = () => TB[SB.tool], sizeI = t => SB.size[t.id] == null ? t.s0 || 0 : SB.size[t.id], bitI = t => SB.bit[t.id] == null ? t.b0 || 0 : SB.bit[t.id];
 const EU = new THREE.Euler(), M4 = new THREE.Matrix4(), MATS = {}, AXV = [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)], B1 = new THREE.Box3(), B2 = new THREE.Box3(), VA = V3(0, 0, 0), VB = V3(0, 0, 0), VC = V3(0, 0, 0), VD = V3(0, 0, 0), VE = V3(0, 0, 0), QT = new THREE.Quaternion();

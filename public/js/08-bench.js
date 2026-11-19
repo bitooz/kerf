@@ -8,6 +8,7 @@ function handYaw(at, n) {
   return Math.atan2(-d.z, d.x);
 }
 /* ---------- every frame */
+const angLabel = tilt => { const v = $('opts').querySelector('.val'), want = 'Angle ' + (tilt != null ? tilt + '°, your line' : SAW_ANGLES[SB.ang] + '°'); if (v && v.textContent.startsWith('Angle') && v.textContent !== want) v.textContent = want; };      // the saw's angle as set, or as the line it has caught is drawn, while it is on it
 function sbUpdate(dt) {
   glueFrame(); undoWatch(dt);                               // glue dries a little; and if the bench has changed, how it stood before is put by for undo
   let text = null, sawOn = false, drOn = false, rub = false; SB.hx = null; ghostLine.visible = kerfPrev.visible = ringPrev.visible = outLine.visible = doneLine.visible = false; cutClear(); SB.swing = Math.max(0, SB.swing - dt); AIM.on = false;
@@ -26,7 +27,7 @@ function sbUpdate(dt) {
   else if (k === 'angle') { const ms = SB.meas; if (p) text = ms && ms.ang && !ms.b && ms.a !== p && SB.pieces.includes(ms.a) ? 'The angle between this part and the first one is ' + deg(Math.acos(Math.min(1, Math.abs(axisOf(p).dot(axisOf(ms.a)))))) + '.' : (Math.abs(axisOf(p).y) < 1e-3 ? 'This part lies level on the bench.' : 'This part leans ' + deg(Math.asin(Math.min(1, Math.abs(axisOf(p).y)))) + ' from the bench.') + ' Click it, then another part, to measure the angle between them.'; else text = 'Point at a part to see how far it leans. Click two parts to measure the angle between them.'; }
   else if (k === 'caliper') { const c = calFrame(dt, pk, p, m); text = c.text; posed = c.posed; ctag = c.tag; }
   else if (k === 'mark') {
-    if (SB.pen && !SB.pen.p.gone) { const pe = SB.pen, q = pe.p, mk2 = pe.k, nl = V3(0, 0, 0).setComponent(pe.f, pe.fs), at = q.mesh.localToWorld(V3(0, 0, 0).setComponent(pe.ax, pe.ax ? mk2.z : mk2.x).setComponent(pe.lat, mk2.s[1]).setComponent(pe.f, pe.d));   // the pencil running along the square, or a rule
+    if (SB.pen && !SB.pen.p.gone) { const pe = SB.pen, q = pe.p, mk2 = pe.k, nl = V3(0, 0, 0).setComponent(pe.f, pe.fs), at = q.mesh.localToWorld(V3(0, 0, 0).setComponent(pe.ax, pe.ax ? mk2.z : mk2.x + Math.tan(mk2.t || 0) * mk2.s[1]).setComponent(pe.lat, mk2.s[1]).setComponent(pe.f, pe.d));   // the pencil running along the square, or a rule
       const n = nl.clone().applyQuaternion(q.mesh.quaternion), ax = VA.set(0, 0, 0).setComponent(pe.lat, 1).applyQuaternion(q.mesh.quaternion), run = V3(0, 0, 0).setComponent(pe.lat, 1).applyQuaternion(q.mesh.quaternion); if (pe.sq) squareAt(q, { point: at, object: q.mesh, face: { normal: nl } }, mk2.x, pe.side);
       toolOn(m, at, n, 0.02, 0, Math.atan2(-ax.z, ax.x) + 0.4 + Math.PI / 2 + (pe.sq && pe.side > 0 ? Math.PI : 0), 0, 40); AIM.u = run; posed = true; text = 'Drawing the line: ' + cm2(Math.abs(mk2.s[1] - mk2.s[0])) + ' cm so far.'; }
     else if (p && t.along) { const g = alongAt(p, pk, t);
@@ -35,13 +36,13 @@ function sbUpdate(dt) {
       else { const h = [p.hx, p.hy, p.hz][g.a]; markPrev(p, { ax: g.a, v: g.z, f: g.f == null ? -1 : g.f, fs: g.fs }, t.lw); toolOn(m, pk.point, pickN(pk), 0.02, 0, 0.4, 0, 22); posed = true;
         text = 'Click to mark a line ' + (g.f === 0 ? 'across the end, ' : 'along the part, ') + cm2(g.z + h) + ' cm from one ' + (g.f === 0 || g.a !== 2 ? 'face' : 'edge') + ' and ' + cm2(h - g.z) + ' cm from the other.' + (g.oc ? ' It runs on sawn wood.' : '') + (p.marks.some(k => k.along && !k.kind && (k.a || 2) === g.a && Math.abs(k.z - g.z) < 0.2 && !k.s === !g.s) ? ' Shift-click rubs out the line already here.' : ''); } }
     else if (p) { const g = markAt(p, pk); if (g) {
-      if (!g.ax && !g.oc && !g.round) { const x = g.v, side = (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1), at = squareAt(p, pk, x, side), ax = VA.set(1, 0, 0).applyQuaternion(p.mesh.quaternion);      // the square in the other hand (Shift-C puts it on the other side of the line), and the pencil against its blade, leaning away from it
+      if (!g.ax && !g.oc && !g.round && !g.t) { const x = g.v, side = (g.tick && g.tick.from ? g.tick.from : -1) * (SB.sqFlip ? -1 : 1), at = squareAt(p, pk, x, side), ax = VA.set(1, 0, 0).applyQuaternion(p.mesh.quaternion);      // the square in the other hand (Shift-C puts it on the other side of the line), and the pencil against its blade, leaning away from it
         showPrev(ghostLine, p, x, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); toolOn(m, at || pk.point, pickN(pk), 0.02, 0, Math.atan2(-ax.z, ax.x) + 0.4 + (at && side > 0 ? Math.PI : 0), 0, 22); AIM.u = V3(0, 0, 0).crossVectors(pickN(pk), ax); }
-      else { if (!g.side) markPrev(p, g, t.lw); else if (!g.ax) showPrev(ghostLine, p, g.v, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); const run = V3(0, 0, 0).setComponent(g.side ? (g.ax ? 0 : 1) : g.lat, 1).applyQuaternion(p.mesh.quaternion);      // no square: a rule laid along the line, or the hand alone
+      else { if (!g.side) markPrev(p, g, t.lw); else if (!g.ax) showPrev(ghostLine, p, g.v, 0, 0, t.lw, p.hy * 2 + 0.04, p.hz * 2 + 0.04); const run = (g.t && !g.ax ? V3(Math.sin(g.t), 0, Math.cos(g.t)) : V3(0, 0, 0).setComponent(g.side ? (g.ax ? 0 : 1) : g.lat, 1)).applyQuaternion(p.mesh.quaternion);      // no square: a rule laid along the line (a bevel's blade, at an angle), or the hand alone
         toolOn(m, pk.point, pickN(pk), 0.02, 0, Math.atan2(-run.z, run.x) + 0.4 + Math.PI / 2, 0, 22); AIM.u = run.clone(); }
       posed = true; text = markSays(p, g); } }
   } else if (k === 'saw') {
-    const c = SB.cut, a0 = SAW_ANGLES[SB.ang] * Math.PI / 180;
+    const c = SB.cut, a0 = SAW_ANGLES[SB.ang] * Math.PI / 180; let lab = null;
     if (c) {
       const q = c.p; sawPose(m, q, c.lx, c.a, c.down ? 'down' : c.rip, c.e, c.he - c.depth, (c.rip ? c.at : 0) + c.z * 0.6, 60); posed = sawOn = true;
       if (!c.flush) sawCut(q, c.lx, c.a, c.down ? 'down' : c.rip, c.e, t, c.depth, c.stop);      // the line it is following, the part sawn paler (08g-cutline.js)
@@ -53,11 +54,12 @@ function sbUpdate(dt) {
       const fl = endDown(p, pk) ? null : flushAt(p, pk.point);
       if (fl) { const x = fl.sg * (p.hx - fl.proud + t.kerf / 2); showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, p.hz * 2 + 0.05); sawPose(m, p, x, 0, false, faceSign(p), p.hy + 1.2, 0, 22); aimSaw(p, x, 0, false, pk.point, faceSign(p)); posed = true; text = 'Click to saw off the ' + mm2(fl.proud) + ' mm that sticks out, flush with the surface.'; }
       else if (!loose(p)) text = 'Glued parts can\'t be sawn. Knock it loose with the mallet first.';
-      else { const { w, rip } = sawPick(p, pk.point);
+      else { const { w, rip, t: ta } = sawPick(p, pk.point);
         if (w.bad) { text = w.bad; sawUp(m, VA.set(pk.point.x, p.box.max.y, pk.point.z)); posed = true; }      // held up in the hand over it, pointing away, teeth down: ready, not cutting (07d-saw.js)
         else if (w.down) { const r = downFrame(p, pk, t, m); text = r[0]; posed = r[1]; }
-        else { const e = w.e, a = rip ? 0 : sawAngle(p, e, a0), N = rip ? ripN(p, e) : null, x = rip ? aimRip(p, pk.point, t.kerf, N) : aimX(p, pk.point, a, t.kerf), slot = t.spine && sawHalf(p, e) * 2 > t.spine + 1e-3 ? ', ' + cmS(t.spine) + ' cm deep (its stiff back stops it there)' : '', other = ' Press\u00a0C to cut ' + (rip ? 'across' : 'along') + ' the grain instead.',
-            onLine = CATCH.on ? (slot ? ' The blade runs beside your line, on its waste side.' : ' The blade runs beside the line, so the line stays on the ' + (rip ? mm2(ripHalf(p, N) - CATCH.s * x - t.kerf / 2) + ' mm' : cmS(p.hx - CATCH.s * x - t.kerf / 2) + ' cm') + ' piece.') : CATCH.tick ? ' Only a small mark is here: draw a line across with the pencil (key 3) for the saw to follow.' : '', held = () => SAWHELD.on ? ' Clicking takes you round behind the line.' : '', tilt = SAW_ANGLES[SB.ang];
+        else { const e = w.e, a = rip ? 0 : ta != null ? ta : sawAngle(p, e, a0), N = rip ? ripN(p, e) : null, x = rip ? aimRip(p, pk.point, t.kerf, N) : aimX(p, pk.point, a, t.kerf), slot = t.spine && sawHalf(p, e) * 2 > t.spine + 1e-3 ? ', ' + cmS(t.spine) + ' cm deep (its stiff back stops it there)' : '', other = ' Press\u00a0C to cut ' + (rip ? 'across' : 'along') + ' the grain instead.',
+            onLine = CATCH.on ? (slot ? ' The blade runs beside your line, on its waste side.' : ' The blade runs beside the line, so the line stays on the ' + (rip ? mm2(ripHalf(p, N) - CATCH.s * x - t.kerf / 2) + ' mm' : cmS(p.hx - CATCH.s * x - t.kerf / 2) + ' cm') + ' piece.') : CATCH.tick ? ' Only a small mark is here: draw a line across with the pencil (key 3) for the saw to follow.' : '', held = () => SAWHELD.on ? ' Clicking takes you round behind the line.' : '', tilt = Math.round(a * 1800 / Math.PI) / 10;      // as set, or as the line it has caught is drawn
+          if (ta != null) lab = tilt;
           if (x == null) { text = sawNoRoom(rip, a); sawUp(m, VA.set(pk.point.x, p.box.max.y, pk.point.z)); posed = true; }      // held up over it, not cutting
           else if (blocked(p, x, a, rip, e)) text = 'Something is in the way of the saw. Move it clear first.';
           else if (rip) { const ws = ripHalf(p, N), he = sawHalf(p, e); showPrev(kerfPrev, p, N.x * x, N.y * x, N.z * x, p.ext * 2 + 0.05, he * 2 + 0.05, t.kerf); kerfPrev.rotation.set(Math.atan2(-N.y, N.z), 0, 0);      // the kerf the whole length, square to N
@@ -65,6 +67,7 @@ function sbUpdate(dt) {
             text = (slot ? 'Saws a slot along the grain' + (CATCH.on ? ' on your pencil line' : '') + ', ' + wa + ' mm from one ' + side + ' and ' + wb + ' mm from the other' + slot : 'Cuts along the grain' + (CATCH.on ? ' on your pencil line' : '') + ', into pieces ' + wa + ' mm and ' + wb + ' mm ' + (side === 'side' ? 'across' : side === 'edge' ? 'wide' : 'thick')) + '.' + onLine + held() + other; }
           else { showPrev(kerfPrev, p, x, 0, 0, t.kerf, p.hy * 2 + 0.05, (p.hz * 2 + 0.05) / Math.cos(a), a); sawPose(m, p, x, a, false, e, sawHalf(p, e) + 1.2, 0, 22); aimSaw(p, x, a, false, pk.point, e); sawCut(p, x, a, false, e, t); kerfPrev.visible = false; posed = true; const on = CATCH.on ? ' on your pencil line' : '', c1 = CATCH.on ? cmS : cm1; text = (slot ? 'Saws a slot across' + (a ? ' at ' + Math.abs(tilt) + '°' : '') + on + ', ' + c1(x + p.hx - t.kerf / 2) + ' cm from one end and ' + c1(p.hx - x - t.kerf / 2) + ' cm from the other' + slot : 'Cuts across' + (a ? ' at ' + Math.abs(tilt) + '°' : '') + on + ', into pieces ' + c1(x + p.hx - t.kerf / 2) + ' cm and ' + c1(p.hx - x - t.kerf / 2) + ' cm long') + '.' + onLine + held() + other; } } }
     }
+    if (!c) angLabel(lab);
   } else if (k === 'drill') {
     const d = SB.drill, u = tools[m].userData, r = t.bits[bitI(t)] / 2; u.bit.scale.set(r / u.r0, 1, r / u.r0);
     if (d) {
