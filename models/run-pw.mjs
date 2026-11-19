@@ -12,7 +12,7 @@ if (!roots.length) { console.error('No playwright package found (set PLAYWRIGHT_
 const { chromium } = createRequire(import.meta.url)(roots[0]);
 globalThis.ARG = arg; globalThis.readFileSync = readFileSync;      // a script may read a file it needs (a bench to load)
 const fn = (0, eval)('(' + readFileSync(file, 'utf8') + ')');
-const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-unsafe-swiftshader'] });      // Playwright's headless shell: a plain program, with no window and no Dock icon (the Chrome app, even headless, shows in the Dock)
 const page = await (await browser.newContext()).newPage();
 try { const r = await fn(page); writeFileSync(out, typeof r === 'string' ? r : JSON.stringify(r, null, 1)); console.log('wrote', out); }
 catch (e) { console.error(e); process.exitCode = 1; }
