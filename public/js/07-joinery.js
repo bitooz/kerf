@@ -84,9 +84,13 @@ function fretShape(f) {                                      // the outline bein
   let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const a = P[0], b = P[P.length - 1], out = q => Math.abs(q[0]) > h[iu] - 0.3 || Math.abs(q[1]) > h[iv] - 0.3;
   if (len > 2 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.max(0.6, len * 0.04)) { P = P.slice(0, -1); if (P.length < 3) return null; return simple(P) ? { pts: ccw(P), arcs: [], closed: true } : { bad: 'The line crosses over itself. Draw it again.' }; }
   if (out(a) && out(b) && len > 0.5) {                        // a line from edge to edge: closed by going round the outside of the part, well clear of it
-    const R = 3 * Math.hypot(h[iu], h[iv]) + 10, far = q => { const l = Math.hypot(q[0], q[1]) || 1; return [q[0] / l * R, q[1] / l * R]; }, A = far(a), B = far(b), Q = P.slice(); Q.push(B);
-    let a0 = Math.atan2(B[1], B[0]), a1 = Math.atan2(A[1], A[0]); if (a1 <= a0) a1 += 6.283185307; for (let k = 1, n = Math.ceil((a1 - a0) / 0.6); k < n; k++) { const t = a0 + (a1 - a0) * k / n; Q.push([R * Math.cos(t), R * Math.sin(t)]); } Q.push(A);
-    return simple(Q) ? { pts: ccw(Q), arcs: [], closed: false, n: P.length } : { bad: 'The line crosses over itself. Draw it again.' }; }
+    const R = 3 * Math.hypot(h[iu], h[iv]) + 10, far = q => { const l = Math.hypot(q[0], q[1]) || 1; return [q[0] / l * R, q[1] / l * R]; };
+    const on = (P, e, s) => { let i = e; while (i + s >= 0 && i + s < P.length && Math.hypot(P[i][0] - P[e][0], P[i][1] - P[e][1]) < 0.25) i += s; const d = [P[e][0] - P[i][0], P[e][1] - P[i][1]], l = Math.hypot(d[0], d[1]); if (l < 1e-6) return null;      /* an end that stops just short of the edge is carried straight on over it, as the blade goes: not turned toward the far side */
+      for (let t = 0.05; t <= 1.5; t += 0.05) { const q = [P[e][0] + d[0] / l * t, P[e][1] + d[1] / l * t]; if (Math.abs(q[0]) > h[iu] + 0.05 || Math.abs(q[1]) > h[iv] + 0.05) return q; } return null; };
+    const close = P => { const a = P[0], b = P[P.length - 1], A = far(a), B = far(b), Q = P.slice(); Q.push(B); let a0 = Math.atan2(B[1], B[0]), a1 = Math.atan2(A[1], A[0]); if (a1 <= a0) a1 += 6.283185307; for (let k = 1, n = Math.ceil((a1 - a0) / 0.6); k < n; k++) { const t = a0 + (a1 - a0) * k / n; Q.push([R * Math.cos(t), R * Math.sin(t)]); } Q.push(A); return Q; };
+    const ea = on(P, 0, 1), eb = on(P, P.length - 1, -1), X = (ea ? [ea] : []).concat(P, eb ? [eb] : []), QX = close(X);
+    if (simple(QX)) return { pts: ccw(QX), arcs: [], closed: false, n: X.length };
+    const Q = close(P); return simple(Q) ? { pts: ccw(Q), arcs: [], closed: false, n: P.length } : { bad: 'The line crosses over itself. Draw it again.' }; }
   return { bad: 'Finish the line where it began, or run it from one edge of the part to another.' };
 }
 function rdp(P, tol) { if (P.length < 3) return P.slice(); const a = P[0], b = P[P.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; let mx = 0, mi = 0;
