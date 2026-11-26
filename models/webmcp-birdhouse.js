@@ -69,6 +69,13 @@ async (page) => {
     r.offBy = b.parts.map(p => ({ part: p.part, mm: Math.round(10 * Math.max(...[0, 1, 2].flatMap(i => [Math.abs(p.box_cm.min[i] - want[p.part].min[i]), Math.abs(p.box_cm.max[i] - want[p.part].max[i])]))) / 1 }));
     r.views = [];
     for (const [n, v] of [['3-front', { from: 'front', plan_model: 'hide', size: 'large' }], ['4-right', { from: 'right', size: 'large' }], ['5-three-quarter', { from: 'front_left', size: 'large' }], ['6-back-right', { from: 'back_right', size: 'large' }], ['7-with-plan-model', { from: 'front_right', plan_model: 'show', size: 'large' }]]) r.views.push(await shot(n, Object.assign({ part: got.floor }, v)));
+    // the whole house as one piece: lifted, turned a quarter round, set down again
+    const before = (await bench()).parts.map(p => p.box_cm);
+    await must('kerf_nudge_part', { part: got.roof, whole_piece: true, by_cm: { y: 5 } });
+    await must('kerf_turn_part', { part: got.roof, whole_piece: true, axis: 'vertical', degrees: 90 });
+    await must('kerf_nudge_part', { part: got.roof, whole_piece: true, let_go: true });
+    b = await bench(); r.wholeAfter = { pieces: b.pieces, floorBox: b.parts.find(p => p.part === got.floor).box_cm, roofBox: b.parts.find(p => p.part === got.roof).box_cm, lowest: Math.min(...b.parts.map(p => p.box_cm.min[1])) };
+    await shot('8-turned-whole', { part: got.floor, from: 'front_left' });
   } catch (e) { r.fail = String(e.message || e).slice(0, 1200); }
   r.seconds = Math.round((Date.now() - T0) / 1000); r.errors = errs; return r;
 }
