@@ -67,11 +67,16 @@ function way(v) { const a = [v.x, v.y, v.z].map(Math.abs), i = a.indexOf(Math.ma
 const faceName = v => { const w = way(v), n = NAMES.find(x => x[0] === w); return n ? n[1] : w; };
 function stockName(st) { return st.name || (st.kind === 'box' ? 'Board ' + r2(st.t * 10) + ' × ' + r2(st.w * 10) : 'Dowel Ø' + r2(st.r * 20)); }
 const box3 = b => ({ min: [b.min.x, b.min.y, b.min.z].map(r2), max: [b.max.x, b.max.y, b.max.z].map(r2) });
+function poseOf(p) {                                         // where the part's middle is, and which way its length, width and thickness run: its own frame, as it came off the rack
+  const q = p.mesh.quaternion, r4 = v => Math.round(v * 1e4) / 1e4, d = i => V3(0, 0, 0).setComponent(i, 1).applyQuaternion(q).toArray().map(r4);
+  return { centre_cm: p.mesh.position.toArray().map(v => Math.round(v * 1000) / 1000), length_dir: d(0), width_dir: d(2), thickness_dir: d(1) };
+}
 function partInfo(p) {
   const box = p.st.kind === 'box', g = groupOf(p), q = p.mesh.quaternion, o = { part: p.id, what: SPECIES[p.sp].name + ' ' + stockName(p.st).toLowerCase(), length_cm: r2(p.L) };
   if (box) { o.width_mm = r2(p.st.w * 10); o.thickness_mm = r2(p.st.t * 10); } else o.diameter_mm = r2(p.st.r * 20);
   o.lies = lies(p); o.box_cm = box3(p.box);
   o.runs = { length: way(V3(1, 0, 0).applyQuaternion(q)) }; if (box) { o.runs.width = way(V3(0, 0, 1).applyQuaternion(q)); o.runs.thickness = way(V3(0, 1, 0).applyQuaternion(q)); }
+  o.pose = poseOf(p);
   if (p.skL || p.skR) o.ends_angled_deg = [p.skL, p.skR].map(a => r2(a * 180 / Math.PI));
   const lines = [];
   for (const m of p.marks) {
@@ -284,6 +289,6 @@ function register(defs) {
     catch (e) { console.warn('Kerf: WebMCP tool ' + d.name + ' was not registered.', e); }
   }
 }
-Object.assign(KMCP, { AG, r2, cmOf, sleep, frame, frames, no, saidSince, ptr, PT, key, glide, click, partOf, upIn, lies, ends, way, faceName, box3, partInfo, planInfo, benchInfo, readyToWork, inHand, screenOf, settleCam, tipNow, json, PARTP, TOOLP, register });
+Object.assign(KMCP, { AG, No, r2, cmOf, sleep, frame, frames, no, saidSince, ptr, PT, key, glide, click, partOf, upIn, lies, ends, way, faceName, box3, poseOf, partInfo, planInfo, benchInfo, readyToWork, inHand, screenOf, settleCam, tipNow, json, PARTP, TOOLP, register });
 register(TOOLDEFS);
 }
