@@ -82,7 +82,7 @@ async function fret(a, signal) {
   if (F.prog < F.len) no((words || 'The saw came off the line.') + ' Nothing was sawn.');
   let made = (p.gone ? [] : [p]).concat(SB.pieces.filter(q => !was.includes(q.id))), kept = null, gone = [];      /* the board itself, if it kept its number, and what came away */
   if (a.keep_at) { const w = onFace(s0, [Number(a.keep_at[0]), Number(a.keep_at[1])]); kept = woodAt(made, w);
-    if (kept) { for (const q of made) if (q !== kept && !q.gone) { gone.push(q.id); grip(q); key('delete'); } made = [kept]; await frames(1); } }
+    if (kept) { for (const q of made) if (q !== kept && !q.gone) { gone.push(q.id); grip(q); key('delete'); } made = [kept]; setTool(t.id); await frames(1); } }      /* the Hand put the pieces away; the saw is taken up again for the next line */
   const big = made.slice().sort((u, v) => v.box.getSize(V3(0, 0, 0)).toArray().reduce((m, x) => m * x, 1) - u.box.getSize(V3(0, 0, 0)).toArray().reduce((m, x) => m * x, 1))[0];
   AG.last = (kept || (!p.gone ? p : big) || p).id;
   return (words || 'Sawn out.') + '\nThe parts now: ' + (made.length ? made.map(q => 'part ' + q.id + ' (' + r2(q.L) + ' cm long)').join(', ') : 'part ' + p.id) + '.' + (a.keep_at ? (kept ? ' Kept part ' + kept.id + ', the piece with wood at keep_at; scrapped ' + (gone.length ? 'part ' + gone.join(', part ') : 'nothing') + '.' : ' No piece has wood at keep_at, so all are kept.') : '') + '\n' + json(made.map(partInfo));
