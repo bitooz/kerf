@@ -22,7 +22,11 @@ const card = (at, title, words, image) => [
   ["property", "og:image", image], ["property", "og:image:type", "image/jpeg"], ["property", "og:image:width", "1200"], ["property", "og:image:height", "630"],
   ["name", "twitter:card", "summary_large_image"], ["name", "twitter:title", title], ["name", "twitter:description", words], ["name", "twitter:image", image]]
   .map(([kind, key, value]) => `<meta ${kind}="${key}" content="${esc(value)}">`).join("\n");
-const page = meta => new Response(HEAD + meta + REST, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300" } });
+// The page's WebMCP tools (public/js/14-webmcp.js) are there in every Chrome only on an address that has joined Chrome's WebMCP origin trial. A trial token is made for one
+// origin, so the Worker sends the one for the address asked for, if it has one: ORIGIN_TRIALS, a secret holding {"kerf.bekr.uz": "<token>", ...}. Without it no header goes,
+// and the tools are there only in a browser that has WebMCP turned on by itself.
+const trialFor = (env, host) => { try { return env.ORIGIN_TRIALS ? JSON.parse(env.ORIGIN_TRIALS)[host] || "" : ""; } catch (e) { return ""; } };
+const page = (meta, trial) => new Response(HEAD + meta + REST, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", ...(trial ? { "origin-trial": trial } : {}) } });
 const jpeg = (bytes, age) => new Response(bytes, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=" + age } });
 const ABOUT = "A workbench in your browser. Saw, chisel, carve and join full-size timber with Western, Japanese and Chinese hand tools.";
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -112,9 +116,9 @@ export default {
       let about = null; try { const kept = await env.BENCHES.getWithMetadata("b:" + link[1], "stream"); if (kept.value) { about = kept.metadata || {}; kept.value.cancel(); } } catch (e) {}
       if (about) {
         const parts = about.n ? about.n + (about.n === 1 ? " part" : " parts") + " on the bench. " : "";
-        return page(card(url.origin + url.pathname, about.name ? about.name + " · Kerf" : "A piece from the bench · Kerf", parts + "Open it to get a copy of your own, and change what you like.", url.origin + "/api/share/" + link[1] + "/image.jpg"));
+        return page(card(url.origin + url.pathname, about.name ? about.name + " · Kerf" : "A piece from the bench · Kerf", parts + "Open it to get a copy of your own, and change what you like.", url.origin + "/api/share/" + link[1] + "/image.jpg"), trialFor(env, url.hostname));
       }
     }
-    return page(card(url.origin + "/", "Kerf: a woodworking bench in your browser", ABOUT, url.origin + "/preview.jpg"));
+    return page(card(url.origin + "/", "Kerf: a woodworking bench in your browser", ABOUT, url.origin + "/preview.jpg"), trialFor(env, url.hostname));
   }
 };
