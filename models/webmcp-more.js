@@ -25,6 +25,7 @@ async (page) => {
   await call('kerf_pick_tool', { tool: 'dozuki' });
   r.dowelSaw = await call('kerf_saw', { part: dw.part, at_cm: 10 });
   await page.waitForTimeout(400); await page.screenshot({ path: out + '2-dowel.jpg', type: 'jpeg', quality: 85 });
+  r.rack = await page.evaluate(() => { const b = document.querySelector('#tspecies .on'); return b && b.dataset.sp; });      // the rack shows the species last taken, walnut
   r.parts = (await parts()).map(p => p.part + ' ' + p.what + ' ' + p.length_cm + ' cm, ' + p.lies);
   r.errors = errs; return r;
 }
