@@ -36,6 +36,7 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 | `11b-undo.js` | Undo and redo: the bench as it stood before each thing done to it |
 | `12-export.js` | GLB, OBJ and FBX |
 | `13-start.js` | The start screen, the first frame, and `window.__shop`, a handle for testing from the console |
+| `14-webmcp.js` | The bench offered to an AI agent in the browser through WebMCP; it does nothing where the browser has no WebMCP |
 
 `npm run build` (`node build.mjs`, no dependencies) writes all of it into one page, `dist/index.html`, with the scripts inside a function of their own, and copies the tools' models to `dist/assets/toolpack.js`. The page and that one file are what go online.
 
@@ -97,6 +98,25 @@ All three formats were imported into Blender 5.3 and gave the same parts, triang
 Limits on backups, set at the top of `src/worker.js` and in `wrangler.jsonc`: 6 MB a bench, 6 uploads a minute from one address (Workers rate limiting), 20,000 uploads a day for everybody together, one object per browser written over each time. The bucket, `measure-twice-saves`, should carry a lifecycle rule that deletes objects 180 days after they were last written. R2's free allowance is 10 GB and a million writes a month across the whole account; the daily count costs one KV write for every twenty uploads.
 
 Limits on links, set at the top of `src/worker.js`: 2 MB a bench and 400 KB its picture, 100 new links a day and 40 MB a day for everybody together, and a link works for a year. On Cloudflare's free plan KV allows 1,000 writes a day and 1 GB across the whole account; each new link is three writes.
+
+## For an AI agent in the browser (WebMCP)
+
+Where the browser has WebMCP (`document.modelContext`, or `navigator.modelContext` as it was first called), the page registers eight tools an agent in the browser can call, in `14-webmcp.js`. Anywhere else that file does nothing, and the game is as it was.
+
+| Tool | What it does |
+| --- | --- |
+| `kerf_read_bench` | The screen that is open, the plan and its cut list with how many of each part are made, the tool in hand, and every part: its id, species, stock, length, how it lies, its pencil lines |
+| `kerf_open_workshop` | Opens the workshop with one of the 13 plans, or free build, as a card among the plans does |
+| `kerf_take_timber` | Pulls a 120 cm length of any stock, in pine, oak or walnut, as the timber rack does |
+| `kerf_pick_tool` | Takes any tool from the chest, and says what it does and how a player uses it |
+| `kerf_mark_line` | With the pencil or the shirabiki: a line across a part lying down, at a distance from its left end, square or at one of the saw's angles |
+| `kerf_saw` | With a saw: across a part lying down, on the pencil line there (the kerf on the waste side) or, with no line, at the place set with the arrow keys; stroked until it comes apart |
+| `kerf_check_plan` | The report that Check against plan gives |
+| `kerf_undo` | Takes back the last thing done, as Cmd+Z does |
+
+The agent plays the same game a player does. Its marks and cuts are made by the pointer and the keys: the view turns to look down on the part with its length across the screen, the pointer comes over the place, the arrow keys set it to the half millimetre, and the pencil is dragged along the square, or the saw clicked in and stroked up and down at a steady 600 pixels a second until the part comes apart. What the game says to a player, the hint before the tool goes down and anything it says after, is what the agent is told, in the same words, and where the game says no, the tool answers "Not done:" and why. Lengths along a part are measured from its left end, the end on the left as the bench is seen from the front (for a part lying front to back, its front end). One action runs at a time, and only while the tab is in front, since the game only moves while it is drawn. Moving the mouse over the bench while the agent saws gets in its way.
+
+To try it, a Chrome with WebMCP turned on (`chrome://flags/#enable-webmcp-testing`, or Playwright's Chromium with `--enable-features=WebMCP`). `models/webmcp-play.js` plays a cutting board through the tools alone: `PW_ARGS=--enable-features=WebMCP node models/run-pw.mjs models/webmcp-play.js /tmp/kerf-webmcp.json [address]`. Run without `PW_ARGS` it checks that the page has no WebMCP and still starts. In an ordinary Chrome the tools appear only on an address that has joined Chrome's WebMCP origin trial: a token is made for one origin, and the Worker sends the one for the address asked for in an `Origin-Trial` header when the secret `ORIGIN_TRIALS` holds them (`{"kerf.bekr.uz": "<token>"}`, set with `npx wrangler secret put ORIGIN_TRIALS`).
 
 ## Controls in the lesson
 
