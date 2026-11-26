@@ -12,7 +12,8 @@ function layerPng(L, cut) {                                  // a face's paint (
 }
 const ml = k => (k.along ? 1 : 0) | (k.along && k.a === 1 ? 2 : 0) | (k.oc ? 4 : 0);      // a line's kind, packed: along the part, at a height (y) rather than across (z), drawn on sawn wood
 function partState(p) { const m = p.mesh, o = { s: p.st.kind === 'box' ? [r3(p.st.w), r3(p.st.t)] : [r3(p.st.r)], w: p.sp, L: r3(p.L), p: m.position.toArray().map(r5), q: m.quaternion.toArray().map(r5), g: p.grp };
-    if (r3(p.off)) o.o = r3(p.off);      // an offset that rounds to nothing is not written, so the part reads back as it was if (p.skL || p.skR) o.k = [r5(p.skL), r5(p.skR)]; if (p.er.some(r => r > 0)) o.e = p.er.map(r3); if (p.rough !== 0.6) o.r = r3(p.rough); if (p.fin !== 'bare') o.f = p.fin; if (p.float) o.fl = 1;
+    if (r3(p.off)) o.o = r3(p.off);      /* an offset that rounds to nothing is not written, so the part reads back as it was */
+    if (p.skL || p.skR) o.k = [r5(p.skL), r5(p.skR)]; if (p.er.some(r => r > 0)) o.e = p.er.map(r3); if (p.rough !== 0.6) o.r = r3(p.rough); if (p.fin !== 'bare') o.f = p.fin; if (p.float) o.fl = 1;
     if (p.holes.length) o.h = p.holes.map(h => [h.ax, h.sg, r3(h.p[0]), r3(h.p[1]), r3(h.p[2]), r3(h.d), r3(h.depth), h.through ? 1 : 0]);
     if (p.marks.length) o.m = p.marks.map(k => k.kind || k.xo || k.s || k.t ? [r3(k.x), r3(k.z), ml(k), r3(k.w), k.from, k.kind, (k.f === 0 ? 3 : k.f) * k.fs, r3(k.lz), k.ld, k.xo ? 1 : 0].concat(k.s || k.t ? (k.s ? [r3(k.s[0]), r3(k.s[1])] : [-200, 200]) : []).concat(k.t ? [r5(k.t)] : []) : k.from ? [r3(k.x), r3(k.z), ml(k), r3(k.w), k.from] : [r3(k.x), r3(k.z), ml(k), r3(k.w)]);
     if (p.cuts.length) o.c = p.cuts.map(k => { if (k.K) { const c = { K: k.K.map(q => q.map(r5)) }; if (k.sh) c.sh = k.sh; if (k.lo) { c.lo = k.lo.map(r3); c.hi = k.hi.map(r3); } return c; } const c = { x: k.ax, r: [r5(k.a0), r5(k.a1)], p: [].concat(...k.pts).map(r5) }; if (k.keep) c.k = 1; if (k.arcs && k.arcs.length) c.s = k.arcs.map(a => [a[0], a[1], r5(a[2]), r5(a[3])]); return c; });
@@ -111,7 +112,7 @@ const read = k => { try { return localStorage.getItem(k); } catch (e) { return n
 const ckey = make => { try { let k = localStorage.getItem('mt-key'); if (!/^[a-z0-9]{32,64}$/.test(k || '')) { if (!make) return null; k = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(36).padStart(2, '0')).join(''); localStorage.setItem('mt-key', k); if (localStorage.getItem('mt-key') !== k) return null; } return k; } catch (e) { return null; } };
 async function cloudSave(now) {                              // follows autoSave: only what was changed here goes up, and no more often than every cgap
   if (!IO.cneed || IO.coff || IO.cbusy || !SB.on || SB.cut || SB.drag || SB.stroke || SB.drill || S.down) return; const sig = benchSig(), none = !SB.pieces.length; if (sig === IO.csig) { IO.cneed = false; return; }
-  if (!now && !none && Date.now() - IO.ct < (IO.ls === -1 ? Math.min(IO.cgap, 10000) : IO.cgap)) return; const k = ckey(!none);   // sooner when the shop's copy is the only one if (!k) { if (none) IO.csig = sig; else IO.coff = true; return; }
+  if (!now && !none && Date.now() - IO.ct < (IO.ls === -1 ? Math.min(IO.cgap, 10000) : IO.cgap)) return; const k = ckey(!none);   /* sooner when the shop's copy is the only one */ if (!k) { if (none) IO.csig = sig; else IO.coff = true; return; }
   IO.cbusy = true; IO.ct = Date.now(); let r = null, heavy = false;
   try {
     if (none) { mark('mt-ct', 0); mark('mt-ahead', 0); r = await fetch(IO.cloud, { method: 'DELETE', headers: { 'x-bench-key': k } }); }   // a cleared bench is not given back
