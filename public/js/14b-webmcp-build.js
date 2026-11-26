@@ -82,13 +82,14 @@ async function drag(a) {                                     // the Hand's drag 
   await readyToWork(); if (SB.cut) no('The saw is still in a cut. Saw it through first.'); const p = partOf(a.part), ps = grip(p, a.whole_piece), b0 = gbox(ps).clone(), said = AG.said.length, ask = target(ps, a);
   if (Math.abs(ask[1]) > 0.001) no('The Hand\'s drag slides a part across the bench. To lift it or lower it use kerf_nudge_part (Page Up and Down), which holds it in the air.');
   const dr = { p, ps, dowel: p.float && dowelIn(p) }, x0 = p.mesh.position.x, z0 = p.mesh.position.z, n = Math.max(1, Math.ceil(Math.hypot(ask[0], ask[2]) / 0.8)); let tx0 = x0, tz0 = z0;
-  for (let i = 1; i <= n; i++) {
+  SB.drag = { p, ps, y: p.mesh.position.y, off: V3(0, 0, 0), lift: false, dowel: dr.dowel };      /* held, as a drag holds it: the bench is not taken down for undo halfway */
+  try { for (let i = 1; i <= n; i++) {
     const tx = x0 + ask[0] * i / n, tz = z0 + ask[2] * i / n, hx = tx - tx0, hz = tz - tz0; tx0 = tx; tz0 = tz; const b = gbox(ps), cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
     if (p.st.kind === 'round' && ps.length === 1) drawTo(p);
     slide(ps, clamp(cx + tx - p.mesh.position.x, -118, 118) - cx, clamp(cz + tz - p.mesh.position.z, -46, 46) - cz); snapGroup(ps, 'xz');
     if (dowelSnap(p, ps, dr, hx, hz)) dr.dowel = true; else { if (dr.dowel) { dr.dowel = false; for (const r of ps) r.float = false; } holeSnap(ps); if (!p.float) fall(ps); }
     if (i % 4 === 0) await frame();
-  }
+  } } finally { SB.drag = null; }
   if (ps[0].float && !dr.dowel && !pinched(ps)) for (const q of ps) q.float = false; settleAll(); await frames(2);      /* let go: it comes down, unless it sits in a hole or is pressed between two parts */
   return report(ps, b0, ask, said) + (dr.dowel ? '\nThe dowel has found its hole and sits in it.' : '');
 }
@@ -96,10 +97,12 @@ async function nudge(a) {                                    // the arrow keys a
   await readyToWork(); if (SB.cut) no('The saw is still in a cut. Saw it through first.'); const p = partOf(a.part), ps = grip(p, a.whole_piece), b0 = gbox(ps).clone(), said = AG.said.length, ask = target(ps, a).map(v => Math.round(v * 10) / 10);
   const keys = [['arrowleft', 'arrowright'], ['pagedown', 'pageup'], ['arrowup', 'arrowdown']];
   for (const i of [1, 0, 2]) { if (i === 1 && ask[1] < 0) continue; const v = ask[i], k = keys[i][v > 0 ? 1 : 0], big = Math.floor(Math.abs(v) + 1e-6), small = Math.round((Math.abs(v) - big) * 10);      /* up first, then across, then down: lifted over, and set down */
-    for (let j = 0; j < big; j++) { key(k, true); if (j % 5 === 4) await frame(); } for (let j = 0; j < small; j++) key(k, false); await frame(); }
-  if (ask[1] < 0) { const v = -ask[1], big = Math.floor(v + 1e-6), small = Math.round((v - big) * 10); for (let j = 0; j < big; j++) key('pagedown', true); for (let j = 0; j < small; j++) key('pagedown', false); await frame(); }
-  if (a.let_go) { key('x'); await frames(3); }
-  return report(ps, b0, ask, said) + (ps[0].float ? '\nIt is held in the air where it is, until let go (let_go true).' : '');
+    for (let j = 0; j < big; j++) key(k, true); for (let j = 0; j < small; j++) key(k, false); }      /* no frame between: the whole nudge is one step for undo */
+  if (ask[1] < 0) { const v = -ask[1], big = Math.floor(v + 1e-6), small = Math.round((v - big) * 10); for (let j = 0; j < big; j++) key('pagedown', true); for (let j = 0; j < small; j++) key('pagedown', false); }
+  await frames(2);
+  const held = report(ps, b0, ask, said); if (!a.let_go) return held + (ps[0].float ? '\nIt is held in the air where it is, until let go (let_go true).' : '');
+  const y0 = gbox(ps).min.y; key('x'); await frames(3); const fell = y0 - gbox(ps).min.y;
+  return held.split('\n')[0] + '\nLet go: ' + (fell > 0.005 ? 'it came down ' + r2(fell) + ' cm and rests there.' : 'it rests where it is.') + (saidSince(said) && !held.includes(saidSince(said)) ? '\nThe game said: ' + saidSince(said) : '') + '\n' + json(ps.map(partInfo));
 }
 async function turnPart(a) {
   await readyToWork(); if (SB.cut) no('The saw is still in a cut. Saw it through first.'); const p = partOf(a.part), ps = grip(p, a.whole_piece), deg = Number(a.degrees), said = AG.said.length;
@@ -159,7 +162,7 @@ const MOVEP = { part: PARTP, whole_piece: { type: 'boolean', description: 'Take 
   by_cm: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' } }, description: 'How far to move, in cm: x to the right, y up, z toward the front.' },
   to_cm: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'number' }, z: { type: 'number' } }, description: 'Or where to: the place for the lowest, leftmost, rearmost corner of the box (box_cm.min), for each axis given.' } };
 KMCP.register([
-  { name: 'kerf_view', readOnly: true,
+  { name: 'kerf_view', readOnly: true, lock: true,
     description: 'Turns the view to look at the bench, or at the piece a part is in, from a chosen side, and returns a picture of it (a JPEG data URL on the last line of the reply; image false for none). from: front, front_right, right, back_right, back, back_left, left, front_left (three-quarter views) or top; or azimuth_deg (0 front, 90 right, 180 back, -90 left) and elevation_deg (above the bench). The tool in hand and the guide lines are left out of the picture.',
     inputSchema: { type: 'object', properties: { from: { type: 'string', enum: Object.keys(AZ) }, azimuth_deg: { type: 'number' }, elevation_deg: { type: 'number', description: 'Degrees above the bench, 2 to 88. Default 22 (88 from the top).' }, part: { type: 'integer', description: 'Look at the piece this part is in. Default: everything on the bench.' }, zoom: { type: 'number', description: '1 frames it; 2 is twice as close.' }, plan_model: { type: 'string', enum: ['show', 'hide'], description: 'Show or hide the see-through plan model (it stays so).' }, image: { type: 'boolean', description: 'Default true.' }, size: { type: 'string', enum: ['small', 'large'], description: 'small 640 pixels wide (default), large 1280.' } } },
     run: view },

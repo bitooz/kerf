@@ -73,6 +73,14 @@ async (page) => {
   await step('glue refuses a line', 'kerf_glue', { part: rp, tool: 'glue' }, t => /only touch along a line|Nothing is touching/.test(t));
   bm = await part(beam); await step('a nail joins it', 'kerf_nail', { part: rp, face: 'top', from_left_cm: 15, from_front_cm: Math.round((rr.box_cm.max[2] - ((bm.box_cm.min[2] + bm.box_cm.max[2]) / 2 + 1)) * 10) / 10, length_mm: 50, tool: 'hammer' }, t => /Nailed/.test(t));      /* over the beam, a centimetre in front of its middle: square to the sloped face it runs back and down into the beam */
   await shot('3-sloped', { part: rp, from: 'front_right', size: 'large' });
+  // undo after a long move puts the part back where it was
+  const mv = await take('b10'); const m0 = (await part(mv)).box_cm.min;
+  await step('a long drag', 'kerf_move_part', { part: mv, by_cm: { x: -60 } });
+  await step('undo it', 'kerf_undo', {}); const back1 = (await parts()).find(p => p.width_mm === 100 && p.length_cm === 120 && Math.abs(p.box_cm.min[0] - m0[0]) < 0.05 && Math.abs(p.box_cm.min[2] - m0[2]) < 0.05), m1 = back1 ? back1.box_cm.min : null;      /* undo sets the bench out again: new numbers */
+  r.steps.push({ what: 'undo puts the dragged part back', pass: !!m1, text: JSON.stringify({ before: m0, after: m1 }) });
+  // a gable's point from two angled cuts: the second crosses the slanted end the first left
+  const gb = await take('b15'); const g1 = await call('kerf_saw', { part: gb, at_cm: 20, angle_deg: 45, tool: 'ryoba' }); const gl = num(g1, /part (\d+) at the left/);
+  r.gable = await step('the second angled cut, across the first', 'kerf_saw', { part: gl, at_cm: 12.5, angle_deg: -45, tool: 'ryoba' }, t => true);
   // refusals that come from the game, and from the face asked for
   await step('the bottom face is refused', 'kerf_drill', { part: long, face: 'bottom', bit_mm: 10, depth_mm: 5, tool: 'cordless' }, t => /^Not done: The face that looks down/.test(t));
   await step('a bit wider than the edge is refused', 'kerf_drill', { part: long, face: 'front', from_left_cm: 70, bit_mm: 38, depth_mm: 5, tool: 'cordless' }, t => /^Not done: That bit is 38 mm wide/.test(t));

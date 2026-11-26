@@ -254,18 +254,18 @@ const TOOLDEFS = [
     inputSchema: { type: 'object', properties: { part: PARTP, way: { type: 'string', enum: ['across', 'along'] }, at_cm: { type: 'number', description: 'way across: cm from the part\'s left end, to 0.05 cm.' }, at_mm: { type: 'number', description: 'way along: mm from the front edge of the face that is up (or its bottom edge, on a board standing on its edge), to 0.5 mm.' }, angle_deg: { type: 'number', enum: SAW_ANGLES, description: 'way across: 0 for square (the default); otherwise a bevel line at that angle.' }, tool: TOOLP('"pencil" or "shirabiki".') }, required: ['part'] },
     run: markLine },
   { name: 'kerf_saw',
-    description: 'With a straight saw, saws right through a part lying on the bench. way "across" (the default): across the grain at at_cm from its left end, square or at angle_deg (a board lying on its face can be sawn at up to 45°: mitres, and the slopes of a gable cut as two angled cuts). way "along": a rip along the grain at at_mm from its front edge, which makes a board narrower (slow over a long board; a ryoba is quicker). If a pencil line is there the saw takes it, with the kerf (the wood the blade turns to dust) on the waste side, so the other piece keeps the full size up to the line; with no line, it is set there with the arrow keys, the kerf again on the waste side. Then it is stroked until the part falls in two (a few seconds; up to two minutes, and then it says to call again). The game says no to a saw too near an end, a glued part, or one that is tilted. A bevel through the thickness cannot be sawn in Kerf. Returns the new parts.',
+    description: 'With a straight saw, saws right through a part lying on the bench. way "across" (the default): across the grain at at_cm from its left end, square or at angle_deg (a board lying on its face can be sawn at up to 45°: mitres, a sloped end; a second angled cut may not cross an end already slanted, so the point of a gable is cut with kerf_fret_cut). way "along": a rip along the grain at at_mm from its front edge, which makes a board narrower (slow over a long board; a ryoba is quicker). If a pencil line is there the saw takes it, with the kerf (the wood the blade turns to dust) on the waste side, so the other piece keeps the full size up to the line; with no line, it is set there with the arrow keys, the kerf again on the waste side. Then it is stroked until the part falls in two (a few seconds; up to two minutes, and then it says to call again). The game says no to a saw too near an end, a glued part, or one that is tilted. A bevel through the thickness cannot be sawn in Kerf. Returns the new parts.',
     inputSchema: { type: 'object', properties: { part: PARTP, way: { type: 'string', enum: ['across', 'along'] }, at_cm: { type: 'number', description: 'way across: cm from the part\'s left end. To saw on a pencil line, give where the line is (kerf_read_bench lists them).' }, at_mm: { type: 'number', description: 'way along: mm from the front edge of the face that is up.' }, waste: { type: 'string', enum: ['left', 'right', 'front', 'back'], description: 'Which side of the place is waste and takes the kerf. Across: left or right, default right (the left piece keeps at_cm). Along: front or back, default front (the back piece keeps its width up to the place).' }, angle_deg: { type: 'number', enum: SAW_ANGLES, description: 'way across: the saw\'s angle across a board lying on its face. Default 0, square.' }, tool: TOOLP('"panel", "ryoba", "dozuki" or "frame".') }, required: ['part'] },
     run: saw },
-  { name: 'kerf_check_plan', readOnly: true,
+  { name: 'kerf_check_plan', readOnly: true, lock: true,
     description: 'Checks the parts on the bench against the plan\'s cut list, as the "Check against plan" button does, and returns the report: each row of the cut list with the plan\'s length and yours, and a score out of 100. It measures lengths, not how the parts go together. The report stays open on the screen until the next action.',
     inputSchema: { type: 'object', properties: {} },
     run: async () => { if (!SB.on) no('The workshop is not open. Call kerf_open_workshop first.'); if (!SB.plan) no('There is no plan open (free build), so there is nothing to check against. Open one with kerf_open_workshop.'); sbCheck(); await frame();
       const rows = [...$('rrows').children].map(tr => [...tr.children].map(td => td.textContent)); return $('rsub').textContent + '. ' + $('rgrade').textContent + '. ' + $('rnote').textContent + '\n' + json(rows.map(r => ({ check: r[0], plan: r[1], yours: r[2] }))); } },
   { name: 'kerf_undo',
-    description: 'Takes back the last thing done to the bench (one cut, one line, one hole, one move, one length of timber pulled), as Cmd+Z does. Up to sixty steps.',
+    description: 'Takes back the last thing done to the bench (one cut, one line, one hole, one move, one length of timber pulled), as Cmd+Z does. Up to sixty steps. The bench is set out again, and every part on it comes back with a new number: read them from the reply.',
     inputSchema: { type: 'object', properties: {} },
-    run: async () => { await readyToWork(); const said = AG.said.length; await frames(2); await undo(); await frames(2); return (saidSince(said) || 'Done.') + '\n' + json({ parts: SB.pieces.map(partInfo) }); } }];
+    run: async () => { await readyToWork(); const said = AG.said.length; await frames(2); await undo(); await frames(2); return (saidSince(said) || 'Done.') + ' The parts have new numbers now.\n' + json({ parts: SB.pieces.map(partInfo) }); } }];
 
 const reply = text => OLD ? { content: [{ type: 'text', text }] } : text;
 function register(defs) {
@@ -273,11 +273,12 @@ function register(defs) {
     const def = { name: d.name, description: d.description, inputSchema: d.inputSchema, annotations: { readOnlyHint: !!d.readOnly },
       execute: async (input, more) => {
         const a = typeof input === 'string' ? (() => { try { return JSON.parse(input || '{}'); } catch (e) { return {}; } })() : input || {}, signal = more && (more instanceof AbortSignal ? more : more.signal);
-        if (AG.busy && !d.readOnly) return reply('Not done: another Kerf action is still going. Wait for it to finish.');
-        if (!d.readOnly) AG.busy = true;
+        const lock = !d.readOnly || d.lock;      /* a look turns the view, and the report covers the bench: either would throw an action that is aiming */
+        if (AG.busy && lock) return reply('Not done: another Kerf action is still going. Wait for it to finish.');
+        if (lock) AG.busy = true;
         try { return reply(await d.run(a, signal)); }
         catch (e) { if (e instanceof No) return reply('Not done: ' + e.message); console.error(e); return reply('Not done: something went wrong in the game (' + (e && e.message || e) + ').'); }
-        finally { if (!d.readOnly) AG.busy = false; }
+        finally { if (lock) AG.busy = false; if (!d.readOnly) try { undoWatch(0, true); } catch (e) {} }      /* the bench as this left it is taken down for undo now, not a quarter second later: an agent's next call may come sooner, and two calls would be one step */
       } };
     try { const r = KMCP.mc.registerTool(def); if (r && typeof r.catch === 'function') r.catch(e => console.warn('Kerf: WebMCP tool ' + d.name + ' was not registered.', e)); }
     catch (e) { console.warn('Kerf: WebMCP tool ' + d.name + ' was not registered.', e); }
