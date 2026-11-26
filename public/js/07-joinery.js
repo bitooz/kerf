@@ -271,9 +271,31 @@ function sbFit(p, quiet) {
   const got = fitMates(p); if (!got.length) { if (!quiet) toast('There is no joint here to drive home. One part has to sit in a hole, a slot or a notch in the other.'); return false; }
   const all = joinTo(p, got); hit(150, 0.7, 0.12, 600); toast('Driven home. ' + all.length + ' parts hold each other, with no glue.'); settleAll(); sbRefresh(); return true;
 }
-function copyParts(p) {                                      // another of the same: a part, or a whole joined piece, made again beside the first
-  const ps = groupOf(p), b = gbox(ps).clone(), dz = b.max.z - b.min.z + 3, toZ = b.max.z + dz < 44 ? dz : b.min.z - dz > -44 ? -dz : 0, toX = toZ ? 0 : b.max.x - b.min.x + 3, made = [];
-  for (const q of ps) { const r = partFrom(partState(q), []); if (r) made.push(r); } if (!made.length) return;
+function copyParts(p, mirror) {                              // another of the same: a part, or a whole joined piece, made again beside the first. mirror 0 or 2: its mirror image, as in a glass standing square to x (left to right) or to z
+  const ps = groupOf(p), b = gbox(ps).clone(), dz = b.max.z - b.min.z + 3, toZ = b.max.z + dz < 44 ? dz : b.min.z - dz > -44 ? -dz : 0, toX = toZ ? 0 : b.max.x - b.min.x + 3, made = [], m = mirror === 0 || mirror === 2 ? mirror : null, c = b.getCenter(V3(0, 0, 0));
+  for (const q of ps) { const r = m == null ? partFrom(partState(q), []) : mirrorOf(q, m, c); if (r) made.push(r); } if (!made.length) return;
   const g = made[0].id; for (const r of made) { r.grp = g; r.float = false; } moveGroup(made, toX, toZ || toX ? 0 : b.max.y - b.min.y + 2, toZ); if (hits(made)) { let up = 0; while (hits(made) && up < 200) { moveGroup(made, 0, 2, 0); up += 2; } } fall(made);
-  SB.sel = made[0]; SB.hold = made[0].grp; thunk(); toast(made.length > 1 ? 'Made again: ' + made.length + ' parts.' : 'Made again.'); sbRefresh();
+  SB.sel = made[0]; SB.hold = made[0].grp; thunk(); toast((m == null ? 'Made again' : 'Made again as its mirror image') + (made.length > 1 ? ': ' + made.length + ' parts.' : '.')); sbRefresh();
+}
+/* A mirror image is the same part with its own length reversed (its left end made its right), turned so that it stands as the reflection of the first: everything written down about
+   it (the cuts, the holes, the nails, the angled ends, the lines across it) is turned end for end, and its paint and carving are flipped onto the faces they now belong to. */
+const MM = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
+function mirrorOf(q, m, c) {
+  const o = partState(q), flipX = (P, j) => { const n = P.length; return P.map((_, i) => { const v = P[(n - i) % n].slice(); v[j] = -v[j]; return v; }); };      /* reversed so the outline still goes round anticlockwise: point i becomes n - i */
+  delete o.a; if (o.k) o.k = [-o.k[1], -o.k[0]];
+  if (o.h) o.h = o.h.map(h => { h = h.slice(); h[2] = -h[2]; if (h[0] === 0) h[1] = -h[1]; return h; });
+  if (o.n) o.n = o.n.map(n => { n = n.slice(); n[0] = -n[0]; n[3] = -n[3]; return n; });
+  if (o.m) o.m = o.m.filter(k => k.length <= 5).map(k => { k = k.slice(); if (!(k[2] & 1)) { k[0] = -k[0]; if (k.length === 5) k[4] = -k[4]; } return k; });      /* lines across it, and along it; a crow's foot or a short stroke is left off */
+  if (o.c) o.c = o.c.map(k => {
+    if (k.K) { const r = { K: k.K.map(v => { v = v.slice(); v[0] = -v[0]; if (v.length > 4) { if (UV[v[4]][0] === 0) v[5] = -v[5]; if (UV[v[4]][1] === 0) v[6] = -v[6]; } return v; }) }; if (k.sh) r.sh = k.sh; if (k.lo) { r.lo = [-k.hi[0], k.lo[1], k.lo[2]]; r.hi = [-k.lo[0], k.hi[1], k.hi[2]]; } return r; }
+    const r = Object.assign({}, k); if (k.x === 0) { r.r = [-k.r[1], -k.r[0]]; return r; }
+    const P = []; for (let i = 0; i + 1 < k.p.length; i += 2) P.push([k.p[i], k.p[i + 1]]); const j = UV[k.x][0] === 0 ? 0 : 1, n = P.length; r.p = [].concat(...flipX(P, j));
+    if (k.s) r.s = k.s.map(a => { const b = [n - a[1], n - a[0], a[2], a[3]]; b[2 + j] = -b[2 + j]; return b; }); return r; });
+  const S = MM[0].makeScale(m === 0 ? -1 : 1, 1, m === 2 ? -1 : 1), R = MM[1].makeRotationFromQuaternion(q.mesh.quaternion), M = MM[2].makeScale(-1, 1, 1), Q = new THREE.Quaternion().setFromRotationMatrix(R.premultiply(S).multiply(M));
+  const P = q.mesh.position.clone().sub(c).applyMatrix4(S).add(c); o.p = P.toArray(); o.q = Q.toArray();
+  const r = partFrom(o, []); if (!r) return null;
+  const flip = (src, up) => { const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const x = cv.getContext('2d'); x.translate(up ? 0 : cv.width, up ? cv.height : 0); x.scale(up ? 1 : -1, up ? -1 : 1); x.drawImage(src, 0, 0); return cv.toDataURL('image/png'); };
+  for (const key in q.art) { const L = q.art[key]; if (!L.mesh.visible || blankCv(L.cv)) continue; const k2 = key[0] === '0' ? (key[1] === '+' ? '0-' : '0+') : key, up = key === 'w';      /* on a dowel's round the length runs up the picture, on every flat face across it */
+    paintBack(r, k2, { d: flip(L.cv, up), ro: L.mesh.material.roughness, c: L.cut && !blankCv(L.cut) ? flip(L.cut, up) : undefined }); }
+  return r;
 }

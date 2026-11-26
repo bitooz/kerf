@@ -184,7 +184,7 @@ function sbKey(k, e) {
   const nudge = (x, z) => { sweep(ps, x, 0, z); if (!p.float) fall(ps); };
   if (ps.length > 1 && SB.hold !== p.grp && ['r', 't', 'f', 'x', 'n', 'delete', 'backspace', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'pageup', 'pagedown'].includes(k)) { toast('Only one part of a joined piece is selected. Double-click the piece with the Hand to pick up the whole of it.'); return true; }
   if (k === 'r') turn(ps, AXV[1], small); else if (k === 't') turn(ps, AXV[0], small); else if (k === 'f') turn(ps, AXV[2], small);
-  else if (k === 'g') sbGlue(p); else if (k === 'u') knock(p); else if (k === 'j') sbFit(p); else if (k === 'n') copyParts(p);
+  else if (k === 'g') sbGlue(p); else if (k === 'u') knock(p); else if (k === 'j') sbFit(p); else if (k === 'n') copyParts(p, e.shiftKey ? 0 : null);
   else if (k === 'x') { for (const q of ps) q.float = false; settleAll(); thunk(); }
   else if (k === 'delete' || k === 'backspace') { for (const q of ps) removePiece(q); settleAll(); sbRefresh(); }
   else if (k === 'arrowleft') nudge(-big, 0); else if (k === 'arrowright') nudge(big, 0); else if (k === 'arrowup') nudge(0, -big); else if (k === 'arrowdown') nudge(0, big);
