@@ -10,7 +10,7 @@ const [file, out, arg] = process.argv.slice(2);
 const roots = [process.env.PLAYWRIGHT_DIR, ...readdirSync(join(homedir(), '.npm/_npx')).map(d => join(homedir(), '.npm/_npx', d, 'node_modules/playwright'))].filter(d => d && existsSync(d));
 if (!roots.length) { console.error('No playwright package found (set PLAYWRIGHT_DIR).'); process.exit(1); }
 const { chromium } = createRequire(import.meta.url)(roots[0]);
-globalThis.ARG = arg; globalThis.readFileSync = readFileSync;      // a script may read a file it needs (a bench to load)
+globalThis.ARG = arg; globalThis.readFileSync = readFileSync; globalThis.writeFileSync = writeFileSync;      // a script may read a file it needs (a bench to load)
 const fn = (0, eval)('(' + readFileSync(file, 'utf8') + ')');
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=metal', '--enable-unsafe-swiftshader', ...(process.env.PW_ARGS || '').split(' ').filter(Boolean)] });      // PW_ARGS: more switches, e.g. --enable-features=WebMCP      // Playwright's headless shell: a plain program, with no window and no Dock icon (the Chrome app, even headless, shows in the Dock)
 const page = await (await browser.newContext()).newPage();

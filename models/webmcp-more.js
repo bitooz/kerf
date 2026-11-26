@@ -1,5 +1,5 @@
 // Kerf · more of an agent's cuts through WebMCP alone: an oak board turned to lie front to back, marked with the shirabiki and sawn with the ryoba with the waste on
-// the left; and a Ø38 dowel marked with the pencil and sawn with the dozuki. The only thing done outside the tools is the turn (R with the Hand, as a player).
+// the left; and a Ø38 dowel marked with the pencil and sawn with the dozuki. The turn is kerf_turn_part (R, as a player presses it).
 // PW_ARGS=--enable-features=WebMCP node models/run-pw.mjs models/webmcp-more.js /tmp/kerf-webmcp-more.json [page url]      pictures: /tmp/kerf-shots/webmcp-more-*.jpg
 async (page) => {
   const url = globalThis.ARG || 'http://127.0.0.1:8765/index.html', out = '/tmp/kerf-shots/webmcp-more-', errs = [], r = { calls: [] };
@@ -12,7 +12,7 @@ async (page) => {
   const parts = async () => JSON.parse(await call('kerf_read_bench', {})).parts;
   await call('kerf_open_workshop', { plan: 'free' });
   const oak = JSON.parse((await call('kerf_take_timber', { stock: 'b6', species: 'oak' })).split('\n').slice(1).join('\n'));
-  await page.keyboard.press('r'); await page.waitForTimeout(600);
+  await call('kerf_turn_part', { part: oak.part, axis: 'vertical', degrees: 90 });
   r.oakLies = (await parts()).find(p => p.part === oak.part);
   await call('kerf_pick_tool', { tool: 'shirabiki' });
   r.oakMark = await call('kerf_mark_line', { part: oak.part, at_cm: 25.5 });
