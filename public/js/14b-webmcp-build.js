@@ -157,9 +157,9 @@ async function drill(a, signal) {
     if (SB.drill && SB.drill !== d0) next = SB.drill;
   } finally { ptr('pointerup', PT.x, PT.y); }
   await frames(2); const words = saidSince(said), w = p.mesh.localToWorld(V3(h.p[0], h.p[1], h.p[2]));
-  if (h.depth < 0.05) no(words || 'No hole was made.'); AG.last = p.id;
+  if (h.depth < 0.05) no(words || 'No hole was made.'); const q = p.gone ? SB.pieces.find(o => o.holes.includes(h)) || SB.sel : p; if (q) AG.last = q.id;      /* a hole can make the game re-make a part (an angled end becomes a cut like any other): it has a new number then */
   return 'Drilled a ' + r2(h.d * 10) + ' mm hole into the ' + s.s.f + ' of part ' + p.id + ', ' + (h.through ? 'right through' : r2(h.depth * 10) + ' mm deep') + ', its centre at ' + json(around(s.s, w)).replace(/\n ?/g, ' ') + ' (asked ' + json(Object.fromEntries(['from_left_cm', 'from_front_cm', 'from_bottom_cm'].filter(k => a[k] != null).map(k => [k, a[k]]))).replace(/\n ?/g, ' ') + ').' +
-    (next ? '\nThe bit went on into part ' + next.p.id + ' behind it, ' + r2(next.h.depth * 10) + ' mm.' : '') + (hint ? '\nThe game said, before it went in: ' + hint : '') + (words ? '\nThe game said: ' + words : '');
+    (next ? '\nThe bit went on into part ' + next.p.id + ' behind it, ' + r2(next.h.depth * 10) + ' mm.' : '') + (hint ? '\nThe game said, before it went in: ' + hint : '') + (words ? '\nThe game said: ' + words : '') + (q && q !== p ? '\nPart ' + p.id + ' is now part ' + q.id + '.' : '');
 }
 
 /* ---------- joining */
