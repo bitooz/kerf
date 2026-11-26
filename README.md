@@ -36,7 +36,9 @@ The page is `public/index.html`, its looks are `public/style.css`, and the game 
 | `11b-undo.js` | Undo and redo: the bench as it stood before each thing done to it |
 | `12-export.js` | GLB, OBJ and FBX |
 | `13-start.js` | The start screen, the first frame, and `window.__shop`, a handle for testing from the console |
-| `14-webmcp.js` | The bench offered to an AI agent in the browser through WebMCP; it does nothing where the browser has no WebMCP |
+| `14-webmcp.js` | The bench offered to an AI agent in the browser through WebMCP: reading the bench, timber, tools, marking, sawing, the check, undo. It does nothing where the browser has no WebMCP |
+| `14b-webmcp-build.js` | WebMCP: looking at the bench, moving and turning parts, drilling, glue, nails, the mallet |
+| `14c-webmcp-work.js` | WebMCP: chisel, fret saws, finishes, paint and carving, words cut in, sanding, planes, rasps |
 
 `npm run build` (`node build.mjs`, no dependencies) writes all of it into one page, `dist/index.html`, with the scripts inside a function of their own, and copies the tools' models to `dist/assets/toolpack.js`. The page and that one file are what go online.
 
@@ -101,22 +103,38 @@ Limits on links, set at the top of `src/worker.js`: 2 MB a bench and 400 KB its 
 
 ## For an AI agent in the browser (WebMCP)
 
-Where the browser has WebMCP (`document.modelContext`, or `navigator.modelContext` as it was first called), the page registers eight tools an agent in the browser can call, in `14-webmcp.js`. Anywhere else that file does nothing, and the game is as it was.
+Where the browser has WebMCP (`document.modelContext`, or `navigator.modelContext` as it was first called), the page registers 23 tools an agent in the browser can call to build anything a player can, in `14-webmcp.js`, `14b-webmcp-build.js` and `14c-webmcp-work.js`. Anywhere else those files do nothing, and the game is as it was.
 
 | Tool | What it does |
 | --- | --- |
-| `kerf_read_bench` | The screen that is open, the plan and its cut list with how many of each part are made, the tool in hand, and every part: its id, species, stock, length, how it lies, its pencil lines |
-| `kerf_open_workshop` | Opens the workshop with one of the 13 plans, or free build, as a card among the plans does |
-| `kerf_take_timber` | Pulls a 120 cm length of any stock, in pine, oak or walnut, as the timber rack does |
-| `kerf_pick_tool` | Takes any tool from the chest, and says what it does and how a player uses it |
-| `kerf_mark_line` | With the pencil or the shirabiki: a line across a part lying down, at a distance from its left end, square or at one of the saw's angles |
-| `kerf_saw` | With a saw: across a part lying down, on the pencil line there (the kerf on the waste side) or, with no line, at the place set with the arrow keys; stroked until it comes apart |
-| `kerf_check_plan` | The report that Check against plan gives |
-| `kerf_undo` | Takes back the last thing done, as Cmd+Z does |
+| `kerf_read_bench` | The screen that is open; the plan, its cut list with how many of each part are made, and where each part of its see-through model stands; the tool in hand; the joined pieces; every part with its id, stock, length, how it lies, its box on the bench, which way it runs, its lines, holes, nails, finish |
+| `kerf_open_workshop` | One of the 13 plans, or free build |
+| `kerf_take_timber` | A 120 cm length of any stock, in pine, oak or walnut |
+| `kerf_pick_tool` | Any tool from the chest; the action tools also take a `tool` argument and pick it themselves |
+| `kerf_mark_line` | Pencil or knife: a line across at a distance from the left end (square or at an angle), or along at a distance from the front edge |
+| `kerf_saw` | A straight saw: across, square or at up to 45°, or along the grain (a rip); on the line there, the kerf on the waste side |
+| `kerf_drill` | Any drill and bit, into a face at a spot, to a depth or right through |
+| `kerf_move_part` | The Hand's drag across the bench: solid parts, snapping, climbing, a dowel finding its hole, let go at the end |
+| `kerf_nudge_part` | The arrow keys and Page Up and Down: millimetre steps in x, y and z, lifted and held in the air until let go |
+| `kerf_turn_part` | R, T and F: about the vertical, x or z axis, by 15° steps |
+| `kerf_glue`, `kerf_nail`, `kerf_mallet` | Glue where flat faces meet or a peg sits in its hole; nails set and struck home; a blow that drives a joint home or knocks a part loose |
+| `kerf_chisel` | A rectangle on a face chopped to a depth or through: mortise, housing, notch, dovetail |
+| `kerf_fret_cut` | The coping saw, mawashibiki or wire saw round a ready shape or a line drawn by hand: openings, curves, the slopes of a gable |
+| `kerf_finish`, `kerf_draw`, `kerf_inscribe` | Oils, stains and lacquers; paint, carving and burning along a path; words cut in |
+| `kerf_rub` | Sanding, planes, spokeshaves, rasps: strokes over a spot |
+| `kerf_view` | The view turned to the bench or a piece from any side, and a picture of it (a JPEG data URL) |
+| `kerf_scrap`, `kerf_check_plan`, `kerf_undo` | Delete, the plan's report, Cmd+Z |
 
-The agent plays the same game a player does. Its marks and cuts are made by the pointer and the keys: the view turns to look down on the part with its length across the screen, the pointer comes over the place, the arrow keys set it to the half millimetre, and the pencil is dragged along the square, or the saw clicked in and stroked up and down at a steady 600 pixels a second until the part comes apart. What the game says to a player, the hint before the tool goes down and anything it says after, is what the agent is told, in the same words, and where the game says no, the tool answers "Not done:" and why. Lengths along a part are measured from its left end, the end on the left as the bench is seen from the front (for a part lying front to back, its front end). One action runs at a time, and only while the tab is in front, since the game only moves while it is drawn. Moving the mouse over the bench while the agent saws gets in its way.
+The agent plays the same game a player does. Marks, cuts, holes, recesses, outlines, glue, nails, paint and strokes are made by the pointer and the keys: the view turns to look at the face, the pointer comes over the spot and has to land there on that part, the arrow keys set a line or a cut to the half millimetre, and the pencil is dragged, the saw clicked in and stroked at a steady 600 pixels a second, the drill held or cranked, the chisel struck. Moving and turning go through the same steps as the Hand's drag and the R, T, F, arrow, Page and X keys, since a drag in three dimensions cannot be made with a mouse's two. What the game says to a player, the hint before the tool goes down and anything it says after, is what the agent is told, in the same words, and where the game says no, the tool answers "Not done:" and why.
 
-To try it, a Chrome with WebMCP turned on (`chrome://flags/#enable-webmcp-testing`, or Playwright's Chromium with `--enable-features=WebMCP`). `models/webmcp-play.js` plays a cutting board through the tools alone: `PW_ARGS=--enable-features=WebMCP node models/run-pw.mjs models/webmcp-play.js /tmp/kerf-webmcp.json [address]`. Run without `PW_ARGS` it checks that the page has no WebMCP and still starts. In an ordinary Chrome the tools appear only on an address that has joined Chrome's WebMCP origin trial: a token is made for one origin, and the Worker sends the one for the address asked for in an `Origin-Trial` header when the secret `ORIGIN_TRIALS` holds them (`{"kerf.bekr.uz": "<token>"}`, set with `npx wrangler secret put ORIGIN_TRIALS`).
+Places are in cm on the bench: x from its left to its right, y up from its top, z from its back to its front (the player stands at the front). A spot on a part is a face named by the way it looks (top, front, back, left, right) and cm from the part's box (`from_left_cm`, `from_front_cm`, `from_bottom_cm`). Along a part lying down, lengths are from its left end, the end on the left as the bench is seen from the front (for a part lying front to back, its front end); across it, from its front edge. One action runs at a time, and only while the tab is in front, since the game only moves while it is drawn. Moving the mouse over the bench while the agent works gets in its way.
+
+To try it, a Chrome with WebMCP turned on (`chrome://flags/#enable-webmcp-testing`, or Playwright's Chromium with `--enable-features=WebMCP`), or kerf.bekr.uz in a Chrome that has the origin trial (the Worker sends the token for the address asked for in an `Origin-Trial` header, from the secret `ORIGIN_TRIALS`, `{"kerf.bekr.uz": "<token>"}`). Tests, each through the tools alone, with `PW_ARGS=--enable-features=WebMCP node models/run-pw.mjs <script> <out.json> [address]`:
+
+- `models/webmcp-birdhouse.js`: the Birdhouse plan from rack timber to a glued-up house, 100 of 100, one piece of seven parts each on the plan model's box, pictures from the front, the side and three-quarters
+- `models/webmcp-work.js`: every other tool asked to change the bench, 32 steps, with the game's refusals
+- `models/webmcp-play.js`: a cutting board, and the refusals; without `PW_ARGS` it checks that the page has no WebMCP and still starts
+- `models/webmcp-more.js`: oak turned front to back with the ryoba, a dowel with the dozuki
 
 ## Controls in the lesson
 
