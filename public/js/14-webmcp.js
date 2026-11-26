@@ -140,9 +140,9 @@ function onTop(p, x, lat, tf, abs) {                         // a point on the p
 }
 function screenOf(w) { const v = w.clone().project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; }
 async function settleCam() { const last = V3(0, 0, 0); for (let i = 0; i < 90; i++) { await frame(); if (i > 3 && camera.position.distanceTo(last) < 0.01) break; last.copy(camera.position); } await frames(2); }
-async function lookDown(p, x, pol) {                         // the view turned to look down on the part at x, its length across the screen, its left end on the left
+async function lookDown(p, x, pol, dmin) {                   /* dmin: far enough back to see this much of it (a line along the whole part) */                         // the view turned to look down on the part at x, its length across the screen, its left end on the left
   const { right } = ends(p), c = onTop(p, x, 0, topFace(p)), wide = p.st.kind === 'box' ? Math.max(p.st.w, p.st.t) : p.st.r * 2;
-  cam.t.copy(c); cam.pan.set(0, 0, 0); cam.uaz = cam.upol = 0; cam.az = Math.atan2(-right.z, right.x); cam.pol = pol; cam.d = clamp(wide * 2.6, 28, 110); cam.zoom = 1; cam.fast = 3; await settleCam();
+  cam.t.copy(c); cam.pan.set(0, 0, 0); cam.uaz = cam.upol = 0; cam.az = Math.atan2(-right.z, right.x); cam.pol = pol; cam.d = clamp(Math.max(wide * 2.6, dmin || 0), 28, 150); cam.zoom = 1; cam.fast = 3; await settleCam();
 }
 async function pointAt(p, w) {                               // the pointer brought over a point of the part: it has to land on that part, as the player's would
   SB.fine = S.fine = null; const [x, y] = screenOf(w);      /* a reading set with the arrows before is let go, as moving the pointer away lets it go */
@@ -170,7 +170,7 @@ async function markLine(a) {
   if (!along) { cm = Number(a.at_cm); if (!(cm > 0 && cm < p.L)) no('Part ' + p.id + ' is ' + cmOf(p.L) + ' long. Give at_cm between 0 and ' + r2(p.L) + '.'); x = toLocal(p, cm); }
   else { cm = Number(a.at_mm) / 10; if (!(cm > 0 && cm < wl)) no('The face that is up on part ' + p.id + ' is ' + r2(wl * 10) + ' mm across. Give at_mm between 0 and ' + r2(wl * 10) + '.'); z = toSide(p, tf.lat, cm); }
   await setAngle(along || a.angle_deg == null ? 0 : Number(a.angle_deg), () => SB.mang); if (SB.mflip !== along) key('c');      // C: the other way, here along the part
-  await lookDown(p, x, 0.3);
+  await lookDown(p, x, 0.3, along ? p.L * 1.15 : 0);
   let s0, e0;
   if (!along) { const ea = onTop(p, x, -0.97, tf), eb = onTop(p, x, 0.97, tf), A = screenOf(ea), B = screenOf(eb); [s0, e0] = A[1] < B[1] ? [ea, eb] : [eb, ea]; }      // from the far edge to the near one
   else { const L0 = toLocal(p, 0.15), L1 = toLocal(p, p.L - 0.15); s0 = onTop(p, L0, z, tf, true); e0 = onTop(p, L1 + (L1 - L0) * 0.06, z, tf, true); }      // from the left end to past the right one
@@ -195,13 +195,13 @@ async function saw(a, signal) {
     lyingDown(p); const cm = along ? Number(a.at_mm) / 10 : Number(a.at_cm);
     if (!along && !(cm > 0 && cm < p.L)) no('Part ' + p.id + ' is ' + cmOf(p.L) + ' long. Give at_cm between 0 and ' + r2(p.L) + '.');
     if (along && !(cm > 0 && cm < wl)) no('The face that is up on part ' + p.id + ' is ' + r2(wl * 10) + ' mm across. Give at_mm between 0 and ' + r2(wl * 10) + '.');
-    for (let i = 0; i < 3 && (along ? SB.line !== 'along' : SB.line === 'along'); i++) key('c');      // C: the saw takes the line along the grain, or the one it is brought to
     if (!along) await setAngle(a.angle_deg == null ? 0 : Number(a.angle_deg), () => SB.ang);
     const back = along ? a.waste === 'back' : a.waste === 'left', waste = along ? (back ? 'back' : 'front') : (back ? 'left' : 'right');
     let x = 0, z = 0, ws;
     if (!along) { x = toLocal(p, cm); ws = (back ? -1 : 1) * -E.s; await lookDown(p, x, 0.55); }
     else { const s = across(p, tf.lat); z = toSide(p, tf.lat, cm); ws = back ? -s.sg : s.sg; await lookDown(p, 0, 0.55); }      /* s.sg: which way along its own axis the front is */
     const off = Math.min(0.1, t.kerf / 2), [px, py] = await pointAt(p, along ? onTop(p, 0, clamp(z + ws * off, -wl / 2 + 0.02, wl / 2 - 0.02), tf, true) : onTop(p, clamp(x + ws * off, -p.hx + 0.02, p.hx - 0.02), 0, tf));   /* a millimetre to the waste side of the place, and on the wood */
+    for (let i = 0; i < 4 && (along ? SB.line !== 'along' : SB.line === 'along'); i++) { key('c'); await frames(2); }      /* C: the saw takes the line along the grain, or the one it is brought to. Pressed with the pointer over the part, a frame apart: which it gives depends on the way it reads the part there */
     const at = along ? z : x, line = p.marks.find(m => !m.kind && (along ? m.along && (m.a || 2) === tf.lat && Math.abs(m.z - z) < 0.051 : !m.along && Math.abs(m.x - x) < 0.051));
     if (line && CATCH.on && CATCH.m === line) how = 'on your line, the kerf on its ' + waste + ' side';
     else { await fineTo(at + ws * t.kerf / 2); how = 'with no line there (set with the arrow keys), the kerf on the ' + waste + ' side of the place'; }
