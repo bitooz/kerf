@@ -68,13 +68,16 @@ function convexParts(pts) {                                  // ear clipping, th
 function cutShapes(cut) {                                    // the convex shapes a cut is made of, each a list of planes facing outward
   if (cut.K) return [{ pl: cut.K.map(k => { const pl = mkPlane(k, k[3], k.length > 4 ? { ax: k[4], c: [k[5], k[6]] } : null); if (cut.sh) pl.sh = cut.sh; return pl; }), lo: cut.lo || null, hi: cut.hi || null }];   // sh: the inside of a slot, in shadow
   const [iu, iv] = UV[cut.ax], P = cut.pts, n = P.length, arc = i => { for (const a of cut.arcs || []) if (a[0] <= a[1] ? i >= a[0] && i < a[1] : i >= a[0] || i < a[1]) return a; return null; }, out = [];
-  const ends = [mkPlane(cut.ax === 0 ? [1, 0, 0] : cut.ax === 1 ? [0, 1, 0] : [0, 0, 1], cut.a1), mkPlane(cut.ax === 0 ? [-1, 0, 0] : cut.ax === 1 ? [0, -1, 0] : [0, 0, -1], -cut.a0)], side = new Map();
+  const ends = [mkPlane(cut.ax === 0 ? [1, 0, 0] : cut.ax === 1 ? [0, 1, 0] : [0, 0, 1], cut.a1), mkPlane(cut.ax === 0 ? [-1, 0, 0] : cut.ax === 1 ? [0, -1, 0] : [0, 0, -1], -cut.a0)], side = new Map(), line = [];
+  const onLine = (n, d) => { const l = Math.hypot(n[0], n[1], n[2]); for (const q of line) if (Math.abs(q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2] - l) < 1e-8 * l && Math.abs(q.d - d / l) < KT) return q; return null; };      /* edges of different pieces that lie on one straight line (a row of teeth along a strip) are one plane too, to a hair: else the strip and its teeth are not seen to hold together */
   for (const poly of convexParts(P)) { const pl = [], lo = [0, 0, 0], hi = [0, 0, 0]; lo[cut.ax] = cut.a0; hi[cut.ax] = cut.a1; lo[iu] = lo[iv] = Infinity; hi[iu] = hi[iv] = -Infinity;
     for (let k = 0; k < poly.length; k++) { const i = poly[k], j = poly[(k + 1) % poly.length], a = P[i], b = P[j]; lo[iu] = Math.min(lo[iu], a[0]); hi[iu] = Math.max(hi[iu], a[0]); lo[iv] = Math.min(lo[iv], a[1]); hi[iv] = Math.max(hi[iv], a[1]);
       const key = Math.min(i, j) + '.' + Math.max(i, j); let s = side.get(key);                     // a line shared by two pieces is one plane, so that the two faces it makes can be told to be the same
-      if (!s) { const nn = [0, 0, 0]; nn[iu] = b[1] - a[1]; nn[iv] = -(b[0] - a[0]); const pt = [0, 0, 0]; pt[iu] = a[0]; pt[iv] = a[1]; const ar = j === (i + 1) % n ? arc(i) : null;
-        s = { pl: mkPlane(nn, kdot(nn, pt), ar ? { ax: cut.ax, c: [ar[2], ar[3]] } : null), i }; side.set(key, s); pl.push(s.pl); }
-      else pl.push({ n: s.pl.n.map(x => -x), d: -s.pl.d, sm: null, twin: s.pl }); }
+      if (!s) { const nn = [0, 0, 0]; nn[iu] = b[1] - a[1]; nn[iv] = -(b[0] - a[0]); const pt = [0, 0, 0]; pt[iu] = a[0]; pt[iv] = a[1]; const ar = j === (i + 1) % n ? arc(i) : null, d0 = kdot(nn, pt);
+        const same = ar ? null : onLine(nn, d0), back = ar || same ? null : onLine(nn.map(x => -x), -d0);
+        if (same || back) { s = { pl: same || back, i, tw: !!back }; side.set(key, s); pl.push(back ? { n: back.n.map(x => -x), d: -back.d, sm: null, twin: back } : same); }
+        else { s = { pl: mkPlane(nn, d0, ar ? { ax: cut.ax, c: [ar[2], ar[3]] } : null), i }; side.set(key, s); pl.push(s.pl); if (!ar) line.push(s.pl); } }
+      else pl.push(s.tw ? s.pl : { n: s.pl.n.map(x => -x), d: -s.pl.d, sm: null, twin: s.pl }); }
     pl.push(ends[0], ends[1]); out.push({ pl, lo, hi }); }
   const sh = cut.sh || 0.86; ends[0].sh = ends[1].sh = sh; for (const s of side.values()) s.pl.sh = sh; return out;
 }
