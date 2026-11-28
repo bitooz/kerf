@@ -1,6 +1,16 @@
 # Kerf
 
-The kerf is the wood a saw blade takes away. The game was first called Measure Twice; the folder, the Worker and its storage still carry that name, because renaming them would cut the game off from the benches players have saved.
+<p align="center"><a href="docs/media/kerf-demo.mp4"><img src="docs/media/kerf-demo.gif" width="720" alt="Kerf in 30 seconds: a board sawn to a pencil line with the mouse, then an AI agent building a dragon-house front through WebMCP tool calls"></a><br><sub>30 seconds, sped up in places. <a href="docs/media/kerf-demo.mp4">The video as MP4</a>.</sub></p>
+
+**A hand-tool woodworking bench in the browser, built with three.js, that AI agents can play too.** You mark against a steel rule, saw to the line, plane, chisel, drill, fret-cut, glue and nail real-size timber with 50 hand tools, and every cut is a real cut in the solid. The same bench is offered to AI agents through [WebMCP](https://github.com/webmachinelearning/webmcp): 25 tools for taking timber, marking, sawing, drilling, placing and gluing parts, and looking at the result. An agent builds with the same rules a player does.
+
+**Play it at [kerf.bekr.uz](https://kerf.bekr.uz)** (desktop Chrome, Edge, Firefox or Safari). Or open `public/index.html` from a clone: there is nothing to install.
+
+<p align="center"><img src="docs/media/agent-dragon-birdhouse.jpg" width="560" alt="A birdhouse with a shingled roof, arched windows and crossed bargeboards ending in carved dragon heads, on the Kerf bench"><br><sub>A dragon birdhouse an AI agent built in Kerf through WebMCP calls alone: 36 parts, sawn, fret-cut, drilled, placed and glued, with no hand on the mouse.</sub></p>
+
+The code and the tools' models are MIT-licensed (see [LICENSE](LICENSE)). The reference photographs in `models/refs/` are not: each keeps its own Creative Commons or public-domain licence, listed in [models/refs/README.md](models/refs/README.md).
+
+The kerf is the wood a saw blade takes away. The game was first called Measure Twice; the Worker, its storage and `package.json` still carry that name, because renaming them would cut the game off from the benches players have saved.
 
 A hand-tool woodworking bench for the desktop browser, in three.js. It has two parts:
 
@@ -70,7 +80,7 @@ Every tool in the chest, the lesson's saw, drill, sanding block, pencil and rule
 | `tools.glb`, `tools.json` | What Blender wrote: one GLB of all the tools, each a node named as in the game, in metres, with PBR materials and the maps inside; and each tool's size and triangle count |
 | `pack.mjs` | Turns `tools.glb` into `public/toolpack.js`: the same meshes in 16 and 8 bits, written as differences so that they gzip small, with the same pictures. A bruise, which is modelled as faces of a darker wood, is turned back into the wood round it here, with the darkening spread softly into the vertices: as faces it showed in the game as hard-edged patches |
 | `run.sh`, `final.sh`, `sheet.py` | Run Blender on a rented GPU machine over SSH: a few tools for review, or the whole pass |
-| `refs/` | A photograph of each real tool from Wikimedia Commons, with `credits.json` |
+| `refs/` | A photograph of each real tool from Wikimedia Commons, with `credits.json`. These keep their own licences, not MIT: see `refs/README.md` |
 | `review/tiles/` | Blender's four renders of each tool from the last whole pass |
 | `capture.js`, `contact.mjs`, `verdicts.json`, `contact-sheet.html` | The contact sheet: each tool's photograph beside its Blender render and the game's own picture of it, with what was judged of each |
 | `smoke.js`, `lesson.js` | Checks to run with Playwright after any change: every tool is picked up and used on a board, a board is sawn in two, a hole is drilled; and the whole stool lesson is played through, from the first pencil line to the report |
