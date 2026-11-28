@@ -6,7 +6,6 @@ Not posted. Before posting:
 - Upload `docs/media/kerf-demo.mp4` into the post where it says so: Discourse plays an uploaded MP4 inline. Or use `docs/media/kerf-demo.gif`, about 30 s long.
 - Add `docs/media/agent-dragon-birdhouse.jpg` where it says so.
 - Category **Showcase**. Possible tags: `webgl`, `game`, `ai`.
-- Check that WebMCP is still behind a flag in Chrome (`--enable-features=WebMCP` was needed for the video) before saying so.
 - Check the numbers against the game as it stands on the day: 50 tools in the chest, 52 models, 25 WebMCP tools, 13 plans, three.js r128.
 
 ---
@@ -26,9 +25,9 @@ There is a short lesson that builds a four-legged stool and grades it against th
 
 ### Agents can play it too
 
-Where the browser exposes WebMCP (`document.modelContext`; in Chrome it is still behind a flag), the page registers 25 tools: take timber, mark a line, saw, drill, fret-cut a shape, place, copy or mirror a part, glue, nail, look at the bench, undo. They go through the same pointer, the same solid wood and the same rules as a player. A saw the game could not put on the part says so (`Not done: The pointer does not land on part 1 there.`), and the agent has to read the reply and try again.
+Where the browser exposes WebMCP (`document.modelContext`), the page registers 25 tools. kerf.bekr.uz is registered for Chrome's WebMCP origin trial, so in Chrome 149 and later they are there with no flag to turn on. The tools are: take timber, mark a line, saw, drill, fret-cut a shape, place, copy or mirror a part, glue, nail, look at the bench, undo. They go through the same pointer, the same solid wood and the same rules as a player. A saw the game could not put on the part says so (`Not done: The pointer does not land on part 1 there.`), and the agent has to read the reply and try again.
 
-The second half of the video is `models/webmcp-dragon.js`, a build an AI agent wrote, run call by call through those tools: a gable with a 60° point and an arched window, a lattice of sixteen diamonds, a sawtooth shingle strip copied into rows, and two mirrored bargeboards with dragon heads, all cut with the coping saw. In a longer session an AI agent built this whole birdhouse with those tools alone, 36 parts, sawn, fret-cut, drilled, placed and glued:
+The video opens on what comes out of `models/webmcp-dragon.js`, a build an AI agent wrote, and then shows it being run call by call through those tools: a gable with a 60° point and an arched window, a lattice of sixteen diamonds, a sawtooth shingle strip copied into rows, and two mirrored bargeboards with dragon heads, all cut with the coping saw. The lesson by hand comes after. In a longer session an AI agent built this whole birdhouse with those tools alone, 36 parts, sawn, fret-cut, drilled, placed and glued:
 
 [upload docs/media/agent-dragon-birdhouse.jpg here]
 
