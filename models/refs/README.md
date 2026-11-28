@@ -1,10 +1,10 @@
 # Reference photographs
 
-These photographs of real tools come from Wikimedia Commons. They are **not** covered by the MIT licence of the rest of this repository: each keeps its own licence, given below and, with what it shows, in `credits.json`. They are kept here scaled down to 640 pixels wide, as references to compare each tool's model with the real thing. The same photographs appear, scaled down, inside `../contact-sheet.html`, under the same licences.
+These photographs of real tools come from Wikimedia Commons. They are **not** covered by the MIT licence of the rest of this repository: each keeps its own licence, given below and, with what it shows, in `credits.json`. They are kept here scaled down to 640 pixels wide, as references to compare each tool's model with the real thing. `run.sh review` puts each one beside the renders of its tool.
 
 If you reuse one, credit its author and keep its licence (for CC BY-SA, share your changes to it under the same licence).
 
-Two frames from woodworking videos, which `notes.md` and `saw-down-film.js` mention as `film-saw-down-1.jpg` and `film-saw-down-2.jpg`, were used as references while the game was made. They are not included here because they are not freely licensed; the notes say which videos and times they came from.
+Frames from woodworking videos were also used as references while the game was made. They are not included, because they are not freely licensed.
 
 | File | Original | Author | Licence |
 |---|---|---|---|

@@ -72,12 +72,12 @@ function downStop(p, e, from) { const H = p.hx * 2; let d = H; for (const m of p
 const endDown = (p, pk) => loose(p) && faceOf(pk).ax === 0 && !!sawWay(p, false).down;
 const sawAngle = (p, e, a) => Math.abs(e.y) < 0.978 ? 0 : a;      // a dowel that has rolled, or a board on its edge, is sawn square: the angle is set about the part's own up, which is then not the room's
 const sawHalf = (p, v) => Math.abs(v.x) * p.hx + (p.st.kind === 'box' ? Math.abs(v.y) * p.hy + Math.abs(v.z) * p.hz : Math.hypot(v.y, v.z) * p.hy);      // half the part's size along a direction of its own frame: how deep the cut goes is twice this along the way in. A dowel is as deep whichever way round it lies
-/* A saw is held as on film (notes.md): over the wood, the handle up toward the sawyer and the toe set on the far corner, the blade rising from it toward the hand; so it shows
+/* A saw is held as on film: over the wood, the handle up toward the sawyer and the toe set on the far corner, the blade rising from it toward the hand; so it shows
    which way the cut will go, and nothing of it is down in the bench. In the cut it is down in the kerf at the line, the teeth at the depth reached, near level: the handle is
    raised only as far as the toe can dip and stay above the underside of the wood, which is less and less as the cut goes down. SAWTILT: how steeply each is held over the wood
    (a Western panel saw near 40°, a frame saw a little less, a ryoba lower, a dozuki almost level). SAWTOE: how far each model's toe runs out past its origin. SAWTEETH: how far
    the lowest of the saw (the points of the teeth; the frame saw's handles) stands below the model's origin. The handle is on the side the view is from. Down into the end
-   of a part stood up (Sellers sawing a tenon's cheek, notes.md) the saw starts near level across the top, the handle a little high, a third of the angle it is held at
+   of a part stood up (Sellers sawing a tenon's cheek) the saw starts near level across the top, the handle a little high, a third of the angle it is held at
    across a board, and is about level in the cut; looked at from higher than the film's low eye, the handle is raised to pass just over the eye line (held lower, a saw pointing
    straight back at you would have its handle across the work in front of your eye), no higher than across a board.
    e: the way in (sawWay), or for the flush cut the side of the part as a number. y over the half thickness is a saw over the wood; under it, a saw in its cut, that far down. */

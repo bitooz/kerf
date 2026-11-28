@@ -1,6 +1,6 @@
 // Kerf · runs one of the Playwright scripts in models/ (a file that is one `async (page) => {...}` function) from the shell, in headless Chrome,
 // and writes what it returns to a file. The scripts are otherwise run through the Playwright MCP tool, which cannot write files.
-// node models/run-pw.mjs models/tool-audit.js /tmp/kerf-audit.json [ARG]   (ARG reaches the script as globalThis.ARG; PW_ARGS='--enable-features=WebMCP' adds switches to the browser)
+// node models/run-pw.mjs models/smoke.js /tmp/kerf-smoke.json [ARG]   (ARG reaches the script as globalThis.ARG; PW_ARGS='--enable-features=WebMCP' adds switches to the browser)
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'fs';
 import { homedir } from 'os';
 import { join } from 'path';

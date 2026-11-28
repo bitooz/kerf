@@ -1,6 +1,6 @@
 // Kerf · The T-slot (keyhole) cutter: a disc on a thin shank, put in the drill in place of a bit. It goes down into a hole, opens it out, and is run along under the face.
 'use strict';
-/* As on film (notes.md: Infinity's keyhole and T-slot bits, Woodworker's Journal): the cutter is plunged at one end, slid along, and comes back to the entry to be lifted out, since
+/* As on film (Infinity's keyhole and T-slot bits, Woodworker's Journal): the cutter is plunged at one end, slid along, and comes back to the entry to be lifted out, since
    its head is caught under the face. What it leaves is a round entry, a narrow slot at the face as wide as the shank, and under it a wider channel as wide as the head: a
    wheel or a button-headed peg dropped in at the entry runs along the channel and cannot be lifted out anywhere but there.
    The cut is two stacked prisms of the usual kind (cutShapes): the neck from the face down to the channel, the channel from there to the floor; the entry is a third, the

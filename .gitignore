@@ -2,3 +2,6 @@ dist/
 node_modules/
 .wrangler/
 .playwright-mcp/
+models/review/
+models/vast-out/
+models/__pycache__/

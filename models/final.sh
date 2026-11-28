@@ -1,6 +1,6 @@
 #!/bin/sh
 # Kerf · tool models: the whole pass, on the rented GPU machine (ssh alias vast-kerf): build every tool from every tools_*.py,
-# render each from four sides (models/review/tiles/<id>_<0-3>.jpg, for the contact sheet), bake the shade into the vertices,
+# render each from four sides (models/review/tiles/<id>_<0-3>.jpg, to look at), bake the shade into the vertices,
 # write models/tools.glb, and pack it into public/toolpack.js.   ./final.sh [norender]
 set -e
 cd "$(dirname "$0")"
