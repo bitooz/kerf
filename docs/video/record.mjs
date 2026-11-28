@@ -1,8 +1,9 @@
 // Kerf · records the frames of the demo video in headless Chrome, one page at a time (the machine it was made on has 8 GB of memory).
-// Three takes, each in a browser context of its own so that no bench is carried from one to the next:
+// Three takes, each in a browser context of its own so that no bench is carried from one to the next (the video shows them as orbit, agent, lesson):
 //   1. lesson  - models/lesson.js plays the stool lesson with the mouse and keys a player uses: pencil, rule, saw, sanding block, drill
 //   2. agent   - models/webmcp-dragon.js, a build an AI agent wrote, replays a dragon-house front through the page's WebMCP tools alone; each call is shown as it is made
-//   3. orbit   - the camera sweeps across the front of what the agent built, then the closing card
+//   3. orbit   - the camera sweeps across the front of what the agent built (the video opens on it), then the closing card
+// Every label is in normal case: the game's stylesheet sets some of its own in capitals, which is turned off while filming.
 // Frames come from Chrome's screencast (what the page actually painted), at a rate set per take, into <frames>/<take>/NNNNN.jpg.
 // docs/video/make.sh turns them into docs/media/kerf-demo.mp4 and the README's GIF.
 //
@@ -31,14 +32,15 @@ const overlay = () => {
   const css = `#rec-cap{position:fixed;left:28px;bottom:26px;z-index:99999;font:600 26px/1.25 "Zilla Slab",Rockwell,Georgia,serif;color:#efe7d3;background:rgba(21,18,15,.82);padding:12px 20px 13px;border-radius:6px;border-left:5px solid #c2452d;max-width:62%;pointer-events:none;transition:opacity .4s}
 #rec-cap small{display:block;font:500 16px/1.35 system-ui,sans-serif;color:#cfc6b2;margin-top:4px}
 #rec-tick{position:fixed;right:22px;top:22px;z-index:99999;width:420px;font:12.5px/1.45 ui-monospace,Menlo,monospace;color:#e8e0cc;background:rgba(21,18,15,.84);border-radius:6px;padding:10px 14px 12px;pointer-events:none}
-#rec-tick b{display:block;font:600 13px system-ui,sans-serif;color:#c9a04a;letter-spacing:.04em;margin-bottom:6px}
+#rec-tick b{display:block;font:600 13px system-ui,sans-serif;color:#c9a04a;margin-bottom:6px}
+*,*::before,*::after{text-transform:none !important}
 #rec-tick div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.55}#rec-tick div:last-child{opacity:1;color:#fff}
 #rec-tick i{font-style:normal;color:#9fd0a9}
 #rec-end{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(21,18,15,.78);color:#efe7d3;font:600 64px "Zilla Slab",Rockwell,Georgia,serif;opacity:0;transition:opacity .6s}
 #rec-end p{font:500 24px/1.5 system-ui,sans-serif;color:#cfc6b2;margin:14px 0 0;text-align:center}#rec-end em{font-style:normal;color:#c9a04a}`;
   const ensure = () => { if (!document.getElementById('rec-css')) { const s = document.createElement('style'); s.id = 'rec-css'; s.textContent = css; document.head.appendChild(s); } };
   window.__cap = (t, sub) => { ensure(); let d = document.getElementById('rec-cap'); if (!t) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'rec-cap'; document.body.appendChild(d); } d.innerHTML = t + (sub ? '<small>' + sub + '</small>' : ''); };
-  window.__tickOn = on => { ensure(); let d = document.getElementById('rec-tick'); if (!on) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'rec-tick'; d.innerHTML = '<b>WEBMCP · TOOL CALLS</b>'; document.body.appendChild(d); } };
+  window.__tickOn = on => { ensure(); let d = document.getElementById('rec-tick'); if (!on) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'rec-tick'; d.innerHTML = '<b>WebMCP tool calls</b>'; document.body.appendChild(d); } };
   const brief = v => { const s = JSON.stringify(v); return s.length > 52 ? s.slice(0, 50) + '…}' : s; };
   window.__tickN = 0;
   window.__tick = (name, input) => { window.__tickN++; const d = document.getElementById('rec-tick'); if (!d) return; const r = document.createElement('div'); r.innerHTML = '<i>' + name + '</i> ' + brief(input || {}).replace(/</g, '&lt;'); d.appendChild(r); while (d.children.length > 11) d.children[1].remove(); };
@@ -47,6 +49,7 @@ const overlay = () => {
   const wrap = () => { const mc = document.modelContext || navigator.modelContext; if (!mc || mc.__rec || typeof mc.executeTool !== 'function') return; const ex = mc.executeTool.bind(mc);
     mc.executeTool = async (t, input) => { window.__tick(t.name, input); if (window.__noView && t.name === 'kerf_view') return 'Looked (the picture is skipped while filming).'; return ex(t, input); }; mc.__rec = true; };
   wrap(); document.addEventListener('DOMContentLoaded', wrap); setTimeout(wrap, 500);
+  document.addEventListener('DOMContentLoaded', ensure);
 };
 
 async function take(browser, name, fps0, body) {
@@ -82,7 +85,7 @@ try {
   if (only.includes('lesson')) await take(browser, 'lesson', 30, async ({ page, start }) => {
     const lesson = load('lesson.js');
     page.on('framenavigated', f => { if (f === page.mainFrame()) start().catch(() => {}); });      // the lesson opens the page twice; filming starts again each time
-    page.on('load', () => page.evaluate(() => window.__cap('A hand-tool bench in the browser', 'Mark against the rule, saw to the line, sand, drill. Mouse and keys, in three.js')).catch(() => {}));
+    page.on('load', () => page.evaluate(() => window.__cap('The same bench, by hand', 'The stool lesson: mark against the rule and saw to the line, with the mouse and keys')).catch(() => {}));
     const run = lesson(page).catch(e => ({ error: String(e.message || e).slice(0, 300) }));
     const r = await Promise.race([run, sleep(LESSON_S * 1000).then(() => 'filmed ' + LESSON_S + ' s')]);
     return { lesson: typeof r === 'string' ? r : JSON.stringify(r).slice(0, 400) };
@@ -97,7 +100,7 @@ try {
     const aim = () => page.evaluate(() => { const s = window.__shop, c = s.cam; window.__noView = true; c.t.set(0, 12, 0); c.pan.set(0, 0, 0); c.uaz = 0; c.upol = 0; c.d = 200; c.pol = 1.02; c.az = 0.32; c.zoom = 1; });
     let built = { skipped: true };
     if (only.includes('agent')) {
-      await aim(); await page.evaluate(() => { window.__cap('The same bench, through WebMCP', 'An AI agent\'s build, replayed call by call: 25 tools for timber, marking, sawing, drilling, fret-cutting, placing and gluing'); window.__tickOn(true); });
+      await aim(); await page.evaluate(() => { window.__cap('How it was built: WebMCP tool calls', 'An AI agent\'s build, replayed call by call: 25 tools for timber, marking, sawing, drilling, fret-cutting, placing and gluing'); window.__tickOn(true); });
       await sleep(1500); setFps(6);
       // the tools work through the game's own view (they point at the wood as a hand would), so the camera goes where they take it
       built = await dragon(page).catch(e => ({ error: String(e.message || e).slice(0, 400) }));
@@ -108,7 +111,7 @@ try {
       // the tool put down, the game's own panels and hints hidden, and the view's offsets from the tools' work cleared: what is left is the bench and what was built
       await page.evaluate(() => { const s = window.__shop; try { s.setTool('hand'); } catch (e) {} window.__tickOn(false);
         const st = document.createElement('style'); st.textContent = 'body > *:not(#c):not([id^="rec-"]){visibility:hidden !important}'; document.head.appendChild(st);
-        window.__cap('Built in ' + window.__tickN + ' tool calls', 'Gable, lattice, sawtooth shingles and a pair of dragon-headed bargeboards, cut with a coping saw');
+        window.__cap('Kerf: a hand-tool woodworking bench in three.js', 'This dragon-house front is an AI agent\'s build, replayed in ' + window.__tickN + ' WebMCP tool calls');
         const c = s.cam; c.pan.set(0, 0, 0); c.uaz = 0; c.upol = 0; c.zoom = 1; c.t.set(0, 25, 0); c.d = 90; c.pol = 1.2; c.az = -0.95; });
       await sleep(3000); setFps(30);
       // once across the front, from one three-quarter view to the other; the angle moves a step a frame, so a pause in the page only pauses the turn
