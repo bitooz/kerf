@@ -1,7 +1,7 @@
 // Kerf · records the frames of the demo video in headless Chrome, one page at a time (the machine it was made on has 8 GB of memory).
 // Three takes, each in a browser context of its own so that no bench is carried from one to the next:
 //   1. lesson  - models/lesson.js plays the stool lesson with the mouse and keys a player uses: pencil, rule, saw, sanding block, drill
-//   2. agent   - models/webmcp-dragon.js builds a dragon-house front through the page's WebMCP tools alone; each call is shown as it is made
+//   2. agent   - models/webmcp-dragon.js, a build an AI agent wrote, replays a dragon-house front through the page's WebMCP tools alone; each call is shown as it is made
 //   3. orbit   - the camera sweeps across the front of what the agent built, then the closing card
 // Frames come from Chrome's screencast (what the page actually painted), at a rate set per take, into <frames>/<take>/NNNNN.jpg.
 // docs/video/make.sh turns them into docs/media/kerf-demo.mp4 and the README's GIF.
@@ -97,7 +97,7 @@ try {
     const aim = () => page.evaluate(() => { const s = window.__shop, c = s.cam; window.__noView = true; c.t.set(0, 12, 0); c.pan.set(0, 0, 0); c.uaz = 0; c.upol = 0; c.d = 200; c.pol = 1.02; c.az = 0.32; c.zoom = 1; });
     let built = { skipped: true };
     if (only.includes('agent')) {
-      await aim(); await page.evaluate(() => { window.__cap('The same bench, played by an AI agent', 'Through WebMCP: 25 tools for taking timber, marking, sawing, drilling, fret-cutting, placing and gluing'); window.__tickOn(true); });
+      await aim(); await page.evaluate(() => { window.__cap('The same bench, through WebMCP', 'An AI agent\'s build, replayed call by call: 25 tools for timber, marking, sawing, drilling, fret-cutting, placing and gluing'); window.__tickOn(true); });
       await sleep(1500); setFps(6);
       // the tools work through the game's own view (they point at the wood as a hand would), so the camera goes where they take it
       built = await dragon(page).catch(e => ({ error: String(e.message || e).slice(0, 400) }));

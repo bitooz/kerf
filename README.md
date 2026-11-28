@@ -1,6 +1,6 @@
 # Kerf
 
-<p align="center"><a href="docs/media/kerf-demo.mp4"><img src="docs/media/kerf-demo.gif" width="720" alt="Kerf in about 30 seconds: a board sawn to a pencil line with the mouse, then an AI agent building a dragon-house front through WebMCP tool calls"></a><br><sub>About 30 seconds, sped up in places. <a href="docs/media/kerf-demo.mp4">The video as MP4</a>.</sub></p>
+<p align="center"><a href="docs/media/kerf-demo.mp4"><img src="docs/media/kerf-demo.gif" width="720" alt="Kerf in about 30 seconds: a board sawn to a pencil line with the mouse, then an AI agent's build of a dragon-house front, replayed call by call through WebMCP"></a><br><sub>About 30 seconds, sped up in places. <a href="docs/media/kerf-demo.mp4">The video as MP4</a>.</sub></p>
 
 **A hand-tool woodworking bench in the browser, built with three.js, that AI agents can play too.** You mark against a steel rule, saw to the line, plane, chisel, drill, fret-cut, glue and nail real-size timber with 50 hand tools, and every cut is a real cut in the solid. The same bench is offered to AI agents through [WebMCP](https://github.com/webmachinelearning/webmcp): 25 tools for taking timber, marking, sawing, drilling, placing and gluing parts, and looking at the result. An agent builds with the same rules a player does.
 

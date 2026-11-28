@@ -6,6 +6,7 @@ Not posted. Before posting:
 - Upload `docs/media/kerf-demo.mp4` into the post where it says so: Discourse plays an uploaded MP4 inline. Or use `docs/media/kerf-demo.gif`, about 30 s long.
 - Add `docs/media/agent-dragon-birdhouse.jpg` where it says so.
 - Category **Showcase**. Possible tags: `webgl`, `game`, `ai`.
+- Check that WebMCP is still behind a flag in Chrome (`--enable-features=WebMCP` was needed for the video) before saying so.
 - Check the numbers against the game as it stands on the day: 50 tools in the chest, 52 models, 25 WebMCP tools, 13 plans, three.js r128.
 
 ---
